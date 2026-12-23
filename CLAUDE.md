@@ -141,3 +141,5 @@ Our experience is mostly Claude Code plus some Python. Use plain words, and expl
 ## Shared and personal files
 
 Anything that affects the code goes here. Your name, role, how much explanation you like and anything specific to your Mac go in `CLAUDE.local.md`, which git ignores. If the two disagree, this file wins: a personal file can make Claude more careful, never less.
+
+`.claude/settings.json` lets Claude run routine commands without a pop-up, and blocks reading `.env`, force pushing and pushing straight to `main`. Never work around a block. Your own permission choices go in `.claude/settings.local.json`, which git also ignores.

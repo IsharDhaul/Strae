@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm ci)",
+      "Bash(npm install)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run lint)",
+      "Bash(npm run ios)",
+      "Bash(npx expo start)",
+      "Bash(npx @expo/agent-cli status)",
+      "Bash(npx @expo/agent-cli docs:search *)",
+      "Bash(npx @expo/agent-cli typecheck)",
+      "Bash(npx @expo/agent-cli lint)",
+      "Bash(npx @expo/agent-cli dev --ios)",
+      "Bash(npx @expo/agent-cli smoke --ios)",
+      "Bash(git pull)",
+      "Bash(git fetch)",
+      "Bash(git switch main)",
+      "Bash(git switch -c *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push -u origin ishar/*)",
+      "Bash(git push -u origin ishaan/*)",
+      "Bash(git push -u origin alex/*)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr merge --squash)",
+      "Bash(gh pr merge --squash --delete-branch)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git push origin main)",
+      "Bash(git push * origin main)",
+      "Bash(git push *:main)"
+    ]
+  }
+}
