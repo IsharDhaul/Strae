@@ -113,8 +113,7 @@ If a key is ever committed, replace it with a new one straight away. Deleting it
 - [Who is doing what now](docs/now.md)
 - [Decisions](docs/decisions.md)
 - [Phase 0 checklist](docs/phase-0.md)
-
-Ask the team for the product requirements document (PRD).
+- [Product requirements document (PRD)](https://claude.ai/artifact/NT6t92TQS7Y8sjurBCCAZJ), our source of truth. Only the three of us can open it
 
 ## Copyright
 
