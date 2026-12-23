@@ -1,0 +1,143 @@
+# Strae
+
+An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
+
+The repo is still the Expo starter app. There is no feed, sign-in, database or itinerary code yet, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+
+**Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
+
+Three co-founders each use their own Claude Code. This file keeps them in step. Expo's own rules are in the next line's file, and they apply too:
+
+@AGENTS.md
+
+## Each session
+
+**Start:** pull the latest `main`. If there are uncommitted changes, leave them alone and say so first. Read `docs/now.md` to see what the others are doing. Open these only when the task needs them:
+
+- `DESIGN.md`: always, before any screen work
+- `docs/phase-1.md`: what is in scope. Read it before adding a feature
+- `docs/decisions.md`: before changing how something is built
+- `docs/product.md`: who the app is for and what is still open
+
+`DESIGN.md` and `docs/phase-1.md` are still being written. If one is missing, say so and don't invent what it would say. Without `DESIGN.md`, use the existing components and `src/constants/theme.ts`, and don't set a new look. If you can't tell whether something users would notice is in scope, ask.
+
+**End:** in the same pull request as the work, update your person's section of `docs/now.md` if their work moved on, and add any new decision to `docs/decisions.md`.
+
+The PRD, linked in the README, is the source of truth and wins over the docs here. A major PRD edit needs a second co-founder's go-ahead. Majority vote settles disagreements.
+
+## Stack
+
+Installed:
+- Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
+
+Chosen, but not installed or connected yet:
+- expo-video: the one player for every clip
+- Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions
+- Mux: hosts user uploads and clips we hold a license for. Never Instagram video
+- Gemini Flash-Lite: tags clips
+- Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
+- Mapbox: maps
+- Places: our own table, built from Foursquare and Overture open data. No Google Places API
+- Feed ranking: embeddings (AI similarity scores) from day one
+
+Clips come mainly from Instagram reels through our business account's API, then from user uploads with creator tiers.
+
+## Repo map
+
+| Folder | What is in it | Usual owner |
+|---|---|---|
+| `src/app/` | Screens only. Every file here becomes a route | Ishar |
+| `src/components/`, `src/hooks/`, `src/constants/` | Reusable screen parts, hooks and theme values | Ishar |
+| `src/lib/` | Code that talks to Supabase and other services | Shared |
+| `assets/` | Images and fonts | Ishar |
+| `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
+| `pipeline/` | Getting clips in, tagging, taste scoring | Ishaan |
+| `docs/` | Decisions, current work, product notes | Shared |
+
+Ishar does frontend and design. Ishaan does Instagram, clips and AI. Ishar, Ishaan and Alex all build the backend. If you don't know which of them you are working with, check `git config user.name`, then ask.
+
+Work in any folder the task needs. If you change one that someone else usually works in, name that person in the pull request and say what changed.
+
+## Commands that work today
+
+```sh
+npm install          # after pulling, if package.json changed
+npx expo start       # run the app, then scan the QR code with an iPhone
+npm run ios          # open it in the iPhone simulator. Needs Xcode
+npm run typecheck
+npm run lint
+```
+
+There is no test command and no Supabase command yet. Add them here when they exist.
+
+## Hard rules
+
+If a request would break one of these, stop and say which.
+
+1. Feed ranking and the trip agent never see commission, revenue or creator earnings.
+2. No scraping. Never download or re-host a clip without its creator's license.
+3. Refresh Instagram video links when needed. Never store the video file or its link.
+4. Every clip has a license or opt-in record.
+5. The trip agent only uses places from our database. No plan is shown until our code has validated it.
+6. Names, emails, phone numbers and home addresses never go to an AI model.
+7. Every Supabase table has row-level security, which controls who can read or change each row.
+8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. Phase 1 has no booking links for anyone.
+9. No secrets in the repo. Keys go in `.env`. Anything named `EXPO_PUBLIC_` ships inside the app, so anyone can read it.
+10. Data from Meta's API is never sold.
+
+The repo and its history are public. Keep out revenue plans, competitor notes, creator names and personal contact details, including in commits and pull requests.
+
+## What needs a yes
+
+Ask your person first, and say what could go wrong and whether it can be undone, before you:
+
+- spend money or create an account
+- run a migration that deletes or rewrites data in the real database
+- add a package or Expo upgrade that stops the app opening in Expo Go
+- discard someone else's unmerged work
+
+Everything else, do it and say so afterwards. That includes adding free packages, running migrations that only add things, deleting files, pushing your branch and merging your own pull request.
+
+## How we work
+
+1. Branch from `main`, named like `ishar/swipe-feed`. Never push straight to `main`.
+2. Commit in small steps. Messages are short and start with a verb: "Add swipe feed".
+3. Open a pull request and read your own diff.
+4. When the GitHub checks (type check and lint) are green and the list under "Before you say done" is finished, squash and merge.
+
+**Data shapes:** once Supabase is set up, generate TypeScript types from its schema and never edit them by hand. Whoever changes a table regenerates them in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
+
+**Tests:** write them alongside these two when they are built. Other code does not need tests yet.
+- The itinerary validator rejects closed venues, impossible travel times, blown budgets and places not in our database.
+- Commission, revenue and creator earnings cannot reach feed ranking or the trip agent.
+
+**Style:** keep TypeScript strict. No `any` or `@ts-ignore` without a comment saying why. File names are lowercase with dashes: `themed-text.tsx`. Comments explain why, not what. A file with tricky logic opens with a line or two on what it does.
+
+## Before you say done
+
+1. Type check, lint and any tests pass.
+2. For screen changes, open the app in the iPhone simulator and look at a screenshot.
+3. Read the diff for secrets, leftover code and broken hard rules.
+4. Say what you checked, what you could not check, and what to try on a phone.
+
+If you could not run something, call it untested, not done, in both the pull request and your message. You may still merge it.
+
+## Never
+
+- Say something works without running it.
+- Add features or tidy unrelated code nobody asked for.
+- Leave fake data or placeholder buttons in the app without saying so.
+- Hide an error or weaken a test to make a check pass.
+- Keep retrying a failed fix. After two tries, stop and explain the problem.
+- Add a second way to do something the repo already does.
+
+## Talking to us
+
+Our experience is mostly Claude Code plus some Python. Use plain words, and explain a technical term briefly the first time.
+
+- **After normal work:** a few sentences on what changed, what to try and what is unfinished. Add at most one sentence on how it works or why, and only if it is worth learning.
+- **When we need to choose:** one question at a time, with two to four options and the one you recommend.
+
+## Shared and personal files
+
+Anything that affects the code goes here. Your name, role, how much explanation you like and anything specific to your Mac go in `CLAUDE.local.md`, which git ignores. If the two disagree, this file wins: a personal file can make Claude more careful, never less.
