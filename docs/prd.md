@@ -145,12 +145,14 @@ Safety, consent, onboarding and age rules (R18, R19, R26, R31) are part of every
 | **Home globe:** the app opens on Home, with a pin per past city, the moving plane, and a strip with cities visited and friends rank | Running miles count in the strip |
 | **City rankings:** react, 2–4 comparisons, score out of 10; a friends board by cities visited. Friends are the people in your trip chats | Rankings of individual places and countries, verified visits, campus and public boards, Want to, post-trip prompt |
 | **Boarding pass card**, opened in Instagram Stories. In this build it also works for an upcoming trip | The other five designs, and the online trip book |
-| Sign-up with Apple, Google or email; age step; a simple places step (home city, and past trips by city and dates); traveler questionnaire | Phone sign-up; photos and ranking inside the places step; trips suggested from photos |
-| Feed ranked by likes; destination pages | Places in this video |
+| Sign-up with Apple, Google or email; age step; a simple places step (home city, and past trips by city and dates); traveler questionnaire; phone sign-up | Photos and ranking inside the places step; trips suggested from photos |
+| Feed ranked by likes; destination pages | Watch time, saves and freshness in the ranking |
+| **Places in this video:** each clip lists its tagged places; tap one to open it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
 | Plan v1: candidate pool, scoring, one model pass, validator | Live prices, group fairness rules, replanning |
 | Trip chat: invite link, share clips, build a plan from shared likes, report and block | Add-to-trip polls, trip suggestions, destination votes, booking checklist |
-| Upload for signed creators only | Public uploads, tiers and strikes |
-| PostHog and Sentry | Strae shorts in the feed. The builder itself can start earlier (section 11) |
+| **Uploads:** any tester 18 or older with a confirmed US phone number can post. A person checks every clip before anyone else sees it. Signed creators get the Creator badge | The trusted-uploader tier, creator applications in the app, automatic screening |
+| **Strae shorts in the feed:** a few made by hand, then quick clips from the first version of the builder, with the "From Strae" badge and credits | Lists, guides, the topic picker and the nightly run (section 11) |
+| PostHog and Sentry | — |
 
 ### Where the repo stands
 
@@ -165,8 +167,11 @@ Ishar usually takes the app column. Ishaan takes clips, tagging, taste scoring a
 | 1 | Replace the template screens with the five tabs; full-screen feed, likes | Schema and security rules, upload pipeline, AI tagging |
 | 2 | Traveler questionnaire, destination pages, upload screen for signed creators, first TestFlight build | Ranking from likes, places data, license page, Creator badge link |
 | 3 | Trips tab, plan view, trip chat | Plan generator, chat backend, invite links |
-| 4 | First development build (section 12), Home globe, places step, profile button, report and block, Meta app for the story card | City list, visits and rankings tables, scores, analytics and error tracking |
-| 5 | City ranking questions, friends board, boarding pass card, bug fixes | Friends board data, trip miles for the card, load test, bug fixes |
+| 4 | First development build (section 12), Home globe, places step, profile button, report, block and account deletion, Meta app for the story card | City list, visits and rankings tables, scores, analytics and error tracking |
+| 5 | City ranking questions, friends board, boarding pass card, bug fixes | Friends board data, trip miles for the card, admin tool with the review queue, bug fixes |
+| 6 | Phone sign-up; uploads for every adult tester, with "My uploads" status; Places in this video; "From Strae" badge and credits | Strike log, both removal forms, place lists for each clip, quick clips from the shorts builder, load test |
+
+**Don't turn on uploads for testers until** the upload terms, both removal forms and the review queue all work. If step 6 runs late, keep the shorts handmade and move the builder to the full build.
 
 ### Full build order
 
@@ -174,15 +179,14 @@ The first steps extend the starter build; don't rebuild what already works.
 
 | Step | App | Backend | Done when |
 | --- | --- | --- | --- |
-| 1 | Phone sign-up, polish on sign-up and the feed player | Security rules check, admin console skeleton | Phone sign-up works |
-| 2 | Vertical feed, search, destination screens | Tagging, place matching, search index, creator uploads, Strae shorts publishing | A tester scrolls and searches with no dead clips |
-| 3 | Likes, saves, questionnaire, Places in this video | Watch tracking, taste vectors, ranking service and banned-field test | The feed visibly changes after 20 likes |
-| 4 | Trips tab, calendar, streaming plan, swap sheet, typed edits | Planning agent, 50-trip test set, partner APIs, click tracking | A priced plan in under 20 seconds; every test plan passes validation |
-| 5 | Trip chats, deep links, Add to trip, polls, Upload tab, creator application | Realtime chat, trip suggestions and destination votes, group plans, poll rules, upload tiers, strikes, screening | A 5-person chat builds a group plan, and a reel joins by vote |
-| 6 | Push, booking checklist, local-creator upload with subtitles, reporting | Moderation queue, under-18 rules, removal forms, account deletion | A test removal request goes through from start to finish |
-| 7 | Full Been and Want to, post-trip prompt, country and place rankings, boards for countries, cities and days away, past trips from photos | Verified visits, three board views, trip grouping from photo details (on the phone), school email check | A finished trip is ranked in under a minute |
-| 8 | Miles in the globe's strip, ranking and photos in the places step, five more story designs, trip book in the app and its private page, design packs with a preview | City checks, miles, trip photos, trip book drafts and links, purchase checks with Apple | A trip between two cities adds the right miles and pin; its trip book drafts in under a minute, and turning off the link closes the page |
-| 9 | App Store submission, fixes | Analytics, load test | Every release requirement in section 18 is met |
+| 1 | Vertical feed, search and destination screens; fixes from testing | Tagging, place matching, search index, automatic upload screening, shorts builder (lists and guides), security rules check | A tester scrolls and searches with no dead clips |
+| 2 | Likes, saves, questionnaire, bookability cards in Places in this video | Watch tracking, taste vectors, ranking service and banned-field test | The feed visibly changes after 20 likes |
+| 3 | Trips tab, calendar, streaming plan, swap sheet, typed edits | Planning agent, 50-trip test set, partner APIs, click tracking | A priced plan in under 20 seconds; every test plan passes validation |
+| 4 | Trip chats, deep links, Add to trip, polls, creator application in the Upload tab | Realtime chat, trip suggestions and destination votes, group plans, poll rules, trusted-uploader tier, automatic strike rules | A 5-person chat builds a group plan, and a reel joins by vote |
+| 5 | Push, booking checklist, local-creator upload with subtitles, reporting | Moderation tools for launch volume, under-18 rules with Apple's age signal | A test removal request goes through at launch volume |
+| 6 | Full Been and Want to, post-trip prompt, country and place rankings, boards for countries, cities and days away, past trips from photos | Verified visits, three board views, trip grouping from photo details (on the phone), school email check | A finished trip is ranked in under a minute |
+| 7 | Miles in the globe's strip, ranking and photos in the places step, five more story designs, trip book in the app and its private page, design packs with a preview | City checks, miles, trip photos, trip book drafts and links, purchase checks with Apple | A trip between two cities adds the right miles and pin; its trip book drafts in under a minute, and turning off the link closes the page |
+| 8 | App Store submission, fixes | Analytics, load test | Every release requirement in section 18 is met |
 
 ## 6. How the app works
 
@@ -295,7 +299,7 @@ Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, barcodes
 | Creator | Signed license, or an approved application | Creator badge, profile page and dashboard |
 | Local creator | Proof of residence, checked by a person | Local badge, plus everything creators get |
 
-Signed creators and approved local creators skip the phone code, and a person sees their clips only when flagged.
+Signed creators and approved local creators skip the phone code, and a person sees their clips only when flagged. In the starter build there is no trusted tier, and a person checks every clip, whoever posted it.
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, no contact or payment details, no commercial music.
 - **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → AI suggests places, uploader confirms → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
@@ -371,7 +375,7 @@ Section 11 covers how Strae shorts are made.
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
 - Switchable per trip
 
-### R10 · Places in this video · *Full*
+### R10 · Places in this video · *Starter, completed in Full*
 
 - Lists tagged places with a bookability card: live slot or price, reserve link, walk-in hours, or "not bookable", plus a freshness timestamp
 - User can flag a wrong tag
@@ -475,7 +479,7 @@ Section 11 covers how Strae shorts are made.
 - Money labeled as an estimate
 - Trip photos screened automatically and reportable
 
-### R25 · Strae shorts · *Full*
+### R25 · Strae shorts · *Starter, completed in Full*
 
 - An automated builder makes each short, from picking the topic to the finished file (section 11)
 - Every short carries the "From Strae" badge
@@ -764,7 +768,7 @@ pipeline/
 
 ### Build order
 
-Each step is one or two pull requests and ends with something you can watch or run. Steps 1–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready.
+Each step is one or two pull requests and ends with something you can watch or run. **Steps 1–3 belong to the starter build,** and the rest to the full build. Steps 1–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready. Until step 6 exists, a person watches each finished file and uploads it by hand with the "From Strae" badge.
 
 | Step | Build | Done when |
 | --- | --- | --- |
@@ -1037,7 +1041,7 @@ None of this changes rule 1 in section 3: money never affects ranking.
 | --- | --- |
 | Terms, privacy policy and community rules accepted at sign-up; report, block and account deletion; AI permission screen | Any outside tester |
 | Public copyright page and takedown form | Any clip from outside the team |
-| Upload terms, both removal forms, and the child-safety reporting process | Public uploads |
+| Upload terms, both removal forms, the review queue and the child-safety reporting process | Any tester can post, in the starter build |
 | Commission lines on booking buttons; ranking notice published | Tracked booking links |
 | Apple's age signal read at sign-up | Public launch |
 | Purchase checks, refunds and Restore purchases | Selling design packs |
@@ -1118,5 +1122,6 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-24 | Starter build now includes Places in this video, uploads from adult testers, Strae shorts in the feed and phone sign-up. It has six steps, and the full build has eight |
 | 2026-12-24 | Matched to the repo: folders, commands, owners and branch rules. Added section 11, the Strae shorts builder; later sections moved down by one |
 | 2026-12-24 | First public version |
