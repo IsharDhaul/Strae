@@ -44,20 +44,21 @@ cp .env.example .env
 
 The starter app needs no keys, so `.env` can stay empty for now.
 
-### 5. Open it on your iPhone
+### 5. Run it
 
-1. Install Expo Go from the App Store.
-2. Make a free account at https://expo.dev/signup.
-3. In Terminal, run `npx expo login` and sign in.
-4. In Expo Go, tap the account icon and sign in to the **same** account.
-5. Put your Mac and iPhone on the same Wi-Fi.
-6. Run `npx expo start`, then scan the QR code with the iPhone's Camera app.
+We use our own development build, not Expo Go, because the app needs Mapbox and Expo Go can't run it.
+
+**In the iPhone simulator.** Install Xcode from the Mac App Store, open it once and let it finish installing. Then run:
+
+```sh
+npm run ios
+```
 
 You should see a screen that says "Strae". To stop the server, press Control and C in Terminal.
 
-**If it won't connect:** campus and café Wi-Fi often block this. Run `npx expo start --tunnel` instead. It is slower, but works on most networks.
+**On your iPhone.** This waits for the first development build, which is piece F4 in the [Phase 1 plan](docs/phase-1.md) and needs our Apple Developer account. The steps go here when that build exists.
 
-**If Expo Go says the project is incompatible:** this project uses Expo SDK 58, and the App Store version of Expo Go opens only one SDK at a time. Tell the others before upgrading, because everyone has to move together.
+**After someone adds a package with native code,** everyone needs a new build. They will say so in [docs/now.md](docs/now.md).
 
 ## Make a change
 

@@ -39,8 +39,7 @@ Already ruled out:
 
 ## Open questions
 
-- **How much can Instagram give us?** Reels through our business account's API are the planned main source, but the API cannot search by place, and some reels come back without a video. Ishaan is testing about 20 creator accounts.
-- **How do we get each creator's permission, and record it?** Every clip needs it before it reaches the feed.
-- **How do we tag Instagram clips?** We never store the video, so tagging has to work without keeping a copy.
+- **Will our own shorts be good enough?** Strae shorts from the automated builder are the main source of clips in Phase 1. They use licensed footage, so the risk is that they look generic or don't show the city they name.
+- **How do we sign creators, and record it?** Signed creators' uploads are the second source, and every clip needs a license record before it reaches the feed.
 - **How sure do we need to be about age?** The under-18 rules depend on it, and today's plan is to ask at sign-up.
 - **When do we test the privacy and under-18 rules automatically?** For now, only the itinerary validator and the ranking rule get tests.
