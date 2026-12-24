@@ -11,7 +11,7 @@ npm test             # needs no keys and no internet
 
 ## Places
 
-`npm run places` reads the launch areas in `places/areas.json` from Overture's open data and saves one file per area in `places/work/`, which git ignores. It needs no key. The list of areas is empty until we pick the launch cities, so to try it now, use the two sample areas:
+`npm run places` reads the launch areas in `places/areas.json` from Overture's open data and saves one file per area in `places/work/`, which git ignores. It needs no key. Git ignores `areas.json` too, because our launch cities are private and this repo is public. Copy the shape of `places/fixtures/areas.json`, whose two areas are only samples:
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json

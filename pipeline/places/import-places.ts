@@ -1,11 +1,13 @@
 // Reads the places in each launch area from Overture's open data and saves them as one JSON
 // file per area in places/work/. Loading them into Supabase waits for the places table (F2).
 //
+// areas.json is private, because it is our launch plan. Git ignores it.
+//
 //   npm run places                                              every area in areas.json
 //   npm run places -- --areas places/fixtures/areas.json        try it on the sample areas
 //   npm run places -- --release 2026-12-16.0                    use one Overture release
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { DuckDBInstance, listValue } from '@duckdb/node-api';
@@ -20,10 +22,10 @@ const { values: options } = parseArgs({
 });
 
 const areasPath = options.areas ?? new URL('./areas.json', import.meta.url);
-const areas: Area[] = JSON.parse(readFileSync(areasPath, 'utf8'));
-if (areas.length === 0) {
-  throw new Error('No launch areas yet. Add them to places/areas.json once they are decided (D6).');
+if (!existsSync(areasPath)) {
+  throw new Error('No list of launch areas. It is private, so make places/areas.json as pipeline/README.md says.');
 }
+const areas: Area[] = JSON.parse(readFileSync(areasPath, 'utf8'));
 
 const release = options.release ?? (await latestRelease());
 const work = new URL('./work/', import.meta.url);

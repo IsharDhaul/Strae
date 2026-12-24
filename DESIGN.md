@@ -26,11 +26,13 @@ Design only. This file describes how Strae looks, moves and speaks. It contains 
 
 ## 1. Direction: Night flight
 
-The app is the view from a window seat after dark: sea-fog blue, bone type, a real Earth with its cities lit, and photographs
-carrying all the colour. The place is always louder than the interface.
+The app is the view from a window seat after dark: near-black, bone type, sea fog as the one hint of colour, a real Earth
+with its cities lit, and photographs carrying all the colour. The place is always louder than the interface.
 
 - Locked: the joined **æ** mark and the **stræ** wordmark, both Newsreader Italic, weight 500.
-- Default appearance: dark. Light mode is a full design, not an inversion.
+- Colour scheme: **Black**, with the Flat finish (chosen December 24, 2026, from the five in the mock).
+- Phase 1 is dark only. Light mode will be redesigned later; the Light column in section 2 is the earlier design, kept for
+  reference and not to be built yet.
 - Rejected: "Paper atlas" (cream and serif everywhere; the commonest generated look, and photographs lose their glow on it).
   "Departure board" (black, monospace, amber; reads as a flight tracker, and amber was already turned down).
 - Never: pink, candy accent colours, gradient blobs, glows as decoration, emoji as icons, glass on content,
@@ -38,17 +40,17 @@ carrying all the colour. The place is always louder than the interface.
 
 ## 2. Colour
 
-| Token | Dark | Light | Use |
+| Token | Dark (Black) | Light (to be redesigned) | Use |
 |---|---|---|---|
-| bg | #1a2029 | #f3efe6 | Every screen (Sea fog / Paper) |
-| bg2 | #141920 | #e9e4d8 | Onboarding, under sheets |
-| bg3 | #0e1217 | #dfd9cb | Map water, deepest |
-| s1 | #212833 | #fbf9f4 | Grouped lists, cards |
-| s2 | #2a3340 | #e8e2d5 | Fields, secondary buttons |
-| s3 | #364150 | #dad3c4 | Selected segment |
+| bg | #0b0c0e | #f6f5f2 | Every screen |
+| bg2 | #070809 | #eceae5 | Onboarding, under sheets |
+| bg3 | #000000 | #e0ddd6 | Map water, deepest |
+| s1 | #15171a | #ffffff | Grouped lists, cards |
+| s2 | #1e2125 | #e9e7e1 | Fields, secondary buttons |
+| s3 | #2a2e33 | #d9d6ce | Selected segment |
 | ink | #ece6d8 | #161b22 | Text, primary buttons (Bone / Ink) |
 | ink2 | #bcc3cc | #4a5563 | Secondary text |
-| ink3 | #9ba5b2 | #566170 | Labels, hints |
+| ink3 | #959fac | #566170 | Labels, hints |
 | line | ink at 11% | ink at 11% | Hairlines (0.5 pt) |
 | tide | #8fb4c8 | #2a6684 | Here, on, focus. The one hint colour |
 | tide2 | #5f8fa9 | #3d7f9f | Switch on, key action in system alerts |
@@ -58,8 +60,9 @@ carrying all the colour. The place is always louder than the interface.
 | fill | black at 26% | ink at 6% | Inset rows on a sheet |
 
 Rules: colour is never decoration. Tide marks where you are and what is switched on. Red means a like, a waiting vote, or
-something being deleted. Colour on the logo is only ever a hint. All text pairs meet WCAG 2.1 AA (4.5 to 1); the measured
-ratios are on the colour page of the PDF.
+something being deleted. Colour on the logo is only ever a hint. All text pairs meet WCAG 2.1 AA (4.5 to 1). Measured for Black on
+every surface from bg to s3: ink 11.0 to 16.9, ink2 7.7 to 11.8, ink3 5.1 to 7.8, tide 6.2 to 9.5, red 4.9 to 7.5, and white
+on the badge 4.7. The heart and tide2 are never text; both stay above 3 to 1. The PDFs still show the Sea fog values.
 
 ## 3. Type
 
@@ -98,7 +101,7 @@ with 8 and 6 pt between them.
 - Two levels only. Content is flat, separated by hairlines. Glass floats above with one shadow (0 10 30, 34% black) and a
   half-point light edge.
 - **Glass is allowed on:** the dock, round navigation buttons, sheets, alerts, menus, toasts, the keyboard. Nowhere else.
-  Blur 26, saturation 170%, fill at 72%.
+  Blur 26, saturation 170%. Glass fill is rgba(30, 33, 38) at 74%, and rgba(40, 44, 50) at 82% for the raised kind.
 - Icons: Phosphor, regular weight. 24 pt in the dock, 20 to 22 elsewhere. Filled only for the selected tab, a like and a
   saved bookmark. No other app's logo is drawn; sign-in buttons carry the provider's glyph as the platform requires.
 
@@ -107,7 +110,8 @@ with 8 and 6 pt between them.
 **Photographs.** Real, credited photographs of the place named. No stock people; avatars are initials. One large photograph
 per section, not a grid of equals. No tint, no filter. Text on a photograph only over a bottom shade.
 
-**Maps.** OpenStreetMap geometry redrawn in fog: water deepest, land a step up, buildings above that. Routes are bone,
+**Maps.** OpenStreetMap geometry redrawn in the scheme's greys: water deepest, land a step up, buildings above that. In Black
+the mock takes the fog drawing down to 35% saturation and 62% brightness; match that in the Mapbox style. Routes are bone,
 3 pt, and follow the real path (walking routes from the OSM foot network). Stops are numbered bone discs. Water names in
 Newsreader italic. "You are here" is the tide dot. Attribution "© OpenStreetMap" on every map.
 
@@ -197,21 +201,21 @@ Contrast 4.5 to 1 or better for all text in both modes. iOS text styles througho
 rows wrap and side-by-side buttons stack. Targets 44 pt. The globe is one VoiceOver element that reads the counts, with
 the places behind a rotor action. Colour is never the only signal. Reduce Motion is honoured everywhere.
 
-## 11. Explorations in the mock (not yet part of the system)
+## 11. Schemes in the mock, and the one we chose
 
-The interactive mock has two switches outside the phone, added on request. Nothing below changes the PDFs or the tokens above until one is chosen. Until then, build Sea fog with the Flat finish, and read every colour from the tokens in section 2 so a later choice is a change of values, not of screens.
+The interactive mock has two switches outside the phone. **We chose Black with the Flat finish,** and section 2 now holds its values. The other schemes and the Realistic finish are kept here for the record only. The screen PDFs were drawn in Sea fog, so read layout from them and colour from section 2. Read every colour from tokens, never from a hex value in a screen, so the light mode can be added later as values.
 
 | Scheme | Dark bg | Raised | Hint | Light bg | Light hint |
 |---|---|---|---|---|---|
-| Sea fog (the system) | #1a2029 | #212833 | #8fb4c8 | #f3efe6 | #2a6684 |
+| Sea fog (the PDFs) | #1a2029 | #212833 | #8fb4c8 | #f3efe6 | #2a6684 |
 | Graphite | #1b1c1e | #232427 | #cdb98a | #f2f0eb | #6f5a25 |
 | Moss | #18201c | #1f2924 | #a3c49c | #eef0e6 | #3a6640 |
 | Harbour | #121a2a | #192336 | #93b2e6 | #eef1f6 | #2c5697 |
-| Black | #0b0c0e | #15171a | #8fb4c8 | #f6f5f2 | #2a6684 |
+| **Black (chosen)** | #0b0c0e | #15171a | #8fb4c8 | #f6f5f2 | #2a6684 |
 
-Finish: Flat (the system) or Realistic. Realistic treats surfaces as materials: a fine grain on the page, cards raised with a top highlight and a soft cast shadow, fields and segmented controls pressed in, buttons and switch knobs convex, the dock a thick slab of glass, map pins enamel. The hint colour stays sea fog under every scheme. Ink, type, spacing, icons and motion do not change.
+Finish: Flat (chosen) or Realistic. Realistic treats surfaces as materials: a fine grain on the page, cards raised with a top highlight and a soft cast shadow, fields and segmented controls pressed in, buttons and switch knobs convex, the dock a thick slab of glass, map pins enamel. The hint colour stays sea fog under every scheme. Ink, type, spacing, icons and motion do not change.
 
-If a scheme or the Realistic finish is chosen, re-run the contrast table in section 2 against its surfaces before it becomes the system.
+The contrast figures in section 2 were re-run for Black on December 24, 2026. Run them again when the light mode is redesigned.
 
 ## 12. Credits
 

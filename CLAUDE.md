@@ -41,7 +41,7 @@ Chosen, but not installed or connected yet:
 - Places: our own table, built from Foursquare and Overture open data. No Google Places API
 - Feed ranking: embeddings (AI similarity scores) from day one
 
-Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from signed creators' uploads. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
+Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from uploads by users and signed creators. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
 
 ## Repo map
 

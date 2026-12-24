@@ -130,12 +130,12 @@ These are product promises, legal limits or platform rules. Changing one needs a
 | Trip chats, add to trip, group votes | R14, R28 | Phase 1 |
 | Been: rankings and boards | R22, R23 | Countries, cities and trips in Phase 1; places later |
 | Want to go | R30 | Phase 1; AI recommendations later |
-| Post a clip | R3, R18 | Signed creators in Phase 1; everyone else later |
+| Post a clip | R3, R18 | Phase 1; trusted tiers later |
 | Story cards: boarding pass, receipt, route | R24 | Phase 1; more designs later |
 | Friends and following | R36 | Phase 1 |
 | Privacy: who can see your globe | R37 | Phase 1 |
 | Notifications | R21 | Phase 1 |
-| Profile and settings, light and dark | R40 | Phase 1 |
+| Profile and settings | R40 | Phase 1; light mode later |
 | Offline trips | R39 | Phase 1 |
 | Traveler type | R9 | Phase 1 |
 | Booking links, checklist and live prices | R11, R35 | Later |
@@ -177,12 +177,12 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 | **Trip chat:** invite link, messages, add to trip, votes, Strae's place suggestions, report and block | Trip suggestions and destination votes (R35) |
 | **Been:** rank countries, cities and trips; boards among friends and everyone, by cities, countries, days away and flights | Ranking individual places, verified visits, campus boards, the post-trip prompt |
 | **Want to go:** places saved from a clip, a search or a friend | AI recommendations |
-| **Post a clip, for signed creators:** a creator who has accepted the license can post, and gets the Creator badge. A person checks every clip before anyone else sees it. Everyone else sees Post a clip locked | Posting by any adult with a confirmed phone number, the trusted-uploader tier, creator applications in the app, automatic screening, local creators |
+| **Post a clip:** any tester 18 or older with a confirmed US phone number can post. A person checks every clip before anyone else sees it. Signed creators get the Creator badge | The trusted-uploader tier, creator applications in the app, automatic screening, local creators |
 | **Story cards:** boarding pass, receipt and route, for finished trips | More designs, the online trip book, design packs |
-| **Friends, privacy, notifications, settings, light mode, your data, delete account** | |
+| **Friends, privacy, notifications, settings, your data, delete account** | Light mode, after it has been redesigned, and the Appearance setting with it |
 | PostHog and Sentry | Langfuse traces |
 
-**No short is made by hand,** and nothing reaches the feed without passing the review queue. **Don't let a creator outside the team post until** the license page, the review queue and the public copyright page with its takedown form all work. **Don't open posting to everyone until** the upload terms and both removal forms work too.
+**No short is made by hand,** and nothing reaches the feed without passing the review queue. **Don't turn on uploads for testers until** the upload terms, the public copyright page, both removal forms and the review queue all work.
 
 ### Where the repo stands
 
@@ -192,7 +192,7 @@ As of December 24, 2026, the repo is the Expo starter app with two template scre
 
 `docs/phase-1.md` has the order: a short shared foundation, then three tracks that run at the same time. Ishar takes screens, Alex takes accounts, trips and data, and Ishaan takes the shorts builder, clips, the feed and the trip agent. It names every piece of work one person needs from another.
 
-When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: booking links and the checklist · ranking individual places and verified visits · posting for everyone, trusted uploaders and the creator program · the trip book · more story designs and design packs · campus boards.
+When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: booking links and the checklist · ranking individual places and verified visits · trusted uploaders and the creator program · the trip book · more story designs and design packs · campus boards.
 
 ## 6. How the app works
 
@@ -345,7 +345,7 @@ Past trips can be ranked and posted as a story card. They count for the globe, B
 Signed creators and approved local creators skip the phone code, and a person sees their clips only when flagged.
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
-- **In Phase 1** there are two tiers: Viewer and Creator. Only a signed creator can post, and a person checks every clip. The Uploader tier, for any adult with a confirmed phone number, comes later.
+- **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
 - **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → AI suggests places, uploader confirms and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
@@ -369,8 +369,8 @@ Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels a
 | Source | Build notes |
 | --- | --- |
 | Strae shorts | The main source in Phase 1. Made by the automated builder in section 11, never by hand, approved by a person, then published through the same pipeline as any clip |
-| Signed creators | The second source in Phase 1. They accept the license page, then upload in the app. Signing in with the license email turns on the Creator badge |
-| Uploads by users | Later. The pipeline in section 6.7 is built in Phase 1, because every source uses it |
+| Uploads by users | Phase 1. Anyone 18 or older with a confirmed US phone number, through the pipeline in section 6.7; every other source reuses it |
+| Signed creators | Phase 1. They accept the license page, then upload in the app. Signing in with the license email turns on the Creator badge |
 | Local creators | Later. Same pipeline, plus subtitles and a residence check |
 
 Section 11 covers how Strae shorts are made.
@@ -393,7 +393,7 @@ Section 11 covers how Strae shorts are made.
 
 ### R3 · Post a clip · *Phase 1, completed later*
 
-- Opens from Plus. In Phase 1 only signed creators can post; everyone else, and anyone under 18, sees it locked with the reason. Later: anyone 18 or older with a verified phone
+- Opens from Plus, for people 18 or older with a verified phone. Under 18 it is shown locked, with the reason
 - Up to 20 clips at once, 5 to 90 seconds each, from the camera roll; clips that are too long or too short are dimmed and say why
 - Trim, then details: a caption, where it is, the places in it, and the uploader's word that it is theirs
 - AI suggests the destination and places to confirm
@@ -681,8 +681,8 @@ Section 11 covers how Strae shorts are made.
 
 - Profile: globe, counts, and Trips, Clips and Cards; a line under the name says who can see it and is the way to change it
 - Edit profile: name, username, home area and a photo from the system picker
-- Settings: privacy, photo import, notifications, travel style, appearance, offline trips, your data, account, about and credits, sign out
-- Appearance: dark by default, light as a full design, or match the iPhone
+- Settings: privacy, photo import, notifications, travel style, offline trips, your data, account, about and credits, sign out
+- Phase 1 is dark only, in the Black scheme. Later: a redesigned light mode, and the Appearance setting (dark, light, or match the iPhone) with it
 - Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and home are not on our servers, so they are not in the copy
 - About credits every photograph, map and image used
 - Text scales with the system setting; at the largest sizes rows grow and side-by-side buttons stack
@@ -922,7 +922,7 @@ npm test                                  # uses fixtures, needs no keys
 | Postgres extensions | `postgis`, `vector`, `pg_trgm`, `pg_cron`, `pgmq` |
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
 | Shared schemas | Zod, used by both app and backend |
-| Video | Cloudflare Stream, signed links, direct uploads from the phone. Keep playback behind one small module, so the host can change later |
+| Video | Mux, signed links, direct uploads from the phone. Keep playback behind one small module, so the host can change later |
 | Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
@@ -937,7 +937,7 @@ npm test                                  # uses fixtures, needs no keys
 
 **A development build, not Expo Go.** Expo Go can only run the native code it ships with, and Mapbox isn't in it, so we use our own development build from the first day (decided December 24, 2026). It needs the Apple Developer account. Adding a package with native code means a new build on all three phones, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package. Whether Apple purchases through `expo-iap` need anything more is still to confirm.
 
-Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Check the Remotion license before adding people to the team.
+Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
 
 ## 13. Data model
 
@@ -1042,9 +1042,9 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Viator or GetYourGuide | Keep the stop and mark its price as not available |
 | OSRM | Use saved travel times; estimate missing ones from distance |
 | Twilio | Hide the phone button |
-| Cloudflare Stream | Clips can't play; keep trips, chats and the globe working |
+| Mux | Clips can't play; keep trips, chats and the globe working |
 
-**Storage:** `avatars` (public) · `trip-photos` (private, short-lived links) · `licenses` (server only) · `residence-proofs` (server only, deleted after the check). Clips live in Cloudflare Stream, not here.
+**Storage:** `avatars` (public) · `trip-photos` (private, short-lived links) · `licenses` (server only) · `residence-proofs` (server only, deleted after the check). Clips live in Mux, not here.
 
 **Jobs**
 
@@ -1107,7 +1107,7 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 **Keys**
 
 - **Safe in the app:** Supabase URL and publishable key, Mapbox public token, Google client IDs, Meta app ID.
-- **Server only:** Supabase secret key, and the keys for Cloudflare, Gemini, Claude, Twilio, Viator, GetYourGuide, email and the Meta app secret.
+- **Server only:** Supabase secret key, and the keys for Mux, Gemini, Claude, Twilio, Viator, GetYourGuide, email and the Meta app secret.
 - Use Supabase's **publishable** and **secret** keys. `anon` and `service_role` are being retired.
 - Never commit a key. Keep names without values in `.env.example`, and add a name there in the same pull request that first uses it. If a key leaks, replace it first and investigate second.
 - Test and real projects use separate keys, so a test can't text, email or charge real people.
@@ -1121,7 +1121,7 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 | Tagging | 85% of tagged places correct in regular spot checks |
 | Onboarding | Under 2 minutes, not counting the photo import. The import reads about six years of photos in about twelve seconds |
 | States | Every screen has its empty, loading, failed and offline state from the mock. Loading shapes appear only after 300 ms |
-| Accessibility | Captions on by default for local clips; screen-reader labels on every control; text scales with system settings; contrast of 4.5 to 1 in light and dark; touch areas of 44 pt; Reduce Motion honoured everywhere |
+| Accessibility | Captions on by default for local clips; screen-reader labels on every control; text scales with system settings; contrast of 4.5 to 1 in every mode we ship; touch areas of 44 pt; Reduce Motion honoured everywhere |
 | Reliability | If one content source fails, the feed fills from the others with no error screen |
 | Load | The feed holds at 10 times expected traffic |
 | Security | Tokens and personal records encrypted; admin actions logged |
@@ -1168,8 +1168,7 @@ None of this changes rule 1 in section 3: money never affects ranking.
 | --- | --- |
 | Terms, privacy policy and community rules accepted at sign-up; report, block and account deletion; AI permission screen | Any outside tester |
 | Public copyright page and takedown form | Any clip from outside the team |
-| The creator license page and the review queue | Any creator posts, in Phase 1 |
-| Upload terms, both removal forms and the child-safety reporting process | Posting opens to everyone, later |
+| Upload terms, both removal forms, the review queue and the child-safety reporting process | Any tester can post, in Phase 1 |
 | Commission lines on booking buttons; ranking notice published | Tracked booking links |
 | Apple's age signal read at sign-up | Public launch |
 | Purchase checks, refunds and Restore purchases | Selling design packs |
@@ -1197,9 +1196,11 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | The dock is Home, Search, plus, Trips, Reels | Chosen in the redesign; plus is in the centre and opens a sheet |
 | Everything starts private, and home never leaves the phone | Where someone lives and where they are must not be guessable |
 | Past trips come from the photo library, read on the phone | A full globe on day one without typing |
-| Strae shorts from the automated builder are the main source of clips; signed creators' uploads are second | We control the supply and the license, and it needs nobody else's approval |
+| Strae shorts from the automated builder are the main source of clips; uploads from users and signed creators come second | We control the supply and the license, and it needs nobody else's approval |
 | No short is made by hand | The effort goes into making the builder work |
 | A development build from day one, no Expo Go | The first screen needs Mapbox, which Expo Go can't run |
+| Mux hosts every clip | Chosen over Cloudflare Stream; playback still sits behind one module so it can change |
+| The Black colour scheme, Flat finish, dark only in Phase 1 | Chosen from the five schemes in the mock. Light mode is redesigned later |
 | iPhone only for now | One platform to finish first |
 | Opens on the globe, not the feed | Past trips are worth showing off, and the feed is one tap away |
 | Vote first for group trips | Nothing joins a group plan without a majority |
@@ -1228,9 +1229,9 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 2. Which invite-link service? Test it with someone who doesn't have the app.
 3. Which song-detection service: ACRCloud, Audible Magic or AudD?
 4. Closed: the plan takes its brief from the new-trip form and Travel style, so it asks no questions.
-5. Which video host: Cloudflare Stream, as written here, or Mux, as in `.env.example`? Settle it before writing any upload code.
-6. Closed for Phase 1: nothing comes from Instagram. Strae shorts are the main source and signed creators' uploads the second (decided December 24, 2026).
-7. Which colour scheme and finish? The mock offers five schemes and a Flat or Realistic finish. Build Sea fog and Flat from the tokens in `DESIGN.md` until one is chosen.
+5. Closed: the video host is Mux (decided December 24, 2026).
+6. Closed for Phase 1: nothing comes from Instagram. Strae shorts are the main source, and uploads from users and signed creators come second (decided December 24, 2026).
+7. Closed: the Black scheme with the Flat finish (decided December 24, 2026). Light mode will be redesigned later, so Phase 1 ships dark only.
 8. Are the people in a trip your friends automatically? The mock's first-day rank counts the friends who invited you. Until this is settled, joining a trip sends no friend request.
 9. What counts as a flight on the Flights board?
 10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
@@ -1277,6 +1278,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |
 | 2026-12-24 | Starter build now includes Places in this video, uploads from adult testers, Strae shorts in the feed and phone sign-up. It has six steps, and the full build has eight |

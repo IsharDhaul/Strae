@@ -14,4 +14,4 @@ Status is one of: not started, in progress, done, dropped.
 | 6 | Run the starter app in the iPhone simulator on our own Macs | All three | Not started | Each of us has seen the Strae screen in the simulator: Ishar, Ishaan, Alex. Running it on a phone waits for the development build, F4 in the Phase 1 plan |
 | 7 | Create the Supabase project on the free plan | Ishaan | Not started | The project exists, Ishar and Alex are owners too, and the keys are in our password manager |
 | 8 | Set up the Instagram professional account and the Meta developer app | Ishaan | Not started | Both exist, all three of us have access, and the logins are in our password manager |
-| 9 | Join the Apple Developer Program | To be agreed | Not started | The account is active and all three of us have access. It is a spend, so it needs a yes from all three, and we agree whose name it is in |
+| 9 | Join the Apple Developer Program, in Ishar's name | Ishar | Not started | The account is active and all three of us have access |
