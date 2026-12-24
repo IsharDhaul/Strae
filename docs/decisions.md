@@ -44,6 +44,8 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-24 | `DESIGN.md` is in the repo root. The mock decides screens, layout and wording; the PRD decides rules about money, age, privacy and safety | One place to look for each kind of question |
 | 2026-12-24 | The dock is Home, Search, plus, Trips, Reels. Plus opens a sheet and is not a tab | Chosen in the redesign. It replaces the PRD's Upload tab in last place |
 | 2026-12-24 | Colour scheme and finish are still open. We build Sea fog and Flat from tokens until one is picked | A later choice then changes values, not screens |
+| 2026-12-24 | The colour scheme is Black, with the Flat finish. This settles the entry above | Chosen from the five schemes in the mock |
+| 2026-12-24 | Phase 1 is dark only. Light mode will be redesigned later | We want a better light design before building one |
 
 ## Phase 1
 
@@ -59,3 +61,8 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-24 | No short is made by hand. Every builder step but the first is in Phase 1, and the builder is Ishaan's first piece | The effort goes into making the builder work |
 | 2026-12-24 | In Phase 1 only signed creators can post. Posting by everyone else comes later | Uploads still ship in the first milestone, without the moderation load of open posting |
 | 2026-12-24 | Search moved from Ishaan to Alex, and the review queue for clips sits with Ishaan | The shorts builder adds to Ishaan's work, and the queue belongs with the clips it reviews |
+| 2026-12-24 | Posting is open in Phase 1 to anyone 18 or older with a confirmed US phone number, as well as to signed creators. This replaces the entry above that limited posting to signed creators | Uploads from users and creators are the second source of clips |
+| 2026-12-24 | Mux hosts every clip | Chosen over Cloudflare Stream. Playback sits behind one module so it can change |
+| 2026-12-24 | The Apple Developer account is in Ishar's name, and Alex holds the Twilio account for phone codes | Someone has to own each while there is no company |
+| 2026-12-24 | Ten launch cities are chosen. The list is kept privately and read from config | It is a launch plan, and this repo is public |
+| 2026-12-24 | The shorts builder uses the stack in PRD section 12: Claude, Pexels, Pixabay, Inworld, FFmpeg and Remotion | Clear licenses, and Remotion is free for a company of up to three |
