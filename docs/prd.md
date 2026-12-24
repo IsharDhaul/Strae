@@ -141,8 +141,8 @@ These are product promises, legal limits or platform rules. Changing one needs a
 | Booking links, checklist and live prices | R11, R35 | Later |
 | Online trip book | R32 | Later |
 | Design packs: optional looks for story cards and trip books | R34 | Later |
-| Creator program, local creators, earnings labels | R16, R18 | Later |
-| Strae shorts | R25 | Later |
+| Creator applications, local creators, earnings labels | R16, R18 | Later |
+| Strae shorts in the feed | R25 | A few made by hand and quick clips in Phase 1; lists, guides and the nightly run later |
 | Campus boards and the Spring Break Cup | R23 | Later |
 
 Safety, consent, onboarding and age rules (R18, R19, R26, R31, R37) are part of every release and are never cut.
@@ -167,18 +167,22 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 | --- | --- |
 | **Onboarding:** Apple, Google, email or phone; birth date; name and username; home; two question screens; photo import or places by hand; who can see it | Apple's age signal read at sign-up (before public launch) |
 | **Home globe:** a light per past city, the plane flying past routes, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
-| **Reels:** For You and Following, likes, share, places in a clip, a creator page, report | Booking details on places in a clip; Strae shorts in the feed |
-| **Feed ranking** from likes, shares and onboarding answers | The full formula in section 8, tuned with testers |
+| **Reels:** For You and Following, likes, share, a creator page, report | |
+| **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
+| **Strae shorts in the feed:** a few made by hand, then quick clips from the first version of the builder, with the "From Strae" badge and credits | Lists, guides, the topic picker and the nightly run (section 11) |
+| **Feed ranking** from likes, shares and onboarding answers | Watch time, saves and freshness in the ranking; the full formula in section 8, tuned with testers |
 | **Search** across places, people and clips; place pages | Booking links and prices on place pages |
 | **Trips:** list, calendar, new trip, plan as a sheet over the real map, move and remove stops, trip settings, offline copy | Swap from three alternatives, lock, typed changes, booking checklist |
 | **Plan v1:** candidate pool, scoring, one model pass, validator, then the reveal | Live prices, group fairness rules, replanning |
 | **Trip chat:** invite link, messages, add to trip, votes, Strae's place suggestions, report and block | Trip suggestions and destination votes (R35) |
 | **Been:** rank countries, cities and trips; boards among friends and everyone, by cities, countries, days away and flights | Ranking individual places, verified visits, campus boards, the post-trip prompt |
 | **Want to go:** places saved from a clip, a search or a friend | AI recommendations |
-| **Post a clip** for anyone 18 or older with a verified phone; a person checks every clip | Trusted uploaders, strikes, local creators, the creator application |
+| **Post a clip:** any tester 18 or older with a confirmed US phone number can post. A person checks every clip before anyone else sees it. Signed creators get the Creator badge | The trusted-uploader tier, creator applications in the app, automatic screening, local creators |
 | **Story cards:** boarding pass, receipt and route, for finished trips | More designs, the online trip book, design packs |
 | **Friends, privacy, notifications, settings, light mode, your data, delete account** | |
 | PostHog and Sentry | Langfuse traces |
+
+**Don't turn on uploads for testers until** the upload terms, both removal forms and the review queue all work. If the shorts builder runs late, keep the shorts handmade and move the builder to later.
 
 ### Where the repo stands
 
@@ -188,7 +192,7 @@ As of December 24, 2026, the repo is the Expo starter app with two template scre
 
 `docs/phase-1.md` has the order: a short shared foundation, then three tracks that run at the same time. Ishar takes screens, Alex takes accounts, trips and data, and Ishaan takes clips, the feed and the trip agent. It names every piece of work one person needs from another.
 
-When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: booking links and the checklist · ranking individual places and verified visits · trusted uploaders and the creator program · the trip book · more story designs and design packs · Strae shorts in the feed · campus boards.
+When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: booking links and the checklist · ranking individual places and verified visits · trusted uploaders and the creator program · the trip book · more story designs and design packs · the rest of the Strae shorts builder · campus boards.
 
 ## 6. How the app works
 
@@ -341,14 +345,14 @@ Past trips can be ranked and posted as a story card. They count for the globe, B
 Signed creators and approved local creators skip the phone code, and a person sees their clips only when flagged.
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
-- **In Phase 1** there are three tiers: Viewer, Uploader and Creator. A person checks every Uploader clip.
+- **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
 - **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → AI suggests places, uploader confirms and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
 ### 6.8 Labels
 
-Phase 1 uses "Posted by" and the Creator badge. The other labels arrive with the features behind them.
+Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels arrive with the features behind them.
 
 | Label | When |
 | --- | --- |
@@ -394,7 +398,8 @@ Section 11 covers how Strae shorts are made.
 - Trim, then details: a caption, where it is, the places in it, and the uploader's word that it is theirs
 - AI suggests the destination and places to confirm
 - Posting carries on behind whatever the user does next, with a small progress bar that turns into "Posted"
-- In Phase 1 a person checks every clip before it goes live. Later: trusted uploaders, and a signed creator's clips checked only when flagged
+- The profile's Clips tab shows each upload's status
+- In Phase 1 a person checks every clip before anyone else sees it, whoever posted it. Later: trusted uploaders, and a signed creator's clips checked only when flagged
 - The Creator badge only after the creator application or a signed license (see section 6.7)
 
 ### R6 · Travel filter and tagging · *Phase 1, completed later*
@@ -539,9 +544,10 @@ Section 11 covers how Strae shorts are made.
 - Made cards are kept under Cards on the profile
 - Later: more designs, and trip photos screened automatically and reportable
 
-### R25 · Strae shorts · *Later*
+### R25 · Strae shorts · *Phase 1, completed later*
 
-- An automated builder makes each short, from picking the topic to the finished file (section 11)
+- Phase 1: a few shorts made by hand, then quick clips from the first version of the builder. A person watches each finished file and uploads it by hand
+- Later: an automated builder makes each short, from picking the topic to the finished file (section 11)
 - Every short carries the "From Strae" badge
 - Tapping it shows footage credits, the Pexels link and an AI-voice note
 - A person approves every short before it goes live
@@ -872,7 +878,7 @@ pipeline/
 
 ### Build order
 
-Each step is one or two pull requests and ends with something you can watch or run. Steps 1–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready.
+Each step is one or two pull requests and ends with something you can watch or run. **Steps 1–3 belong to Phase 1,** and the rest come later. Steps 1–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready. Until step 6 exists, a person watches each finished file and uploads it by hand with the "From Strae" badge.
 
 | Step | Build | Done when |
 | --- | --- | --- |
@@ -1161,7 +1167,7 @@ None of this changes rule 1 in section 3: money never affects ranking.
 | --- | --- |
 | Terms, privacy policy and community rules accepted at sign-up; report, block and account deletion; AI permission screen | Any outside tester |
 | Public copyright page and takedown form | Any clip from outside the team |
-| Upload terms, both removal forms, and the child-safety reporting process | Public uploads |
+| Upload terms, both removal forms, the review queue and the child-safety reporting process | Any tester can post, in Phase 1 |
 | Commission lines on booking buttons; ranking notice published | Tracked booking links |
 | Apple's age signal read at sign-up | Public launch |
 | Purchase checks, refunds and Restore purchases | Selling design packs |
@@ -1227,6 +1233,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 12. Can Mapbox draw the night globe in `DESIGN.md`, or does it need a 3D view of our own? Test it first, on an iPhone 12.
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
+15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
 
 ## 20. Changing this file
 
@@ -1265,5 +1272,6 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |
+| 2026-12-24 | Starter build now includes Places in this video, uploads from adult testers, Strae shorts in the feed and phone sign-up. It has six steps, and the full build has eight |
 | 2026-12-24 | Matched to the repo: folders, commands, owners and branch rules. Added section 11, the Strae shorts builder; later sections moved down by one |
 | 2026-12-24 | First public version |

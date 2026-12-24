@@ -17,7 +17,7 @@ About 40 pieces of work. The earlier four-week scope was already tight, and this
 |---|---|---|
 | **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, B1–B3, B5, C1, C3–C6, C8 |
 | **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them | S4, S8, S13, B4, B6, B8, C7 |
-| **M3: show it off and ship** | Rank where they've been, see boards, make story cards, post a clip, manage privacy and their data, and install from TestFlight | S10–S12, S14, S15, B7, B9, B10 |
+| **M3: show it off and ship** | Rank where they've been, see boards, make story cards, post a clip, see Strae shorts in the feed, manage privacy and their data, and install from TestFlight | S10–S12, S14, S15, B7, B9, B10, C2 |
 
 ## How three people work at once
 
@@ -114,7 +114,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S2 | M1 | Onboarding 1.1–1.26, including the photo import that runs on the phone | `src/app/(onboarding)/`, `src/lib/photo-import/` | S1 | A new person goes from welcome to a full globe on your iPhone, by each of the three photo answers |
 | S3 | M1 | Home 2.1–2.9: globe, counts, scroll, a place, a past trip, miles | `src/app/(tabs)/home/` | S1 | Home matches the mock in both states: first day and with trips |
 | S4 | M2 | Search 3.1–3.4 and the place page | `src/app/(tabs)/search/`, `src/app/place/` | Nothing more | You can search, miss, and open a place |
-| S5 | M1 | Reels 5.1–5.10: the player, like, add to trip, places in a clip, More, report, share, a creator | `src/app/(tabs)/reels/`, `src/app/creator/`, `src/components/clip/` | Nothing more | Sample clips swipe with no black frame, and one sound plays at a time |
+| S5 | M1 | Reels 5.1–5.10: the player, like, add to trip, places in a clip, More, report, share, a creator. Also the "From Strae" badge and its credits, which the mock doesn't draw yet (PRD open question 15) | `src/app/(tabs)/reels/`, `src/app/creator/`, `src/components/clip/` | Nothing more | Sample clips swipe with no black frame, and one sound plays at a time |
 | S6 | M1 | Trips 4.1–4.3, new trip 4.14, Want to go 4.27 | `src/app/(tabs)/trips/` (not `[trip]/`) | Nothing more | You can start a trip three ways and see it in the list and the calendar |
 | S7 | M1 | A trip 4.4–4.9 and 4.28: the plan sheet over the real map, a stop, the menu, people, settings, offline copy | `src/app/(tabs)/trips/[trip]/` (not `chat`), `src/components/map/` | F4 | The sheet rests at three heights over a map of the sample trip |
 | S8 | M2 | Trip chat and votes 4.10–4.13, and the notification ask 8.1–8.2 | `src/app/(tabs)/trips/[trip]/chat/` | Nothing more | A sample vote passes and the card closes itself |
@@ -140,15 +140,15 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B6 | M2 | Live chat, votes with the three rules, removal votes, Strae's suggestion cards | `src/lib/data/chat.ts`, `supabase/functions/cast-vote/` | Nothing more | A message crosses two iPhones in a second or two, and the third yes of four adds the place |
 | B7 | M3 | Rankings, comparisons, scores, and the boards among friends and everyone | `src/lib/data/rankings.ts` | Nothing more | Ranking a city on an iPhone moves its score and the friends board |
 | B8 | M2 | The notifications list and push, with one switch per kind | `src/lib/data/notifications.ts`, `supabase/functions/send-push/` | F4, D4 | An open vote reaches a locked iPhone |
-| B9 | M3 | Safety: the review queue for uploads and reports, download a copy, delete account | `supabase/functions/delete-account/`, `supabase/functions/export-data/` | C3 for removing clip files | Deleting a test account removes its rows and its clips |
-| B10 | M3 | Release: policy and terms pages, the support inbox, PostHog and Sentry, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | D4, and everything in M1 | A friend installs Strae from TestFlight |
+| B9 | M3 | Safety: the admin tool with the review queue for uploads and reports, the strike log, download a copy, delete account | `supabase/functions/delete-account/`, `supabase/functions/export-data/` | C3 for removing clip files | Deleting a test account removes its rows and its clips |
+| B10 | M3 | Release: policy, terms and upload terms pages, both removal forms, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | D4, and everything in M1 | A friend installs Strae from TestFlight |
 
 ## Ishaan: clips, feed and the trip agent
 
 | ID | Milestone | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
 | C1 | M1 | Settle D1 and D2 with the others, and write the answers into the PRD and `CLAUDE.md`. No code | The PRD's open questions 5 and 6 | Nothing | Both questions are closed in the PRD |
-| C2 | Spare | Start the Strae shorts builder's first steps if there is spare time (PRD section 11). Not part of Phase 1 | `pipeline/shorts/` | F5 | Optional |
+| C2 | M3 | Strae shorts: a few made by hand, then quick clips from steps 1 to 3 of the builder (PRD section 11). A person watches each one and uploads it by hand with the "From Strae" badge | `pipeline/shorts/` | F5. C3 to upload them | A quick clip made by one command plays in the feed with its badge and credits |
 | C3 | M1 | Video host: upload from the phone, the webhook, license records, and the one playback module the app uses | `src/lib/video/`, `src/lib/data/uploads.ts`, `supabase/functions/create-upload/`, `supabase/functions/video-webhook/` | F2, F3, C1 | A clip uploaded from an iPhone plays back in the app |
 | C4 | M1 | Tagging, embeddings, the travel filter, and matching each clip to places | `pipeline/tagging/` | F2, C3 | Every live clip shows its tags and places in the dashboard |
 | C5 | M1 | The first clips: get licensed clips for each launch area into the app. Mostly not code, and it carries on all phase | Nothing in the repo. Creator names stay out | C3, D2, D6 | Each launch area has enough clips to plan a weekend from |
@@ -181,18 +181,21 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 
-Inside one person's own work, the only order that matters is: S1 before S2, S3, S9, S12 and S13; S7 before S9; C3 before C4 and C5.
+Inside one person's own work, the only order that matters is: S1 before S2, S3, S9, S12 and S13; S7 before S9; C3 before C4, C5 and uploading C2's shorts.
 
 ## If we fall behind
 
 Stop at a milestone before cutting inside one. Inside M3, things go in this order, first at the top:
 
-1. The Everyone board. Friends boards stay
-2. The route story card. The pass and receipt stay
-3. Following. For You stays
-4. Light mode
-5. Offline trips
-6. Post a clip, if C5 has filled the feed without it
+1. The shorts builder. The shorts stay handmade
+2. The Everyone board. Friends boards stay
+3. The route story card. The pass and receipt stay
+4. Following. For You stays
+5. Light mode
+6. Offline trips
+7. Post a clip, if C5 has filled the feed without it
+
+**Don't turn on Post a clip for testers until** the upload terms, both removal forms and the review queue all work (S11, B9 and B10).
 
 Never cut: sign-up with the age check, the privacy defaults, report, block and delete account, the plan validator, and the two tests in `CLAUDE.md`.
 
