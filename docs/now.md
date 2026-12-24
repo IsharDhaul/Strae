@@ -20,8 +20,8 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Alex: shared backend
 
-- **Doing now:** accepting the repo invite and running the starter app on my iPhone
-- **Next:** to be agreed
+- **Doing now:** B2 (places). The city list and the places import are built. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
+- **Next:** pick the launch cities (D6), then load the places once F2 has made the table
 - **Blocked by:** nothing
 
 ## Shared: backend

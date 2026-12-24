@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sample-lisbon",
+    "name": "Lisbon",
+    "west": -9.23,
+    "south": 38.69,
+    "east": -9.09,
+    "north": 38.8,
+    "landmarks": ["Castelo de São Jorge", "Torre de Belém (Belém Tower)"]
+  },
+  {
+    "id": "sample-manhattan",
+    "name": "Lower and Midtown Manhattan",
+    "west": -74.02,
+    "south": 40.7,
+    "east": -73.93,
+    "north": 40.8,
+    "landmarks": ["Empire State Building", "The Metropolitan Museum of Art"]
+  }
+]

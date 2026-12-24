@@ -59,3 +59,6 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-24 | No short is made by hand. Every builder step but the first is in Phase 1, and the builder is Ishaan's first piece | The effort goes into making the builder work |
 | 2026-12-24 | In Phase 1 only signed creators can post. Posting by everyone else comes later | Uploads still ship in the first milestone, without the moderation load of open posting |
 | 2026-12-24 | Search moved from Ishaan to Alex, and the review queue for clips sits with Ishaan | The shorts builder adds to Ishaan's work, and the queue belongs with the clips it reviews |
+| 2026-12-24 | The places import starts with Overture alone. Foursquare's own download can be added later | Overture needs no account and already includes many Foursquare places. Foursquare's now needs an account and a token |
+| 2026-12-24 | The app's city list comes from GeoNames. Suburbs and districts count as their big city | It is free with a credit, and a photo in "Paris 15 Vaugirard" should say Paris |
+| 2026-12-24 | Alex's Claude set up the shared part of F5, with Alex's yes: `pipeline/` packages, settings and GitHub check. The shot list format and saved API answers stay with Ishaan | The places import could not start without it |

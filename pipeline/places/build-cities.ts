@@ -1,9 +1,8 @@
-/// <reference types="node" />
 // Rebuilds src/lib/cities/cities.json, the city list the app uses to name photos, from GeoNames.
 //
 // Download cities1000.zip and countryInfo.txt from https://download.geonames.org/export/dump/,
-// unzip the first, then run this with Node 24, which needs no packages:
-//   node pipeline/places/build-cities.ts <cities1000.txt> <countryInfo.txt>
+// unzip the first, then run:
+//   cd pipeline && npm run cities -- <cities1000.txt> <countryInfo.txt>
 //
 // GeoNames lists the districts and suburbs of big cities as if they were cities. Someone who
 // was in Paris should not be told they went to "Paris 15 Vaugirard", so each city gets a radius
@@ -32,7 +31,7 @@ const KM_PER_DEGREE = 111.2;
 
 const [citiesPath, countriesPath] = process.argv.slice(2);
 if (!citiesPath || !countriesPath) {
-  throw new Error('Usage: node pipeline/places/build-cities.ts <cities1000.txt> <countryInfo.txt>');
+  throw new Error('Usage: npm run cities -- <cities1000.txt> <countryInfo.txt>');
 }
 
 // Columns are listed in https://download.geonames.org/export/dump/readme.txt
