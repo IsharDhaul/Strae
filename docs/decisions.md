@@ -36,4 +36,21 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 
 ## Design
 
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-24 | The whole app was designed first, as an interactive mock and screen PDFs kept in our shared Drive | Building in parallel goes better when every screen already exists |
+| 2026-12-24 | The direction is "Night flight": dark by default, sea-fog blue, bone type, a real night globe. Light mode is a full design | It keeps the place louder than the interface |
+| 2026-12-24 | `DESIGN.md` is in the repo root. The mock decides screens, layout and wording; the PRD decides rules about money, age, privacy and safety | One place to look for each kind of question |
+| 2026-12-24 | The dock is Home, Search, plus, Trips, Reels. Plus opens a sheet and is not a tab | Chosen in the redesign. It replaces the PRD's Upload tab in last place |
+| 2026-12-24 | Colour scheme and finish are still open. We build Sea fog and Flat from tokens until one is picked | A later choice then changes values, not screens |
+
 ## Phase 1
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-24 | `docs/prd.md` is the working PRD. Any decision that changes a screen or how the app behaves goes into it | All three of us, and our Claudes, read the same file |
+| 2026-12-24 | The PRD was matched to the mock, with Ishaan's and Alex's yes. Features the mock does not draw, such as the trip book and design packs, stay in the PRD as "later" | The PRD was written before the redesign |
+| 2026-12-24 | Phase 1 is every screen in the mock, in three milestones: the loop alone, with friends, show it off and ship | If we fall behind we stop at a milestone |
+| 2026-12-24 | Work is split into pieces that each own their folders, one git worktree per piece. Ishar takes screens, Alex takes accounts, trips and data, Ishaan takes clips, the feed and the trip agent | Several Claude Code sessions can run at once without editing the same file |
+| 2026-12-24 | Screens only call data functions in `src/lib/data/`, which return sample data until the backend piece for that file merges. All tables are made once, in the foundation | Nobody waits on anyone, and what one person needs from another is a short list |
+| 2026-12-24 | This plan replaces the first draft in pull request #5 | That draft came before the redesign |
