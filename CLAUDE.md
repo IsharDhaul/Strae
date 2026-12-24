@@ -15,15 +15,16 @@ Three co-founders each use their own Claude Code. This file keeps them in step. 
 **Start:** pull the latest `main`. If there are uncommitted changes, leave them alone and say so first. Read `docs/now.md` to see what the others are doing. Open these only when the task needs them:
 
 - `DESIGN.md`: always, before any screen work
-- `docs/phase-1.md`: what is in scope. Read it before adding a feature
+- `docs/phase-1.md`: who builds what, and what each piece needs first. Read your piece before starting it
+- `docs/prd.md`: what is in scope and how it should behave. Read sections 3 to 5 before adding a feature
 - `docs/decisions.md`: before changing how something is built
 - `docs/product.md`: who the app is for and what is still open
 
-`DESIGN.md` and `docs/phase-1.md` are still being written. If one is missing, say so and don't invent what it would say. Without `DESIGN.md`, use the existing components and `src/constants/theme.ts`, and don't set a new look. If you can't tell whether something users would notice is in scope, ask.
+The screens themselves are drawn in the mock, which sits in our shared Drive and not in this repo. If you need a screen you can't see, ask for it and don't invent it. If you can't tell whether something users would notice is in scope, ask.
 
 **End:** in the same pull request as the work, update your person's section of `docs/now.md` if their work moved on, and add any new decision to `docs/decisions.md`.
 
-The PRD, linked in the README, is the source of truth and wins over the docs here. A major PRD edit needs a second co-founder's go-ahead. Majority vote settles disagreements.
+The PRD is the source of truth and wins over the other docs here. Its working copy is `docs/prd.md`. Whenever a decision changes a screen or how the app behaves, put it in the PRD in the same pull request. A major PRD edit needs a second co-founder's go-ahead. Majority vote settles disagreements.
 
 ## Stack
 

@@ -1,6 +1,6 @@
 # Product
 
-What Strae is, for the three of us and our Claudes. This file is public, so business details stay out. The PRD, linked in the [README](../README.md), is the source of truth.
+What Strae is, for the three of us and our Claudes. This file is public, so business details stay out. [The PRD](prd.md) is the source of truth.
 
 ## Who it is for
 
@@ -12,15 +12,16 @@ Travel ideas come from short videos, but a pile of liked clips is not a plan. So
 
 ## The core loop
 
-1. **Swipe.** The app opens on a general travel feed.
-2. **Like.** Each like says what you want to do and teaches the feed your taste.
-3. **Plan.** The trip agent picks stops that match your likes and says why it chose each one. It only uses places from our own database.
-4. **Check.** Our own code checks opening hours, travel time and budget. You never see a plan that has not passed.
-5. **Go, alone or with friends.**
+1. **Start.** The app opens on your globe, filled from the trips you have already taken. The travel feed is one tap away.
+2. **Swipe.** A feed of nothing but travel.
+3. **Like.** Each like says what you want to do and teaches the feed your taste.
+4. **Plan.** The trip agent picks stops that match your likes and says why it chose each one. It only uses places from our own database.
+5. **Check.** Our own code checks opening hours, travel time and budget. You never see a plan that has not passed.
+6. **Go, alone or with friends.**
 
 ## What is in and out
 
-[Phase 1 scope](phase-1.md) lists what we are building now. That file is still being written.
+[The PRD](prd.md), section 4, lists what is in Phase 1. [The Phase 1 plan](phase-1.md) says who builds it.
 
 Already ruled out:
 

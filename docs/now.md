@@ -2,12 +2,14 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
+
+Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
 ## Ishar: frontend and design
 
 - **Doing now:** finishing the repo setup and running the starter app on my iPhone
-- **Next:** waits for Phase 0 to finish
+- **Next:** F1 (app shell) and F3 (the contract, with all three of us), once Phase 0 is done
 - **Blocked by:** nothing
 
 ## Ishaan: Instagram, clips and AI

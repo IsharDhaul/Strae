@@ -6,18 +6,21 @@ Strae is an iPhone app that turns the travel videos you like into a real trip wi
 
 ## 1. How to use this file
 
-This is the public version of our PRD, for people and AI agents alike. The private PRD linked in the README adds business and legal detail. If the two disagree, the private one wins, and this file gets fixed in the same pull request.
+This is the public version of our PRD, for people and AI agents alike. The private PRD linked in the README adds business and legal detail. If the two disagree on a rule, the private one wins, and this file gets fixed in the same pull request. For screens and layout this file is the newer one until the private PRD catches up (section 19, open question 14).
 
 | Question | File |
 | --- | --- |
 | What are we building, and how should it behave? | This file |
+| What do we build first, and who builds it? | `docs/phase-1.md` |
+| What should it look like? | `DESIGN.md`, plus the interactive mock and screen PDFs in the team's shared Drive |
 | How do we work, and what needs a yes? | `CLAUDE.md` |
 | Which Expo commands and docs do we use? | `AGENTS.md` |
 | Who is doing what right now? | `docs/now.md` |
 | Why did we choose this? | `docs/decisions.md` |
-| What should it look like? | `DESIGN.md` (still being written) |
 
-- **Before starting work,** read sections 3–5, then the section for your task. You don't need the whole file. Requirement IDs (`R1`–`R35`) are stable: use them in `docs/now.md`, branches, commits and pull requests. Some numbers are unused.
+- **Before starting work,** read sections 3–5, then the section for your task. You don't need the whole file. Requirement IDs (`R1`–`R40`) are stable: use them in `docs/now.md`, branches, commits and pull requests. Some numbers are unused.
+- **The mock decides screens, layout and wording.** This file decides rules about money, age, privacy and safety. Screen numbers such as 4.10 are page numbers in the mock's PDFs. If the mock and a rule here disagree, stop and raise it.
+- **Any decision that changes a screen or how the app behaves goes into this file,** in the same pull request as the work or before it (section 20). That is how the three of us, and our Claudes, stay on the same page.
 - **If code and this file disagree,** stop and raise it. Don't quietly follow either one.
 - **If something isn't here,** check section 19 (open questions). If it isn't there either, ask rather than inventing product behavior.
 - **"Confirm"** marks a fact nobody has verified yet. Don't build on it without checking.
@@ -36,23 +39,23 @@ Extra rules for AI agents:
 
 ## 2. The product in one minute
 
-Strae is a free iPhone app: a short-video feed of nothing but travel, where an AI agent turns what you like into a real trip, start to finish, that you can show off afterward. In short: scroll it, plan it, show it off.
+Strae is a free iPhone app: a short-video feed of nothing but travel, where an AI agent turns what you like into a real trip, start to finish, that you can show off afterward. In short: see it, like it, go.
 
-**The loop:** scroll travel clips → like them → the app learns your taste → the agent suggests where to go → the group votes → it builds a day-by-day plan from real places → it lists what to book, on each provider's own site → rank the trip and show it off with the globe, rankings, story cards and a trip book → friends see it and join.
+**The loop:** fill your globe from the trips you've already taken → scroll travel clips → like them → the app learns your taste → add places to a trip → the group votes → the agent builds a day-by-day plan from real places → go → rank the trip and show it off with the globe, rankings and story cards → friends see it and join.
 
 **The three parts, each feeding the next**
 
 1. **Short travel video:** a feed of nothing but travel.
-2. **Trip planning from the feed, end to end:** the agent suggests, plans, helps book and wraps up a trip from the clips a person or group liked.
-3. **Showing off the trip:** the globe, rankings, past trips, six Instagram Story designs and an online trip book.
+2. **Trip planning from the feed, end to end:** the agent plans a trip from the clips a person or group liked, and the group decides every stop by vote.
+3. **Showing off the trip:** the globe, rankings, past trips and three Instagram story cards. An online trip book comes later.
 
 When trading off effort, protect the links between the three over extra depth in any one.
 
 **Design principles**
 
-- The globe, past trips, story sharing and trip books must be quick to make and good enough to post.
-- Sharing is always the user's choice.
-- Adding past trips takes a few minutes at most, so a new user's globe looks good on day one.
+- The globe, past trips and story cards must be quick to make and good enough to post.
+- Sharing is always the user's choice. Everything starts private.
+- A new user's globe looks good on day one: the photo import fills it in about twelve seconds, and adding places by hand takes a few minutes at most.
 - **Design test:** would someone post this screen in an Instagram story? Would it help a group decide? If neither, question the feature.
 
 **Who it's for:** 16–30-year-olds who travel with friends or solo.
@@ -64,11 +67,11 @@ When trading off effort, protect the links between the three over extra depth in
 | Travel creator | "Get my clips seen by people who will actually go, with my name on them" |
 | Local creator (lives where they film) | "Get credited and seen for showing my city" |
 
-**Price:** every feature is free. The app links out to booking partners, and people can buy optional design packs (R34). Nothing is ever locked behind a purchase.
+**Price:** every feature is free. Later, the app links out to booking partners, and people can buy optional design packs (R34). Nothing is ever locked behind a purchase.
 
 ## 3. Rules that never change
 
-These are product promises, legal limits or platform rules. Changing one needs all three of us to agree.
+These are product promises, legal limits or platform rules. Changing one needs all three of us to agree. Rule numbers are stable, so new rules are added at the end of the list and sit under the heading they belong to.
 
 **Money and ranking**
 
@@ -94,43 +97,61 @@ These are product promises, legal limits or platform rules. Changing one needs a
 **People and safety**
 
 13. **No messages outside trip chats.** Creators can't message users, and there is no table for it.
-14. **Under 16 can't join.** Ages 16–17 get no booking links, no nightlife, no posting, no background tracking, and friends-only boards.
-15. **Never show where someone is now.** Visits appear to friends only after the trip ends.
-16. **Store cities and days, never coordinates or routes.** Never sell location data.
+14. **Under 16 can't join.** Ages 16–17 get no booking links, no nightlife, no posting, no location tracking, friends-only boards, and a globe only friends they approve can see.
+15. **Never show where someone is now.** Friends see a trip only after it ends, unless they are in its group.
+16. **Store cities, never coordinates or routes.** A past trip keeps its month and number of days; its exact dates and photos stay on the phone, unless the user later picks photos for a trip book (R32). A trip planned in Strae keeps its dates. Never sell location data.
 17. **No names, emails, phone numbers or home addresses go to an AI model.** Ask permission before the first AI plan.
+20. **Home is never a place on the record.** It stays on the phone. Trips start and end at "Home", a word with no coordinates, and nothing within 50 miles of home is counted or shown.
+21. **Everything starts private.** Nobody else sees a globe or its counts until the owner turns that on. Friends then see cities and counts, never dates or photos.
+22. **Photos are read on the phone.** The import reads each photo's date and place there. It never opens or uploads a photo.
+23. **Nobody can page through strangers.** No screen or endpoint lists people the user has no link to, apart from the Everyone board, which holds only people who chose to be on it.
 
 **Platform**
 
 18. **iPhone only.** No Android app and no public web app. The website holds legal pages, link handling and read-only trip book pages opened from a private link (R32), nothing else. The Android and web settings in `app.json` came with the Expo template; don't build for them.
 19. **No Google Places or Google Maps Platform.** Its terms don't allow storing place content. "Open in Google Maps" links are fine.
 
+
 ## 4. Scope
 
-**Starter** is the first build, which the repo calls Phase 1. **Full** completes it. Phase 0, the setup before any feature code, is in `docs/phase-0.md`. Use the requirement IDs in `docs/now.md`, branches and pull requests.
+**Phase 1** is the first build: every screen drawn in the mock, with the backend in its simplest form (section 5). **Later** completes it with the features in this file that the mock doesn't draw yet. Phase 0, the setup before any feature code, is in `docs/phase-0.md`. The Phase 1 build plan, split by person, is in `docs/phase-1.md`. Use the requirement IDs in `docs/now.md`, branches and pull requests.
 
-| Feature | Requirements |
-| --- | --- |
-| Travel-only video feed | R1, R2, R6, R8 |
-| Likes and shares | R8 |
-| Trip planning agent, built on the feed, start to finish | R11, R35 |
-| Trips tab: itinerary, calendar, booking links | R11, R35 |
-| Trip chats, group votes, group trips | R14, R28 |
-| Search and destination pages | R7 |
-| Traveler type | R9 |
-| Been and Want to: rankings and boards | R22, R23, R30 |
-| Post to story: six designs | R24 |
-| Home globe | R15 |
-| Past trips: by hand or from photos | R33 |
-| Online trip book | R32 |
-| Uploads, creator badges | R3, R16, R18 |
-| Strae shorts | R25 |
-| Miles traveled | R29 |
-| Places in this video | R10 |
-| Design packs: optional looks for story cards and trip books | R34 |
+| Feature | Requirements | Build |
+| --- | --- | --- |
+| Onboarding, with photo import | R31, R33 | Phase 1 |
+| Home globe, stats and past trips | R15, R29, R33 | Phase 1 |
+| Travel-only video feed: For You and Following | R1, R2, R6, R8 | Phase 1 |
+| Likes and shares | R8 | Phase 1 |
+| Places in a clip | R10 | Phase 1; booking details later |
+| Search and place pages | R7 | Phase 1 |
+| Trips tab: list, calendar, plan over the map | R11 | Phase 1 |
+| Trip planning agent | R11, R35 | Plan and in-chat suggestions in Phase 1; the rest later |
+| The trip reveal | R38 | Phase 1 |
+| Trip chats, add to trip, group votes | R14, R28 | Phase 1 |
+| Been: rankings and boards | R22, R23 | Countries, cities and trips in Phase 1; places later |
+| Want to go | R30 | Phase 1; AI recommendations later |
+| Post a clip | R3, R18 | Phase 1; trusted tiers later |
+| Story cards: boarding pass, receipt, route | R24 | Phase 1; more designs later |
+| Friends and following | R36 | Phase 1 |
+| Privacy: who can see your globe | R37 | Phase 1 |
+| Notifications | R21 | Phase 1 |
+| Profile and settings, light and dark | R40 | Phase 1 |
+| Offline trips | R39 | Phase 1 |
+| Traveler type | R9 | Phase 1 |
+| Booking links, checklist and live prices | R11, R35 | Later |
+| Online trip book | R32 | Later |
+| Design packs: optional looks for story cards and trip books | R34 | Later |
+| Creator applications, local creators, earnings labels | R16, R18 | Later |
+| Strae shorts in the feed | R25 | A few made by hand and quick clips in Phase 1; lists, guides and the nightly run later |
+| Campus boards and the Spring Break Cup | R23 | Later |
 
-Safety, consent, onboarding and age rules (R18, R19, R26, R31) are part of every release and are never cut.
+Safety, consent, onboarding and age rules (R18, R19, R26, R31, R37) are part of every release and are never cut.
 
-**Later, so don't build yet:** background tracking, the miles board and the global country ranking.
+**Not designed yet.** Everything marked Later has no screens in the mock. Design it, and add it to the mock and this file, before building it.
+
+**Proposed, so don't build:** Home Screen widgets, a trip-day Live Activity, a shared trip roll and Compare globes. They are drawn in the mock and marked Proposed.
+
+**Later, so don't build yet:** background tracking and the global country ranking.
 
 **Out of scope:** minute-by-minute route tracking, daily journals and 3D route replays · family trips · open messaging · scraping · in-app checkout for bookings · Android and web apps.
 
@@ -138,139 +159,161 @@ Safety, consent, onboarding and age rules (R18, R19, R26, R31) are part of every
 
 ## 5. Build stages
 
-### What the starter build includes
+### What Phase 1 includes
 
-| Included | Comes in the full build |
+Phase 1 is every screen in the mock. The backend behind each one starts simple.
+
+| In Phase 1 | Comes later |
 | --- | --- |
-| **Home globe:** the app opens on Home, with a pin per past city, the moving plane, and a strip with cities visited and friends rank | Running miles count in the strip |
-| **City rankings:** react, 2–4 comparisons, score out of 10; a friends board by cities visited. Friends are the people in your trip chats | Rankings of individual places and countries, verified visits, campus and public boards, Want to, post-trip prompt |
-| **Boarding pass card**, opened in Instagram Stories. In this build it also works for an upcoming trip | The other five designs, and the online trip book |
-| Sign-up with Apple, Google or email; age step; a simple places step (home city, and past trips by city and dates); traveler questionnaire; phone sign-up | Photos and ranking inside the places step; trips suggested from photos |
-| Feed ranked by likes; destination pages | Watch time, saves and freshness in the ranking |
-| **Places in this video:** each clip lists its tagged places; tap one to open it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
-| Plan v1: candidate pool, scoring, one model pass, validator | Live prices, group fairness rules, replanning |
-| Trip chat: invite link, share clips, build a plan from shared likes, report and block | Add-to-trip polls, trip suggestions, destination votes, booking checklist |
-| **Uploads:** any tester 18 or older with a confirmed US phone number can post. A person checks every clip before anyone else sees it. Signed creators get the Creator badge | The trusted-uploader tier, creator applications in the app, automatic screening |
+| **Onboarding:** Apple, Google, email or phone; birth date; name and username; home; two question screens; photo import or places by hand; who can see it | Apple's age signal read at sign-up (before public launch) |
+| **Home globe:** a light per past city, the plane flying past routes, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
+| **Reels:** For You and Following, likes, share, a creator page, report | |
+| **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
 | **Strae shorts in the feed:** a few made by hand, then quick clips from the first version of the builder, with the "From Strae" badge and credits | Lists, guides, the topic picker and the nightly run (section 11) |
-| PostHog and Sentry | — |
+| **Feed ranking** from likes, shares and onboarding answers | Watch time, saves and freshness in the ranking; the full formula in section 8, tuned with testers |
+| **Search** across places, people and clips; place pages | Booking links and prices on place pages |
+| **Trips:** list, calendar, new trip, plan as a sheet over the real map, move and remove stops, trip settings, offline copy | Swap from three alternatives, lock, typed changes, booking checklist |
+| **Plan v1:** candidate pool, scoring, one model pass, validator, then the reveal | Live prices, group fairness rules, replanning |
+| **Trip chat:** invite link, messages, add to trip, votes, Strae's place suggestions, report and block | Trip suggestions and destination votes (R35) |
+| **Been:** rank countries, cities and trips; boards among friends and everyone, by cities, countries, days away and flights | Ranking individual places, verified visits, campus boards, the post-trip prompt |
+| **Want to go:** places saved from a clip, a search or a friend | AI recommendations |
+| **Post a clip:** any tester 18 or older with a confirmed US phone number can post. A person checks every clip before anyone else sees it. Signed creators get the Creator badge | The trusted-uploader tier, creator applications in the app, automatic screening, local creators |
+| **Story cards:** boarding pass, receipt and route, for finished trips | More designs, the online trip book, design packs |
+| **Friends, privacy, notifications, settings, light mode, your data, delete account** | |
+| PostHog and Sentry | Langfuse traces |
+
+**Don't turn on uploads for testers until** the upload terms, both removal forms and the review queue all work. If the shorts builder runs late, keep the shorts handmade and move the builder to later.
 
 ### Where the repo stands
 
 As of December 24, 2026, the repo is the Expo starter app with two template screens, a type check and a lint check. There is no feed, sign-in, database, test command or planner yet. Check that something exists before building on it.
 
-### Starter build order
+### Build order
 
-Ishar usually takes the app column. Ishaan takes clips, tagging, taste scoring and Strae shorts. The backend is shared.
+`docs/phase-1.md` has the order: a short shared foundation, then three tracks that run at the same time. Ishar takes screens, Alex takes accounts, trips and data, and Ishaan takes clips, the feed and the trip agent. It names every piece of work one person needs from another.
 
-| Step | App | Backend |
-| --- | --- | --- |
-| 1 | Replace the template screens with the five tabs; full-screen feed, likes | Schema and security rules, upload pipeline, AI tagging |
-| 2 | Traveler questionnaire, destination pages, upload screen for signed creators, first TestFlight build | Ranking from likes, places data, license page, Creator badge link |
-| 3 | Trips tab, plan view, trip chat | Plan generator, chat backend, invite links |
-| 4 | First development build (section 12), Home globe, places step, profile button, report, block and account deletion, Meta app for the story card | City list, visits and rankings tables, scores, analytics and error tracking |
-| 5 | City ranking questions, friends board, boarding pass card, bug fixes | Friends board data, trip miles for the card, admin tool with the review queue, bug fixes |
-| 6 | Phone sign-up; uploads for every adult tester, with "My uploads" status; Places in this video; "From Strae" badge and credits | Strike log, both removal forms, place lists for each clip, quick clips from the shorts builder, load test |
-
-**Don't turn on uploads for testers until** the upload terms, both removal forms and the review queue all work. If step 6 runs late, keep the shorts handmade and move the builder to the full build.
-
-### Full build order
-
-The first steps extend the starter build; don't rebuild what already works.
-
-| Step | App | Backend | Done when |
-| --- | --- | --- | --- |
-| 1 | Vertical feed, search and destination screens; fixes from testing | Tagging, place matching, search index, automatic upload screening, shorts builder (lists and guides), security rules check | A tester scrolls and searches with no dead clips |
-| 2 | Likes, saves, questionnaire, bookability cards in Places in this video | Watch tracking, taste vectors, ranking service and banned-field test | The feed visibly changes after 20 likes |
-| 3 | Trips tab, calendar, streaming plan, swap sheet, typed edits | Planning agent, 50-trip test set, partner APIs, click tracking | A priced plan in under 20 seconds; every test plan passes validation |
-| 4 | Trip chats, deep links, Add to trip, polls, creator application in the Upload tab | Realtime chat, trip suggestions and destination votes, group plans, poll rules, trusted-uploader tier, automatic strike rules | A 5-person chat builds a group plan, and a reel joins by vote |
-| 5 | Push, booking checklist, local-creator upload with subtitles, reporting | Moderation tools for launch volume, under-18 rules with Apple's age signal | A test removal request goes through at launch volume |
-| 6 | Full Been and Want to, post-trip prompt, country and place rankings, boards for countries, cities and days away, past trips from photos | Verified visits, three board views, trip grouping from photo details (on the phone), school email check | A finished trip is ranked in under a minute |
-| 7 | Miles in the globe's strip, ranking and photos in the places step, five more story designs, trip book in the app and its private page, design packs with a preview | City checks, miles, trip photos, trip book drafts and links, purchase checks with Apple | A trip between two cities adds the right miles and pin; its trip book drafts in under a minute, and turning off the link closes the page |
-| 8 | App Store submission, fixes | Analytics, load test | Every release requirement in section 18 is met |
+When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: booking links and the checklist · ranking individual places and verified visits · trusted uploaders and the creator program · the trip book · more story designs and design packs · the rest of the Strae shorts builder · campus boards.
 
 ## 6. How the app works
 
-Section 7 has the acceptance criteria. This section explains the behavior behind them.
+Section 7 has the acceptance criteria. This section explains the behavior behind them. The mock shows every screen named here.
 
 ### 6.1 Navigation
 
-Five tabs, in this order: **Home, Search, Trips, Reels, Upload (+)**. The app always opens on Home, from the starter build on. A profile button sits at the top right of Home, Search and Upload only.
+A floating dock with five places, in this order: **Home, Search, plus, Trips, Reels**. The app always opens on Home.
 
-| Tab | Shows |
+| Place | Shows |
 | --- | --- |
-| Home | 3D globe of past trips with a moving plane; a strip above the tab bar with miles, cities visited and rank among friends |
-| Search | Search bar and suggestions → destination page: clip grid, top places, map, "Plan a trip here" |
-| Trips | Been (top left), Want to (top right), then one tab per trip holding its itinerary and its chat |
-| Reels | For You and Following, full-screen |
-| Upload | Post your own clips |
+| Home | The globe of past trips with a plane flying your routes; cities, countries, days away and miles; rank among friends; the next trip. Scrolling takes the globe away and leaves your standing among friends, best cities, the years and what friends did lately |
+| Search | One field for places, people and clips; what is being saved this week; suggestions that each say why. A result opens a place page, a person or a clip |
+| Plus | Not a tab. It opens a sheet with two choices: post a clip, or make a story card. Nothing is selected in the dock |
+| Trips | The next trip, largest; trips still forming; where you've been; where you want to go. Been stays at the top left and Want to go at the top right |
+| Reels | For You and Following, full-screen. The dock stays, on darker glass |
 
-Profile holds likes and saves, Post to story, traveler type, budget, location and notification settings, uploads and the creator dashboard. Tapping a clip on a destination page opens a feed of only that place; back returns to the page.
+- **Profile** is the round button at the top right of Home and Search. It holds your globe, counts, and your trips, clips and story cards, plus Friends and Settings.
+- **Notifications** open from the bell on Home.
+- **The Trips badge** is red and only ever counts open votes, never unread messages.
+- **A trip** opens as one screen: the plan is a sheet with three heights over a real map. Chat is a button on that screen, carrying the vote badge.
+- Tapping a clip on a place page opens a feed of only that place; back returns to the page.
+- Each tab remembers where you were. Tapping the current tab returns to its top.
 
 ### 6.2 Onboarding (R31)
 
-1. **Sign up:** Apple, Google, email or phone. No passwords; email and phone get a six-digit code. Apple and Google must ship together (App Store rule).
-2. **Age and terms:** a plain date picker that doesn't mention a minimum age. Also read Apple's age range; if the two disagree, use the stricter one. Under 16: refuse, and delete the details.
-3. **Places you've been:** countries, then cities. Ranking and up to 10 photos per place are optional. These count for the globe, Been and the friends board, but not campus or global boards.
-4. **Five questions:** what you travel for (required, up to three), who with, daily budget, pace, where next.
+The app opens on the globe, already turning. Nothing is asked until the person taps Get started.
 
-Only sign-up, age and the first question are required. Progress is saved if the app closes. Invited friends do all four steps, then land in the trip chat. Creators who sign in with their license email get the badge automatically; if the email doesn't match, ask for the license email and send it a code.
+1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26).
+2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults.
+3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed.
+4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20).
+5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Each answer lights the places it leads to.
+6. **Who with, and pace:** two short choices on one screen, both skippable.
+7. **Photo access:** a screen saying what you get and exactly what is read, with one button. The answer happens in the iOS alert.
+   - **Full access:** the globe turns to each trip as it is found. Then a review list, every trip already ticked, where a trip can be renamed, merged, split or removed.
+   - **Limited access:** the system picker, then the same build from the chosen photos.
+   - **Don't allow:** add places by hand. Days away shows a dash, not a zero, because it can't be known without dates.
+8. **Who can see it:** Only you (already selected), Friends you approve, or Everyone. A card shows exactly what a friend would see. Under 18, Everyone is not offered.
+9. **Your globe:** the end of onboarding, with a starting rank among the friends who invited you.
 
-Ask for notifications, location and AI permission when each is first needed, not here.
+Budget is not asked here; it is in Settings, under Travel style. "Where next" is not asked either; Search and Want to go cover it. Progress is saved if the app closes.
 
-**Phone codes.** US numbers only for now. Codes are limited per number, per device and overall, on our server, before anything is sent. The exact limits live in private config, not in this repo.
+**Arriving by invite.** The link opens the app, or the App Store and then the app, with the invite kept through install and onboarding. Home then shows one card with the invite. Joining opens the trip with the plan so far.
 
-People without a US number use Apple, Google or email. They can do everything except post clips, unless they are signed or local creators.
+**Permissions** are asked where the feature starts, each after a screen with one button that gives the reason. Nobody is asked twice, and each has a way back in Settings.
 
-### 6.3 Trips, chats and votes (R14, R28, R30)
+| Permission | Asked when | If the answer is no |
+| --- | --- | --- |
+| Photos | Onboarding, after seeing what you get | Add places by hand |
+| Notifications | The first vote that opens while you are in a trip chat | One line in trip chats says votes may close without you |
+| Location | The first tap on miles | Miles come from trips you add yourself |
+| Contacts | The contacts row in Find friends | Search and your link still work |
+| Planning data | The first time you ask Strae to build a plan | You can still build the trip by hand |
 
-- One chat per trip, up to 12 members, joined by invite link only.
-- **Add to trip** on a reel: a solo trip adds the place at once; a group trip posts a poll and notifies everyone.
-- **Vote rule:** added as soon as more than half of all members say yes. Otherwise, after 48 hours, the majority of votes cast decides. A tie leaves it out.
+**Phone codes.** US numbers only for now. Codes are limited per number, per device and overall, on our server, before anything is sent. The exact limits live in private config, not in this repo. People without a US number use Apple, Google or email. They can do everything except post clips, unless they are signed creators.
+
+Creators who sign in with their license email get the badge automatically; if the email doesn't match, ask for the license email and send it a code.
+
+### 6.3 Trips, chats and votes (R11, R14, R28, R38)
+
+- **New trip:** three fields. A trip can start from a place you saved, from a clip, or from nothing. "Build the plan" asks Strae to turn the group's liked clips into days; "Start empty" skips that.
+- **The plan** is a sheet over a real map, with three heights: low (the map has the screen), half (the default) and full (the whole day, with real walking times between stops and the day's cost at the bottom). The day's stops are numbered on both.
+- **A stop** says why it is in the plan in the group's own terms: whose clip, who liked it, how the vote went. Moving a stop to another time or day is free. Removing one starts a vote in a group trip.
+- **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days.
+- **Add to trip** on a reel: choose a trip. A solo trip adds the place at once; a group trip starts a vote and tells everyone. If the clip shows several places, all of them go to the vote and the group can take any. A new trip can also start from the clip.
+- **Vote rule:** a vote passes as soon as more than half of all members say yes. Otherwise, after 48 hours, the majority of votes cast decides. A tie leaves it out.
+- **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
-- The planner's own suggestions are labeled as Strae's and follow the same vote.
+- **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
+- **Trip settings:** name, dates, where it starts from, and whether Strae may suggest places. Only the person who started the trip can change its dates. Each member chooses their own vote notifications and offline copy.
+- **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
+- **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
 
 ### 6.4 Been and rankings (R22, R23)
 
-- **Prompt** the day after a trip ends, and "I've been here" on every place page.
-- **React:** Loved it, It was fine, Didn't like it. **Then compare:** 2–4 this-or-that questions within the same category (Eat and drink, Things to do, Nightlife, Stays).
-- **Score** comes from list position: Loved 6.7–10, Fine 3.4–6.6, Didn't like 0–3.3. Recalculate as the list grows. Cities and countries work the same way.
-- **Verified** means a booking click for that place, a "Filmed here" clip there, or opt-in location during the trip. Unverified places count only on the user's own pages and the friends board.
-- **Each place shows three scores:** For you, Friends, Travelers like you.
-- **Boards:** Countries, Cities, Days away, Miles; filter by friends, campus or everyone, this year or all time. The Miles board and the global country ranking come later. Campus and public boards are opt-in. Any school can have a board from day one; nothing in the code may assume one school.
-- **Extras:** a yearly Spring Break Cup between schools, and a city Insider crown for the most verified ranked places over a rolling 90 days.
+- **Been** opens from the top left of Trips, with three views: Mine, Friends and Everyone.
+- **Mine** is your own order of everywhere you've been, as countries, cities or trips, each with a score out of ten.
+- **Rank a place** in three steps, about twenty seconds. **React:** Loved it, It was fine, Not for me. **Then compare:** 2–4 this-or-that questions, like against like (a city only against a city), with "Too close to call" and "Skip". **Then the result:** the position first, the score second.
+- **Score** comes from list position: Loved 6.7–10, Fine 3.4–6.6, Not for me 0–3.3. Recalculate as the list grows. The user can overrule a position by dragging the row. A score is never typed.
+- **Boards** among friends and among everyone, one measure at a time: cities, countries, days away and flights. Miles are personal and are not a board.
+- **The Everyone board** lists only people who chose Everyone in who can see it (R37). Your own row is pinned under the leaders, with a plain statement of where it sits. It is locked under 18, with a line saying when it opens.
 - No streaks, and no credit for watch time, likes, bookings or spending.
+- **Later:** ranking individual places within a category (Eat and drink, Things to do, Nightlife, Stays); three scores on each place (For you, Friends, Travelers like you); verified visits; the prompt the day after a trip ends; campus boards joined with a school email, the yearly Spring Break Cup between schools, and the city Insider crown. Nothing in the code may assume one school.
 
 ### 6.5 Home, miles and location (R15, R29)
 
-- Rank on Home goes by cities visited. Trip photos only break ties, up to 50 per trip.
-- Miles are the straight-line distance from the last city to a new one, checked while the app is open. If the app wasn't opened there, the post-trip prompt lets the user confirm the city.
+- **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
+- **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
+- **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
+- **Miles** are the straight-line distance from the last city to a new one. The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
-- Miles and days away count from the day the user joins. Older places never add to them.
+- Miles count from the day the user joins. Older trips are on the globe but never add to miles.
+- **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
 
-**Past trips (R33).** Two ways to add one:
+**Past trips (R33).** Two ways to add one, both in onboarding and later in Settings:
 
-- **By hand** (starter build): city and dates.
-- **From photos** (full build): with permission, `expo-media-library` reads the date and place of each photo on the phone. Group photos into trips by gaps in time and distance from the home city, then suggest each trip. The user confirms. Only confirmed cities, days and chosen photos leave the phone; never upload the raw photo locations. iOS lets people share only some photos, so it must work with a partial library too.
+- **From photos:** with permission, `expo-media-library` reads the date and place of each photo on the phone. Photos are never opened or uploaded. Group them into trips by gaps in time and distance from the home city, name each place from a city list stored in the app, then show each trip for the user to confirm. Only confirmed cities, the month and the number of days leave the phone. Photos, exact dates and home stay on it; a past trip's page shows the user's photos straight from their library. iOS lets people share only some photos, so it must work with a partial library too. Settings shows what was read and what was skipped, and can undo all of it.
+- **By hand:** search for a city and add it in one tap.
 
-Past trips can be ranked, posted and turned into a trip book. They count for the globe, Been and the friends board only.
+Past trips can be ranked and posted as a story card. They count for the globe, Been and the friends board only.
 
-### 6.6 Post to story and trip books (R24, R32)
+### 6.6 Story cards, trip books and design packs (R24, R32, R34)
 
-**Six story designs**, opened in Instagram Stories or saved to the camera roll. All of them also work for past trips.
+**Three story cards**, made from Plus, for a trip that has ended. Trips still ahead are listed with the day they become available. Past trips work too.
 
-| Design | Shows | Phase |
-| --- | --- | --- |
-| Boarding pass | Route, dates, miles | Starter |
-| Receipt | The trip as line items; money labeled as an estimate | Full |
-| My photos | Photos the user picks | Full |
-| Top cities | Five best-ranked cities with scores | Full |
-| My globe | The globe with every pin, plus totals | Full |
-| Trip book cover | The front of the online book | Full |
+| Card | Shows |
+| --- | --- |
+| Boarding pass | A paper pass with the route, dates and miles |
+| Receipt | The trip as a till receipt: days in each city, your scores, counts and a total of days away |
+| Route | The only card that moves: the route draws itself from home across the globe in about six seconds |
 
-Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, barcodes or booking numbers. Needs a Meta app ID and `instagram-stories` in `LSApplicationQueriesSchemes`.
+- **Flow:** pick the trip, pick the style, preview at the true 9:16 over a blurred photo from the trip, then share to an Instagram story, save it, or use the share sheet. Made cards appear under Cards on the profile.
+- The user ticks which numbers appear on a card (days, cities, photos).
+- Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, and no booking or ticket numbers. The boarding pass has a barcode that holds only the route.
+- Under 18, posting a clip is locked but story cards still work.
+- Needs a Meta app ID and `instagram-stories` in `LSApplicationQueriesSchemes`.
+- **Later:** more designs, such as my photos, top cities, my globe and a trip book cover.
 
-**Online trip book.** Offered at the end of any trip, free and optional.
+**Online trip book (later, not designed yet).** Offered at the end of any trip, free and optional.
 
 - **Draft:** the agent builds it from visits, rankings, the plan and photos the user picks: a cover with the route on the globe, a page per day, and closing totals. Three designs. Store the content as data and render it in the app and on the web from the same schema.
 - **Group trips:** one shared book. Each member adds and removes their own photos.
@@ -279,9 +322,9 @@ Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, barcodes
 - **Hosting:** use the static site host for the page. Supabase functions can't serve HTML pages on their default address (confirm).
 - **Photos:** keep the original-size files while a book exists.
 
-**Design packs (R34).** Optional looks people can buy. A design is data: colors, fonts, artwork and layout values that the same templates read. A pack is a set of those files, so free and paid designs share one code path.
+**Design packs (R34, later, not designed yet).** Optional looks people can buy. A design is data: colors, fonts, artwork and layout values that the same templates read. A pack is a set of those files, so free and paid designs share one code path. Build the three story cards this way from the start.
 
-- **Two kinds:** story packs (a new look for all six designs) and trip book packs (three designs). Read prices from the App Store; never hard-code them.
+- **Two kinds:** story packs (a new look for every story card) and trip book packs (three designs). Read prices from the App Store; never hard-code them.
 - **Buying:** Apple in-app purchase, one-time and permanent ("non-consumable"), through `expo-iap`. The `verify-purchase` function checks the transaction with Apple before writing to `purchases`. Handle refunds, and include "Restore purchases" (Apple expects it).
 - **Preview** on the user's own trip before paying. Mark the preview so it can't be exported.
 - **Where:** in the design picker after the free designs, and one Profile page. Never in the feed, chats or notifications. Hidden under 18.
@@ -299,14 +342,17 @@ Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, barcodes
 | Creator | Signed license, or an approved application | Creator badge, profile page and dashboard |
 | Local creator | Proof of residence, checked by a person | Local badge, plus everything creators get |
 
-Signed creators and approved local creators skip the phone code, and a person sees their clips only when flagged. In the starter build there is no trusted tier, and a person checks every clip, whoever posted it.
+Signed creators and approved local creators skip the phone code, and a person sees their clips only when flagged.
 
-- **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, no contact or payment details, no commercial music.
-- **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → AI suggests places, uploader confirms → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
+- **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
+- **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
+- **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → AI suggests places, uploader confirms and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
 ### 6.8 Labels
+
+Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels arrive with the features behind them.
 
 | Label | When |
 | --- | --- |
@@ -329,210 +375,231 @@ Signed creators and approved local creators skip the phone code, and a person se
 
 Section 11 covers how Strae shorts are made.
 
+
 ## 7. Requirements
 
-**Starter** = in the starter build, sometimes in a simpler form (see section 5). **Full** = in the full build. Missing numbers aren't reused.
+**Phase 1** = in the first build, sometimes in a simpler form (see section 5). **Later** = after Phase 1, once it has been designed. Missing numbers aren't reused.
 
-### R1 · Feed ingestion · *Starter, completed in Full*
+### R1 · Feed ingestion · *Phase 1, completed later*
 
 - Takes in clips from every source in section 6.9, plus the review queue
 - Every clip records its source, creator, license record and status
 
-### R2 · Native-first playback · *Starter*
+### R2 · Native-first playback · *Phase 1*
 
 - Every clip plays in one native player, from files the app hosts
+- A clip takes the whole screen; who made it, what it says and where it is sit small at the bottom left, and the actions sit on the right
+- Swipe up for the next clip, hold to pause, double tap to like
 
-### R3 · Upload tab · *Starter, completed in Full*
+### R3 · Post a clip · *Phase 1, completed later*
 
-- The "+" tab, last in the bottom bar, to post your own clips (18 or older with a verified phone)
-- Up to 20 files at once, up to 90 seconds each, from the camera roll
-- Uploader confirms ownership and accepts terms licensing the clip
-- AI suggests destination and places to confirm
-- A new uploader's clips are reviewed by a person; a signed creator's clips only when flagged
+- Opens from Plus, for people 18 or older with a verified phone. Under 18 it is shown locked, with the reason
+- Up to 20 clips at once, 5 to 90 seconds each, from the camera roll; clips that are too long or too short are dimmed and say why
+- Trim, then details: a caption, where it is, the places in it, and the uploader's word that it is theirs
+- AI suggests the destination and places to confirm
+- Posting carries on behind whatever the user does next, with a small progress bar that turns into "Posted"
+- The profile's Clips tab shows each upload's status
+- In Phase 1 a person checks every clip before anyone else sees it, whoever posted it. Later: trusted uploaders, and a signed creator's clips checked only when flagged
 - The Creator badge only after the creator application or a signed license (see section 6.7)
 
-### R6 · Travel filter and tagging · *Starter, completed in Full*
+### R6 · Travel filter and tagging · *Phase 1, completed later*
 
 - Rejects non-travel clips
 - Tags destination, places, category, vibe and price level with confidence scores
 - Cached per clip ID
 
-### R7 · Search and destination pages · *Starter, completed in Full*
+### R7 · Search and place pages · *Phase 1, completed later*
 
-- Search by city, country, region or place, with typo tolerance
-- A search opens the destination page
-- Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels (swipe, like, save, native-first ranking), and back returns to the page
-- The page itself combines a grid of the place's clips, top places with prices and booking links, a map, and "Plan a trip here"
+- One field for places, people and clips, with typo tolerance and a "did you mean" on a miss
+- Results arrive grouped, always in the same order: places, people, clips. A place the user has been shows their own score
+- Before typing: what is being saved this week, and suggestions that each say why
+- A place page has one photograph, "Plan a trip here" and "Want to go", facts specific to the user (flight time from home, what friends made of it) and the place's clips
+- Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels, and back returns to the page
+- Later: top places with prices and booking links
 
-### R8 · Ranking · *Starter, completed in Full*
+### R8 · Ranking · *Phase 1, completed later*
 
 - Ranks only on the user's own signals and clip quality (see sections 8 and 9)
 - A new user gets a sensible feed from onboarding answers alone
+- Following shows clips from the creators the user follows
 
-### R9 · Traveler type · *Starter, completed in Full*
+### R9 · Traveler type · *Phase 1, completed later*
 
-- One or more of solo, culture-first, nightlife, foodie, budget, slow, overland, plus a budget range
+- What you travel for: one to three of food, culture, nightlife, budget trips, slow travel and overland
+- Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
+- A day's budget, asked in Settings under Travel style, not at sign-up
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
-- Switchable per trip
+- Later: switchable per trip
 
-### R10 · Places in this video · *Starter, completed in Full*
+### R10 · Places in a clip · *Phase 1, completed later*
 
-- Lists tagged places with a bookability card: live slot or price, reserve link, walk-in hours, or "not bookable", plus a freshness timestamp
+- Lists every place a clip shows, with the second it appears
+- Each place can be saved to Want to go, or opened
+- The More menu on a clip has About this creator, Report, Not interested and Copy link
 - User can flag a wrong tag
+- Later: a bookability card with a live slot or price, reserve link, walk-in hours or "not bookable", plus a freshness timestamp
 
-### R11 · Trip planning agent · *Starter, completed in Full*
+### R11 · Trip planning agent · *Phase 1, completed later*
 
-- Builds a timed, priced plan for a destination and dates from likes, saves, shares, watch time, rankings, traveler type, budget and pace (and every member's likes for group trips)
+- Builds a timed plan for a destination and dates from likes, shares, watch time, rankings, traveler type, budget and pace (and every member's likes for group trips)
 - Picks only real places from a checked candidate pool
-- Validates hours, travel time, budget and availability before showing the plan
-- Streams day 1 first and the full plan in under 20 seconds
+- Validates hours, travel time and budget before showing the plan
+- Shows the plan through the reveal (R38), with the full plan ready in under 20 seconds
 - Gives each stop a reason tied to the clip behind it
-- Users drag, delete, lock, swap from three alternatives or type a change, and only affected days are replanned
+- Asks permission the first time, saying exactly what is sent (the places liked and saved for the trip, the dates and the travel style) and what never is (photos and location)
+- Users move a stop freely; removing one in a group trip goes to a vote
 - Never sees commission data
-- Plan can be shared as a link that opens it in the app
+- Later: live prices and availability, swap from three alternatives, lock, typed changes that replan only the affected days, and a plan shared as a link
 
-### R14 · Trip chats · *Starter, completed in Full*
+### R14 · Trip chats · *Phase 1, completed later*
 
-- One group chat per trip, opened inside that trip
-- Invite link that opens the chat in the app, or the App Store with the invite kept through install and onboarding
+- One group chat per trip, opened from a button on the trip's plan
+- Invite link that opens the trip in the app, or the App Store with the invite kept through install and onboarding. Links last seven days
 - Friends on Android see a page saying Strae is iPhone-only, with an optional email sign-up
 - Up to 12 members
-- Members send messages and share clips, like clips for the destination, and generate a group plan from overlapping likes in one tap
-- Votes on stops
+- Members send messages and share clips; votes and Strae's suggestions are cards in the thread
+- A message or vote that didn't send says so and offers the retry in place
 - Block, report and owner removal
 - No one outside the trip can message members
 
-### R15 · Home globe · *Starter, completed in Full*
+### R15 · Home globe · *Phase 1, completed later*
 
-- The app opens on a 3D globe with a pin for every visited city and a plane looping between them in visit order
-- Miles, cities visited and friends rank in a strip across the bottom, above the tab bar
-- Rank goes by cities, then photos posted
-- Past places can be added at sign-up or later
-- A sample globe shows when there are none
-- Loads within 2 seconds and stays smooth on an iPhone 12
+- The app opens on a 3D globe with a light for every visited city and a plane flying past routes one leg at a time
+- Cities, countries, days away and miles, with rank among friends and the next trip
+- Scrolling down shows standing among friends, best cities, the years and friends' recent activity
+- Tapping a light turns the globe to it and opens that place; each past trip has its own page
+- Rank goes by cities visited
+- Past places are added in onboarding or later in Settings
+- With nothing added, the globe still turns, home is marked, and the two ways to fill it are the only buttons
+- One VoiceOver element that reads the counts, with the places behind a rotor action
+- Loads within 2 seconds and stays smooth on an iPhone 12, including for a user with more than 80 cities
 
-### R16 · Local creator program · *Full*
+### R16 · Local creator program · *Later*
 
 - ID and residence check, then a "Local creator" badge
 - Subtitles generated and reviewed by the creator
 
-### R18 · Trust and safety · *Starter, completed in Full*
+### R18 · Trust and safety · *Phase 1, completed later*
 
 - No messaging between creators and users
-- Bookings only on verified providers' checkout
+- Report on every clip, with reasons written for a travel app; the first is that the clip is not where it says it is
 - Impersonation and scam reports in one tap
-- Review queue for new uploaders
+- Review queue for uploads
 - Ownership confirmation on every upload
+- Clips have their location data stripped before upload; the place is whatever the uploader confirms
 - A repeat-strike rule
 - A public copyright page with a takedown form
 - Copyright takedowns within 48 hours
 - A separate intimate-image removal form that works without an account, also within 48 hours
+- Later: bookings only on verified providers' checkout
 
-### R19 · Under-18 accounts · *Starter, completed in Full*
+### R19 · Under-18 accounts · *Phase 1, completed later*
 
-- Birth date and the app store's age signal at sign-up
+- Birth date at sign-up, and the app store's age signal when available
 - Under-16s can't join
 - Users aged 16–17 can browse, like and join trip chats by invite only
 - No booking links (an adult member books)
 - Nightlife, bars and clubs hidden
-- Cannot post public clips
+- Cannot post public clips; story cards still work
+- Cannot choose Everyone in who can see it, and the Everyone board is locked
+- The birthday cannot be changed in the app
 
-### R20 · Post-trip ratings · *Full*
+### R20 · Post-trip ratings · *Later*
 
-- After a trip's end date, asks each member on one screen how they felt about each stop (Loved it, It was fine or Didn't like it)
+- After a trip's end date, asks each member on one screen how they felt about each stop (Loved it, It was fine or Not for me)
 - This is the first step of ranking (R22), not a second prompt
 - The answers feed the quality score of places and the creators who featured them
 
-### R21 · Notifications · *Full*
+### R21 · Notifications · *Phase 1*
 
-- Push for trip chat messages, new polls and their results, upload status and post-trip ratings
-- Per-type controls
-- Quiet hours
+- A notifications screen behind the bell on Home, votes first because they close. Everything in it opens the thing it is about
+- Push for votes that need you, plan changes, trip chat messages, friend requests, board changes and suggestions from Strae
+- One switch per type. Only votes start on, because they close after 48 hours
+- Permission is asked at the first open vote, never at launch
+- Later: quiet hours, upload status and post-trip prompts
 
-### R22 · Rank places and trips · *Starter, completed in Full*
+### R22 · Rank places and trips · *Phase 1, completed later*
 
-- Prompt the day after a trip ends and on every place page
-- Loved it, It was fine or Didn't like it, then 2–4 this-or-that comparisons within the same category
-- Score out of 10 from list position
-- Cities and countries ranked the same way
-- Top 10 countries shown on the Trips page
-- Verified when backed by a booking click, a Filmed here clip or opt-in location
-- For you, Friends and Travelers like you scores on each place
+- Rank countries, cities and trips from Been, or from the nudge under a list
+- Loved it, It was fine or Not for me, then 2–4 this-or-that comparisons, like against like
+- Score out of 10 from list position, shown after the position; the user can drag to overrule it
 - Replaces star ratings
+- Later: individual places by category, the prompt the day after a trip ends, verified visits, and For you, Friends and Travelers like you scores on each place
 
-### R23 · Boards and global ranking · *Starter, completed in Full*
+### R23 · Boards · *Phase 1, completed later*
 
-- Boards for countries, cities, days away and miles, filtered by friends, campus or everyone
-- Campus boards joined with a school email and a yearly Spring Break Cup
-- City Insider crowns on a rolling 90 days
-- Campus and global boards count verified visits only
-- Days and miles count from the day a user joins
-- Later: the miles board and a global country ranking, which averages verified scores once enough travelers have ranked a country
+- Boards for cities, countries, days away and flights, among friends or everyone
+- The Everyone board lists only people who chose to be on it
+- Days away and flights among everyone count from the day a user joins
 - No credit for watch time, bookings or spending
 - Friends boards only for users under 18
+- Later: campus boards joined with a school email, a yearly Spring Break Cup, city Insider crowns on a rolling 90 days, verified visits only on campus and global boards, and a global country ranking that averages verified scores once enough travelers have ranked a country
 
-### R24 · Post to story · *Starter, completed in Full*
+### R24 · Story cards · *Phase 1, completed later*
 
-- From Profile, once a trip ends: six designs (boarding pass, receipt, trip photos, top cities, globe and trip book cover), opened in Instagram Stories ready to post
+- From Plus, for a trip that has ended: boarding pass, receipt and route, opened in Instagram Stories ready to post, or saved
 - All of them also work for past trips
-- No airline or shop logos, barcodes or booking numbers
-- Money labeled as an estimate
-- Trip photos screened automatically and reportable
+- No airline or shop logos, and no booking or ticket numbers. The pass's barcode holds only the route
+- The user chooses which numbers appear; any money shown is labeled as an estimate
+- Made cards are kept under Cards on the profile
+- Later: more designs, and trip photos screened automatically and reportable
 
-### R25 · Strae shorts · *Starter, completed in Full*
+### R25 · Strae shorts · *Phase 1, completed later*
 
-- An automated builder makes each short, from picking the topic to the finished file (section 11)
+- Phase 1: a few shorts made by hand, then quick clips from the first version of the builder. A person watches each finished file and uploads it by hand
+- Later: an automated builder makes each short, from picking the topic to the finished file (section 11)
 - Every short carries the "From Strae" badge
 - Tapping it shows footage credits, the Pexels link and an AI-voice note
 - A person approves every short before it goes live
 - Ranked on the same signals as other clips, and capped as a share of the main feed (in config)
 - No Local creator badge or "Filmed here" label
 
-### R26 · Consent and disclosure · *Starter, completed in Full*
+### R26 · Consent and disclosure · *Phase 1, completed later*
 
 - Every acceptance of terms is stored with version and time
 - Permission is asked before personal data goes to an AI provider
-- Clips show "Earns if you book" when the creator earns
-- Booking buttons say Strae and the creator may earn a commission
-- Account deletion works inside the app
+- Account deletion works inside the app, and the confirmation names what goes and what stays for other people
+- Later: clips show "Earns if you book" when the creator earns, and booking buttons say Strae and the creator may earn a commission
 
-### R28 · Add to trip and group votes · *Full*
+### R28 · Add to trip and group votes · *Phase 1*
 
-- Add to trip on every reel
-- In a group trip it posts a poll and notifies all members
-- Added once more than half of members say yes, or by the majority of votes cast after 48 hours, with ties left out
+- Add to trip on every reel, listing the user's trips nearest first
+- In a group trip it starts a vote and tells all members; a clip with several places puts all of them to the vote
+- Passes once more than half of members say yes, or by the majority of votes cast after 48 hours, with ties left out
 - Solo trips add at once
-- The agent places the stop and its own suggestions go through the same vote
+- The agent places the stop, and its own suggestions go through the same vote
+- Removing a stop from a group plan is also a vote
 
-### R29 · Miles and location · *Full*
+### R29 · Miles and location · *Phase 1, completed later*
 
-- City-to-city distance, checked while the app is open
+- City-to-city distance, explained leg by leg on the miles sheet
+- Location is asked for only at the first tap on miles, and then checked while the app is open
 - Later: automatic background tracking, off by default, for users 18 or older, and turned on in Profile
-- Stores cities and days, never coordinates or routes
+- Stores cities, never coordinates or routes
 - Every feature works with location off
 - Visits can be deleted
 
-### R30 · Want to list · *Full*
+### R30 · Want to go · *Phase 1, completed later*
 
 - Opens from the top right of Trips
-- Holds places added by hand, from a destination page or from a reel, plus AI recommendations with a one-line reason
-- Never recommends a place because it earns commission
-- One tap starts a trip
+- Holds places saved from a clip, from Search or from a friend's globe, each with the reason it is there
+- Any of them can start a trip
+- Later: AI recommendations with a one-line reason, never because a place earns commission
 
-### R31 · Onboarding · *Starter, completed in Full*
+### R31 · Onboarding · *Phase 1*
 
-- Sign-up by email, phone, Google or Apple
+- Sign-up by Apple, Google, phone or email, on a sheet over the turning globe
 - Phone codes for US numbers only for now, limited on the server
-- Birth date and terms before anything else
-- Under-16 details deleted
-- Places with optional ranking and photos
-- Five-question traveler questionnaire with only the first required
+- Birth date before anything else is kept; under-16 details deleted
+- Name and username, home, what you travel for (required), then who with and pace (skippable)
+- Photo import, or places by hand
+- Who can see it, private by default
 - Progress saved if the app closes
-- Invited friends complete all four steps, then land in the trip chat with the invite kept
+- Invited friends finish onboarding, then find the invite on Home
 - Signed creators get their badge
-- Under two minutes without photos
+- Under two minutes, not counting the photo import
 
-### R32 · Online trip book · *Full*
+### R32 · Online trip book · *Later*
 
 - Offered at the end of any trip, including past trips, and always free and optional
 - The agent drafts a cover with the route on the globe, pages for each day with places, photos and scores, and a closing page of totals
@@ -545,17 +612,18 @@ Section 11 covers how Strae shorts are made.
 - Photos screened and reportable
 - No link sharing for users under 18
 
-### R33 · Past trips · *Starter, completed in Full*
+### R33 · Past trips · *Phase 1*
 
-- Add a trip by hand with a city and dates
-- Or let the app suggest trips from photo dates and places, read on the phone and only with permission
-- The user confirms each trip
-- Only confirmed cities, days and chosen photos leave the phone
+- The app suggests trips from photo dates and places, read on the phone and only with permission
+- Or add a city by hand
+- The user confirms each trip, and can rename, merge, split or remove one
+- Only confirmed cities, the month and the number of days leave the phone; photos and exact dates stay on it
 - Works with selected photos if the user doesn't allow the whole library
-- Each past trip can be ranked, posted as a story card and turned into a trip book
-- Counts for the globe, Been and the friends board, but not for miles, days away, campus or global boards
+- Each past trip can be ranked and posted as a story card
+- Counts for the globe, Been and the friends board, but not for miles or the Everyone board
+- The import can be run again, reviewed or undone in Settings
 
-### R34 · Design packs · *Full*
+### R34 · Design packs · *Later*
 
 - Story and trip book design packs, bought once through Apple's in-app purchase
 - People preview a pack on their own trip before paying
@@ -567,21 +635,62 @@ Section 11 covers how Strae shorts are made.
 - Hidden from users under 18
 - Purchases never affect ranking
 
-### R35 · One agent from start to finish · *Full*
+### R35 · One agent from start to finish · *Phase 1 in part, completed later*
 
-- Suggests a trip when a person's or a group's likes pile up around a place
-- Offers two or three destinations with a rough cost and the clips behind each, for the group to vote on
-- Builds the plan (R11)
-- Lists what to book first, opens the partner's page and lets members tick off what's booked
-- Drafts the trip book and story cards once the trip ends
+- Phase 1: builds the plan (R11), and suggests places in the trip chat when a day has free time, each sent to a vote
+- Later: suggests a trip when a person's or a group's likes pile up around a place
+- Later: offers two or three destinations with a rough cost and the clips behind each, for the group to vote on
+- Later: lists what to book first, opens the partner's page and lets members tick off what's booked
+- Later: drafts the trip book and story cards once the trip ends
 - Never books, pays or posts by itself
 - Never sees commission data
+
+### R36 · Friends and following · *Phase 1*
+
+- Friends are people the user has approved. Requests come first on the Friends screen
+- Find friends by search, by a link, or from contacts. Contacts is the only one that needs a permission, and numbers are not kept
+- A friend's page shows their globe and counts, as far as they allow, with the overlap between the two people pulled out
+- Follow a creator from a clip or their page; their clips appear under Following
+- A creator's page shows where they live, how long they have posted and everything they have filmed
+- No messages outside trip chats (rule 13)
+
+### R37 · Privacy and who can see · *Phase 1*
+
+- Who can see your globe and counts: Only you, Friends you approve, or Everyone. It starts on Only you
+- Friends see cities and counts, never dates or photos
+- Everyone also puts the user on the Everyone board; it is not offered under 18
+- Home is an area, never a place: nothing within 50 miles of home is counted or shown
+- Trips are hidden from friends until they end, unless the friend is in the trip
+- One Privacy screen holds every one of these rules in plain words
+
+### R38 · The trip reveal · *Phase 1*
+
+- A building screen with real counts (liked clips, places, days) while the plan is made
+- The trip is then travelled on the map by each real means of transport, with real times, and ends on the plan
+- A tap skips it; with Reduce Motion it becomes a cross-fade
+- Never a recap in the style of a year-in-review
+
+### R39 · Offline trips · *Phase 1*
+
+- A trip saves its plan, map and chat so far to the phone a week before it starts
+- Offline, the saved plan and map work in full, and a quiet line says how fresh they are
+- Managed in Settings and in each trip's settings
+
+### R40 · Profile and settings · *Phase 1*
+
+- Profile: globe, counts, and Trips, Clips and Cards; a line under the name says who can see it and is the way to change it
+- Edit profile: name, username, home area and a photo from the system picker
+- Settings: privacy, photo import, notifications, travel style, appearance, offline trips, your data, account, about and credits, sign out
+- Appearance: dark by default, light as a full design, or match the iPhone
+- Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and home are not on our servers, so they are not in the copy
+- About credits every photograph, map and image used
+- Text scales with the system setting; at the largest sizes rows grow and side-by-side buttons stack
 
 ## 8. Feed ranking
 
 Each clip's score uses only these inputs:
 
-1. **Taste:** similarity between the clip's embedding and the user's taste vector, updated by likes, saves, long watches and skips
+1. **Taste:** similarity between the clip's embedding and the user's taste vector, updated by likes, shares, long watches, skips and "Not interested"
 2. **Intent:** destinations the user searched, saved or has a trip to
 3. **Traveler fit:** clip tags against traveler types and budget
 4. **Quality:** completion rate, saves per view, post-trip rankings of the clip's places
@@ -614,28 +723,30 @@ Each clip's score uses only these inputs:
 
 | Stage | Agent does | User does | Build |
 | --- | --- | --- | --- |
-| Spark | Suggests a trip when a person has liked 10+ clips from one place, or a group's likes overlap | Starts or ignores it | Full |
-| Decide | Offers 2–3 destinations with a rough cost and the clips behind each | Votes | Full |
-| Plan | Steps 1–8 below | Swaps, edits, votes | Starter, then Full |
-| Book | Orders the checklist by what sells out first; opens partner pages | Books there, ticks it off | Full |
-| Remember | Drafts the trip book and story designs, lines up places to rank | Edits, posts | Full |
+| Spark | Suggests a trip when a person has liked 10+ clips from one place, or a group's likes overlap | Starts or ignores it | Later |
+| Decide | Offers 2–3 destinations with a rough cost and the clips behind each | Votes | Later |
+| Plan | Steps 1–8 below, then place suggestions in the chat | Moves stops, votes | Phase 1, then later |
+| Book | Orders the checklist by what sells out first; opens partner pages | Books there, ticks it off | Later |
+| Remember | Drafts the trip book and story designs, lines up places to rank | Edits, posts | Later |
 
 The agent never books, pays or posts by itself. Rule 1 applies at every stage: the checklist order can't use commission.
 
 **Planning steps**
 
-1. **Brief.** Destination, dates, budget, pace, must-dos. Ask at most three questions. Fewer than 10 likes for the destination → an 8-clip taste quiz first.
+1. **Brief.** Destination, dates and where the trip starts from, taken from the new-trip form, plus budget and pace from Travel style. Later: must-dos, and an 8-clip taste quiz when there are fewer than 10 likes for the destination.
 2. **Candidate pool.** SQL returns 60–150 places from liked clips, taste, similar travelers, tours and events. Drop anything closed, over budget, disliked before, or not allowed under 18.
 3. **Score.** Affinity, group overlap, quality, fit, freshness; a penalty for too many of one kind. Weights live in a config table.
 4. **Skeleton.** Code groups places by neighborhood, sets timed stops first, adds meals, and caps stops by pace: relaxed 3, balanced 4–5, packed 6–7. Leave 20–30% of each day free.
 5. **Model pass.** At most 12 tool calls: `get_place_details`, `get_hours`, `travel_time`, `check_availability_and_price`, `find_events`, and add, remove, move or swap a stop. Output must match the schema and use only known place IDs.
 6. **Validate.** Every stop exists, is open, is reachable in time and fits the budget; no repeats; pace and under-18 rules hold. Failures go back to the model with reasons, up to two retries, then fall back to the skeleton minus the failing stops.
-7. **Stream.** Day 1 first, then the rest: timeline, map, daily cost, reasons, booking links, one backup per day.
-8. **Edit.** Drag, delete, lock, swap (three alternatives) or type a change. Replan only unlocked stops on affected days, then validate again.
+7. **Show.** The reveal (R38), then the plan: timeline, map, walking times, daily cost and reasons. Later: booking links and one backup per day.
+8. **Edit.** Move a stop freely; remove one by vote in a group trip. Validate again after every change. Later: lock, swap (three alternatives) or type a change, replanning only unlocked stops on affected days.
+
+**Costs in Phase 1.** There are no partner prices yet. A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Rule 3 still holds: never from a model.
 
 **Signal weight:** share > save > like > long watch. Recent signals count more. Every edit is also a signal.
 
-**Groups:** every member gets at least one of their top picks each day. Places only one person liked become optional, or a split block in groups of four or more. Votes override scores. The daily budget is the lowest member's unless the group sets one. Show who liked each stop.
+**Groups (the fairness rules come later; Phase 1 scores a place higher the more members liked it):** every member gets at least one of their top picks each day. Places only one person liked become optional, or a split block in groups of four or more. Votes override scores. The daily budget is the lowest member's unless the group sets one. Show who liked each stop.
 
 **Safety:** late-night stops for solo travelers stay near where they're staying.
 
@@ -645,7 +756,6 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 | Quality target | Value |
 | --- | --- |
-| Day 1 on screen | Under 8 s for 90% of plans |
 | Full plan | Under 20 s for 90% of plans |
 | Stops from the user's own liked or saved clips | 50% or more |
 | Travel time | 25% of the day or less |
@@ -768,7 +878,7 @@ pipeline/
 
 ### Build order
 
-Each step is one or two pull requests and ends with something you can watch or run. **Steps 1–3 belong to the starter build,** and the rest to the full build. Steps 1–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready. Until step 6 exists, a person watches each finished file and uploads it by hand with the "From Strae" badge.
+Each step is one or two pull requests and ends with something you can watch or run. **Steps 1–3 belong to Phase 1,** and the rest come later. Steps 1–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready. Until step 6 exists, a person watches each finished file and uploads it by hand with the "From Strae" badge.
 
 | Step | Build | Done when |
 | --- | --- | --- |
@@ -800,10 +910,13 @@ npm test                                  # uses fixtures, needs no keys
 | --- | --- |
 | App | Expo SDK 58 (React Native), expo-router, expo-video, expo-notifications, expo-location, expo-image-picker, expo-media-library |
 | Tools | Node 24 and npm. Add Expo packages with `npx @expo/agent-cli install <package>`, never `npm install` |
-| Story cards | react-native-view-shot, react-native-share |
+| Story cards | react-native-view-shot, react-native-share. The route card moves, so it is exported as a short video (confirm how) |
+| Type, icons, touch | Newsreader and B612 Mono through expo-font, the system typeface for everything else, Phosphor icons, expo-haptics. Values are in `DESIGN.md` |
+| Contacts | expo-contacts, for Find friends only |
 | Trip book pages | Static pages on our own domain, rendered from the same Zod schema as the app |
 | Design packs | Apple in-app purchase through `expo-iap`, checked on our server |
-| Maps | Mapbox through `@rnmapbox/maps` (globe on Home); Apple Maps as a fallback for flat maps |
+| Maps | Mapbox through `@rnmapbox/maps`, in our own style from `DESIGN.md`; Apple Maps as a fallback for flat maps |
+| Globe | A night globe with city lights, a dawn edge and routes lifted off the surface (`DESIGN.md` section 5). Confirm Mapbox's globe can draw it; if not, a 3D view |
 | Backend | Supabase: Postgres, Auth, Storage, Realtime, Edge Functions (TypeScript), Cron, Queues |
 | Postgres extensions | `postgis`, `vector`, `pg_trgm`, `pg_cron`, `pgmq` |
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
@@ -821,15 +934,15 @@ npm test                                  # uses fixtures, needs no keys
 | Music on uploads | Original sound only for now |
 | Checks and builds | GitHub Actions for type check, lint and tests. EAS for app builds |
 
-**Expo Go or a development build.** We start in Expo Go, which can only run the native code it ships with. Mapbox can't run there, and neither can Apple purchases through `expo-iap` (confirm). Step 4 of the starter build needs the globe, so plan the switch to a development build before then. It affects all three of us, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package.
+**Expo Go or a development build.** We start in Expo Go, which can only run the native code it ships with. Mapbox can't run there, and neither can Apple purchases through `expo-iap` (confirm). The globe is the first screen, so the switch to a development build is part of the Phase 1 foundation (`docs/phase-1.md`). It affects all three of us, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package.
 
-Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors", the Mapbox logo, and Pexels links on shorts. Check the Remotion license before adding people to the team.
+Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Check the Remotion license before adding people to the team.
 
 ## 13. Data model
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
-| `users` | birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, traveler types, travels with, budget, pace, home city, taste vector | Age band drives under-18 rules |
+| `users` | name, username, birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, what they travel for, travels with, budget, pace, who can see (only me, friends, everyone), taste vector | Age band drives under-18 rules. Home is not stored here: it stays on the phone (rule 20) |
 | `clips` | source, creator, license record, status (pending, team-only, live, removed), destination, tags, embedding, quality score, refreshed_at | Only `live` clips can reach the feed |
 | `licenses` | creator, clip, type (upload, creator license, stock, own footage), terms version, accepted_at, proof method, status, revoked_at | Every live clip points to at least one; when a license ends, its clips come down on the agreed date |
 | `strae_shorts` | clip, shot list, fact sources, stock clip IDs and authors, voice ID, music track ID, reviewer, approved_at | Proof of rights and facts for every team-made short |
@@ -838,20 +951,25 @@ Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors"
 | `places` | Foursquare or Overture ID, OpenStreetMap ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
 | `interactions` | user, clip, like, save, share, watch seconds, skip | Ranking input |
-| `trips` | owner, destination, dates, arrival and departure times, base area, traveler type, budget, pace, must-dos | Solo or chat-based |
-| `trip_chats` | trip, members, roles, invite token | Realtime channel per chat; messages and clip shares stored in chat_messages |
+| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. Only the owner changes dates |
+| `trip_chats` | trip, members, roles, invite token and when it expires | Realtime channel per chat; messages and clip shares stored in chat_messages. Invite links last seven days |
 | `trip_items` | trip, place, day, start and end time, price snapshot and when checked, booking link, votes, reason, source clip, locked by user | The itinerary itself |
 | `plan_runs` | trip, trigger (new, edit), brief snapshot, candidate pool size, model and prompt version, tool calls, validation errors, retries, latency, cost | Debugging and the test set for the planning agent |
 | `booking_clicks` | user, trip item, partner, attributed creator, affiliate ID | Kept apart from ranking |
 | `earnings` | creator, period, amount, status | In the `finance` schema, outside the ranking service |
 | `rankings` | user, place or destination, category, reaction (loved, fine, didn't like), list position, score out of 10, trip, verified flag and method | Replaces star ratings; feeds taste profiles and the three place scores |
 | `comparisons` | user, winning place, losing place, category, time | Lets scores be recalculated as lists grow |
-| `visits` | user, city, country, arrival and departure day, miles from the previous city, source (added by hand, from photos, app open, background), before joining, verified, trip | Feeds the globe, miles and days away; every board is a view over it; kept apart from earnings |
+| `visits` | user, city, country, month and number of days (or the trip's dates, for a trip planned in Strae), order within the trip, miles from the previous city, by air or not, source (added by hand, from photos, app open, background), before joining, verified, trip | Feeds the globe, miles and days away; every board is a view over it; kept apart from earnings |
 | `trip_books` | trip, design, page order and titles, status, link token (hashed), link on or off, created by | One book per trip; pages read from visits, rankings and trip_photos, so a removed photo disappears from the book too |
 | `purchases` | user, design pack, Apple transaction ID, bought at, refunded at | Design packs; written only by the server after Apple confirms, and hidden from the ranking service |
-| `trip_polls` | trip, place, source clip, proposed by (member or agent), votes, status, closes at | A passed poll creates the trip item |
-| `want_to` | user, place or destination, added by (user or AI), reason, source clip | Also a taste signal for the planner |
-| `trip_photos` | user, trip or past place, city, file, screening status | Breaks ties in the Home rank, up to 50 a trip |
+| `trip_polls` | trip, place, kind (add or remove), source clip, proposed by (member or agent), votes, status, closes at | A passed poll creates or removes the trip item |
+| `want_to` | user, place or destination, added by (user or AI), reason (a clip, a search, a friend), source clip | Want to go. Also a taste signal for the planner |
+| `friendships` | requester, addressee, status (requested, accepted), accepted at | Friends are approved, never automatic |
+| `follows` | user, creator | Feeds Following |
+| `blocks` | blocker, blocked | Applied to the feed, search, chats and boards |
+| `notifications` | user, kind, what it opens, read at | The list behind the bell; push uses the same rows |
+| `story_cards` | user, trip, style, which numbers show, made at | The Cards tab on the profile. The image itself is made on the phone |
+| `trip_photos` | user, trip or past place, city, file, screening status | Later, with the trip book. In Phase 1 photos stay on the phone |
 | `code_requests` | phone number (hashed), device, country, time, cost, result | Enforces the code limits |
 | `schools` | name, email domains, members, cup score | Campus boards and the Spring Break Cup |
 | `reports` | reporter, target, reason, status | Impersonation, scams, wrong tags, content |
@@ -860,10 +978,10 @@ Also needed: `trip_chat_members`, `chat_messages`, `travel_times` (cached by pla
 
 Create tables in this order, since later ones point to earlier ones:
 
-1. users, schools, creators
+1. users, friendships, follows, blocks, schools, creators
 2. places, clips, clip_places, interactions
 3. trips, trip_chats, trip_chat_members, chat_messages, trip_items, trip_polls, plan_runs
-4. visits, rankings, comparisons, want_to, trip_photos, trip_books
+4. visits, rankings, comparisons, want_to, story_cards, notifications, trip_photos, trip_books
 5. licenses, code_requests, reports, booking_clicks, consents, strae_shorts
 6. purchases, earnings and payouts, in the `finance` schema
 
@@ -874,14 +992,17 @@ Create tables in this order, since later ones point to earlier ones:
 | Data | Read | Write |
 | --- | --- | --- |
 | Live clips, places | Any signed-in user | Server |
-| Own profile, likes, visits, Want to | The user | The user |
+| Own profile, likes, Want to go, notifications | The user | The user |
+| Visits and rankings, as cities, counts and scores only | The user; friends once the owner chooses Friends; anyone signed in once the owner chooses Everyone | The user |
+| Name, username and photo | Any signed-in user who searches for them, has their link or shares a trip | The user |
+| Friend requests, follows, blocks | The two people involved | The user |
 | Birth date, phone, strikes, upload tier, purchases | The user | Server |
 | Trips, chats, polls | Trip members | Trip members |
-| Rankings, trip photos | The user and friends | The user |
+| Trip photos (later) | The user and friends | The user |
 | Trip books | Trip members, plus anyone with a live link through the server | Trip members |
 | Licenses, code requests, earnings, reports | Server | Server |
 
-Every pull request runs a test that signs in as two strangers and confirms neither can see the other's trips, chats, birth date or photos.
+Every pull request runs a test that signs in as two strangers and confirms neither can see the other's trips, chats, birth date, visits or scores. A second pair, who are friends, checks that "Only you" still hides everything.
 
 **Edge functions**
 
@@ -892,7 +1013,10 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `video-webhook` | Starts checks and tagging when a clip is ready |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
-| `cast-vote` | Records votes and adds the stop when a poll passes |
+| `cast-vote` | Records votes and adds or removes the stop when a poll passes |
+| `join-trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member |
+| `match-contacts` | Finds friends from hashed phone numbers sent by the phone; stores none of them |
+| `export-data` | Builds the copy offered under Your data |
 | `sign-license` | Stores the license and turns on the Creator badge |
 | `trip-book` | Drafts a book, and returns its content for a valid link |
 | `verify-purchase` | Checks a design pack purchase with Apple, then unlocks it |
@@ -926,7 +1050,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Job | When |
 | --- | --- |
 | Upload processing, tagging and embedding | On upload |
-| Close polls after 48 hours; delete old code requests | Scheduled |
+| Close polls after 48 hours; expire invite links after seven days; delete old code requests | Scheduled |
 | Takedown and license-end check | Daily; intimate-image requests alert a person at once |
 | Strae shorts builder | Nightly, on our own machine rather than Supabase (section 11) |
 | Place embeddings | Nightly |
@@ -994,8 +1118,9 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 | Speed | Globe within 2 s of opening the app; first clip within 2 s of opening Reels; next clip loaded before the swipe |
 | Device floor | Smooth on an iPhone 12 |
 | Tagging | 85% of tagged places correct in regular spot checks |
-| Onboarding | Under 2 minutes without photos |
-| Accessibility | Captions on by default for local clips; screen-reader labels on every control; text scales with system settings |
+| Onboarding | Under 2 minutes, not counting the photo import. The import reads about six years of photos in about twelve seconds |
+| States | Every screen has its empty, loading, failed and offline state from the mock. Loading shapes appear only after 300 ms |
+| Accessibility | Captions on by default for local clips; screen-reader labels on every control; text scales with system settings; contrast of 4.5 to 1 in light and dark; touch areas of 44 pt; Reduce Motion honoured everywhere |
 | Reliability | If one content source fails, the feed fills from the others with no error screen |
 | Load | The feed holds at 10 times expected traffic |
 | Security | Tokens and personal records encrypted; admin actions logged |
@@ -1005,18 +1130,19 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 1. Banned-field test (section 9)
 2. Two-strangers access test (section 14)
 3. 50-trip planner test set, for planner changes (section 10)
-4. Under-18 test accounts (16 and 17): no booking links, no nightlife, invite-only chats
+4. Under-18 test accounts (16 and 17): no booking links, no nightlife, invite-only chats, no posting, no Everyone choice or board
 5. Partner links and prices checked in the Viator and GetYourGuide test environments
 
 ## 17. Analytics events
 
 Use these exact names in PostHog. Never send names, emails or message text.
 
-- **Sign-up:** `signup_start` `signup_done` (method) `code_requested` `code_limit_hit` `age_blocked` `onboarding_step` (done or skipped) `onboarding_done`
-- **Feed:** `clip_view` (watch time) `clip_like` `clip_save` `clip_skip` `search` `places_open` `reels_open`
-- **Plans:** `trip_suggest_shown` `trip_suggest_accept` `destination_vote` `plan_create` (latency, cost) `plan_edit` `plan_swap` `plan_share` `booking_click` (partner, creator) `booking_ticked`
+- **Sign-up:** `signup_start` `signup_done` (method) `code_requested` `code_limit_hit` `age_blocked` `onboarding_step` (done or skipped) `photo_access` (full, limited or none) `photo_import_done` (trips found) `visibility_set` `onboarding_done`
+- **Feed:** `clip_view` (watch time) `clip_like` `clip_share` `clip_skip` `clip_not_interested` `creator_follow` `search` `places_open` `reels_open`
+- **Plans:** `reveal_shown` `reveal_skipped` `stop_moved` `offline_saved` `trip_suggest_shown` `trip_suggest_accept` `destination_vote` `plan_create` (latency, cost) `plan_edit` `plan_swap` `plan_share` `booking_click` (partner, creator) `booking_ticked`
 - **Chats:** `chat_create` `chat_join` (install source) `chat_message` `add_to_trip` `poll_vote` `poll_result`
 - **Rankings and globe:** `rank_start` `rank_compare` `rank_complete` `leaderboard_view` `globe_view` `want_to_add` `past_place_add` `tracking_on` `story_share` (design) `past_trip_suggested` `past_trip_confirmed` `book_draft` `book_finish` `book_link_on` `book_link_open` `campus_join` `insider_won`
+- **Friends:** `friend_request` `friend_accept` `contacts_access` `notification_open` (kind)
 - **Uploads and trust:** `upload_submit` `upload_approved` `upload_removed` `strike_issued` `takedown_received` `creator_apply` `creator_approved` `report_submit`
 - **Design packs:** `extra_shown` `extra_preview` `extra_bought` (item) `extra_restored`
 
@@ -1041,7 +1167,7 @@ None of this changes rule 1 in section 3: money never affects ranking.
 | --- | --- |
 | Terms, privacy policy and community rules accepted at sign-up; report, block and account deletion; AI permission screen | Any outside tester |
 | Public copyright page and takedown form | Any clip from outside the team |
-| Upload terms, both removal forms, the review queue and the child-safety reporting process | Any tester can post, in the starter build |
+| Upload terms, both removal forms, the review queue and the child-safety reporting process | Any tester can post, in Phase 1 |
 | Commission lines on booking buttons; ranking notice published | Tracked booking links |
 | Apple's age signal read at sign-up | Public launch |
 | Purchase checks, refunds and Restore purchases | Selling design packs |
@@ -1053,8 +1179,8 @@ Store every acceptance with the document version and time (`consents`).
 | Person | Area |
 | --- | --- |
 | Ishar | Screens, navigation, design system |
-| Ishaan | Clips, tagging, taste scoring, Strae shorts |
-| Alex, with all of us building | Backend: schema, access rules, ranking, planner, places, partner APIs, uploads, moderation tools |
+| Ishaan | Clips, uploads, tagging, taste scoring, feed ranking, search, the trip agent, Strae shorts |
+| Alex, with all of us building | Backend: schema, access rules, accounts, friends and privacy, trips, chats and votes, rankings and boards, places data, notifications, moderation tools |
 
 Anyone, and anyone's Claude, can work in any folder. If you change a folder someone else usually works in, name them in the pull request.
 
@@ -1064,13 +1190,18 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Decision | Why |
 | --- | --- |
+| The mock decides screens, layout and wording; this file decides rules | One place to look for each kind of question |
+| Phase 1 is every screen in the mock | We designed the whole app first so the build can be split three ways |
+| The dock is Home, Search, plus, Trips, Reels | Chosen in the redesign; plus is in the centre and opens a sheet |
+| Everything starts private, and home never leaves the phone | Where someone lives and where they are must not be guessable |
+| Past trips come from the photo library, read on the phone | A full globe on day one without typing |
 | iPhone only for now | One platform to finish first |
 | Opens on the globe, not the feed | Past trips are worth showing off, and the feed is one tap away |
 | Vote first for group trips | Nothing joins a group plan without a majority |
 | Miles are city to city | No need to follow anyone's route |
 | TypeScript everywhere, no Python | One language and shared types across the app, server and scripts, and no extra server to run |
 | Own places database | Open data can be stored, searched and embedded |
-| Photos only break ties in rank | Rank should come from traveling |
+| Rank comes from cities visited | Rank should come from traveling. Photos may break ties later, once trip photos are stored |
 | Every feature stays free | Design packs change looks, never what the app can do |
 | Inworld for voice, Pixabay for shorts music | Clear licenses and word timings for captions |
 | Shorts render on our own machine, not GitHub Actions | GitHub limits its runners to building and testing the software, and this repo's logs are public |
@@ -1080,7 +1211,10 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Topic | What to build |
 | --- | --- |
-| Upload tab position | Fifth and last tab, not the center |
+| Plus | Third of five in the dock, in the centre. It is an action that opens a sheet, not a tab with its own screen |
+| The Trips badge | Counts open votes only, never unread messages |
+| Save | Places are saved to Want to go. Clips are liked, never saved |
+| "Not for me" | The third reaction when ranking. Not "Didn't like it" |
 | Prompt after a trip | One prompt. Reacting to stops (R20) is the first step of ranking (R22), and R20's quality score reads the same answers |
 
 **Open**
@@ -1088,9 +1222,18 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 1. Which AI model runs the planner? Pick from the 50-trip test set results.
 2. Which invite-link service? Test it with someone who doesn't have the app.
 3. Which song-detection service: ACRCloud, Audible Magic or AudD?
-4. Are three planning questions too many?
+4. Closed: the plan takes its brief from the new-trip form and Travel style, so it asks no questions.
 5. Which video host: Cloudflare Stream, as written here, or Mux, as in `.env.example`? Settle it before writing any upload code.
 6. Do Instagram reels play any part? This file assumes not: every clip is a file its creator licensed to us, or one we made. `CLAUDE.md` and `docs/product.md` still name Instagram as the main source.
+7. Which colour scheme and finish? The mock offers five schemes and a Flat or Realistic finish. Build Sea fog and Flat from the tokens in `DESIGN.md` until one is chosen.
+8. Are the people in a trip your friends automatically? The mock's first-day rank counts the friends who invited you. Until this is settled, joining a trip sends no friend request.
+9. What counts as a flight on the Flights board?
+10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
+11. What does the Everyone board count before verified visits exist? This file assumes trips taken since joining.
+12. Can Mapbox draw the night globe in `DESIGN.md`, or does it need a 3D view of our own? Test it first, on an iPhone 12.
+13. How is the moving route card exported and handed to Instagram Stories?
+14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
+15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
 
 ## 20. Changing this file
 
@@ -1108,12 +1251,18 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Strae short | A clip the team makes from licensed footage |
 | Destination / place | A city or area / a specific spot, such as a restaurant |
 | Launch area | A city or area the app covers, read from config |
-| Traveler type | Solo, culture-first, nightlife, foodie, budget, slow, overland; a user can have several |
+| Traveler type | What a user travels for (food, culture, nightlife, budget trips, slow travel, overland; up to three), who with, and pace |
 | Taste vector | The embedding that represents what a user likes |
 | Signed creator | Someone who accepted the creator license |
 | Local creator | A creator whose residence was checked |
-| Been / Want to | Places visited and ranked / places to go next |
-| Trip book | The free online book of a finished trip |
+| Been / Want to go | Places visited and ranked / places saved to go next |
+| Save | Adding a place to Want to go. Clips are liked, not saved |
+| Friend | Someone the user approved. Not the same as a trip member or a creator they follow |
+| The dock | The floating bar: Home, Search, plus, Trips, Reels |
+| The reveal | The way a new plan is first shown: travelled on the map, then listed |
+| Story card | An image or short video of a finished trip, made to post in an Instagram story |
+| The mock | The interactive mock and screen PDFs of the redesign, in the team's shared Drive |
+| Trip book | The free online book of a finished trip (later) |
 | Design pack | A paid set of looks for story cards or trip books |
 | Skeleton | The plan code builds before the model improves it |
 | Validator | The code that checks every plan before anyone sees it |
@@ -1122,6 +1271,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |
 | 2026-12-24 | Starter build now includes Places in this video, uploads from adult testers, Strae shorts in the feed and phone sign-up. It has six steps, and the full build has eight |
 | 2026-12-24 | Matched to the repo: folders, commands, owners and branch rules. Added section 11, the Strae shorts builder; later sections moved down by one |
 | 2026-12-24 | First public version |

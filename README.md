@@ -113,7 +113,10 @@ If a key is ever committed, replace it with a new one straight away. Deleting it
 - [Who is doing what now](docs/now.md)
 - [Decisions](docs/decisions.md)
 - [Phase 0 checklist](docs/phase-0.md)
-- [Product requirements document (PRD)](https://claude.ai/artifact/NT6t92TQS7Y8sjurBCCAZJ), our source of truth. Only the three of us can open it
+- [Phase 1 plan](docs/phase-1.md): who builds what, and what each piece needs first
+- [Product requirements (PRD)](docs/prd.md): what the app does. Update it whenever a decision changes a screen or how the app behaves
+- [Design system](DESIGN.md): how it looks. The mock and screen PDFs are in our shared Drive
+- [Private PRD](https://claude.ai/artifact/NT6t92TQS7Y8sjurBCCAZJ), which adds business and legal detail. Only the three of us can open it
 
 ## Copyright
 
