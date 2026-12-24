@@ -18,6 +18,7 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-23 | GitHub checks types and linting only | There are no features to test yet |
 | 2026-12-23 | Tasks live in `docs/now.md`. GitHub Issues is off | One place to look, and Claude Code can read it |
 | 2026-12-23 | Expo SDK 58, run through Expo Go. We move to a development build when we add Mapbox or share-sheet import | Expo Go is the fastest way onto our phones, but it cannot run those two |
+| 2026-12-24 | We skip Expo Go and use a development build from day one. This replaces the entry above | The app now opens on the globe, which needs Mapbox, so Expo Go would last only a few days and all three of us would set up twice |
 
 ## Working rules
 
@@ -54,3 +55,7 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-24 | Work is split into pieces that each own their folders, one git worktree per piece. Ishar takes screens, Alex takes accounts, trips and data, Ishaan takes clips, the feed and the trip agent | Several Claude Code sessions can run at once without editing the same file |
 | 2026-12-24 | Screens only call data functions in `src/lib/data/`, which return sample data until the backend piece for that file merges. All tables are made once, in the foundation | Nobody waits on anyone, and what one person needs from another is a short list |
 | 2026-12-24 | This plan replaces the first draft in pull request #5 | That draft came before the redesign |
+| 2026-12-24 | Strae shorts from the automated builder are the main source of clips in Phase 1, and signed creators' uploads are the second. Nothing comes from Instagram | We control the supply and the license, and it needs nobody else's approval |
+| 2026-12-24 | No short is made by hand. Every builder step but the first is in Phase 1, and the builder is Ishaan's first piece | The effort goes into making the builder work |
+| 2026-12-24 | In Phase 1 only signed creators can post. Posting by everyone else comes later | Uploads still ship in the first milestone, without the moderation load of open posting |
+| 2026-12-24 | Search moved from Ishaan to Alex, and the review queue for clips sits with Ishaan | The shorts builder adds to Ishaan's work, and the queue belongs with the clips it reviews |

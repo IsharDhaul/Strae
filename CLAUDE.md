@@ -41,7 +41,7 @@ Chosen, but not installed or connected yet:
 - Places: our own table, built from Foursquare and Overture open data. No Google Places API
 - Feed ranking: embeddings (AI similarity scores) from day one
 
-Clips come mainly from Instagram reels through our business account's API, then from user uploads with creator tiers.
+Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from signed creators' uploads. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
 
 ## Repo map
 
@@ -52,10 +52,10 @@ Clips come mainly from Instagram reels through our business account's API, then 
 | `src/lib/` | Code that talks to Supabase and other services | Shared |
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
-| `pipeline/` | Getting clips in, tagging, taste scoring | Ishaan |
+| `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import | Ishaan |
 | `docs/` | Decisions, current work, product notes | Shared |
 
-Ishar does frontend and design. Ishaan does Instagram, clips and AI. Ishar, Ishaan and Alex all build the backend. If you don't know which of them you are working with, check `git config user.name`, then ask.
+Ishar does frontend and design. Ishaan does the shorts builder, clips and AI. Ishar, Ishaan and Alex all build the backend. If you don't know which of them you are working with, check `git config user.name`, then ask.
 
 Work in any folder the task needs. If you change one that someone else usually works in, name that person in the pull request and say what changed.
 
@@ -63,7 +63,7 @@ Work in any folder the task needs. If you change one that someone else usually w
 
 ```sh
 npm install          # after pulling, if package.json changed
-npx expo start       # run the app, then scan the QR code with an iPhone
+npx expo start       # start the dev server, then open Strae's development build. Expo Go can't run this app
 npm run ios          # open it in the iPhone simulator. Needs Xcode
 npm run typecheck
 npm run lint
@@ -94,7 +94,7 @@ Ask your person first, and say what could go wrong and whether it can be undone,
 
 - spend money or create an account
 - run a migration that deletes or rewrites data in the real database
-- add a package or Expo upgrade that stops the app opening in Expo Go
+- add a package with native code, or an Expo upgrade, because all three of us then need a new development build
 - discard someone else's unmerged work
 
 Everything else, do it and say so afterwards. That includes adding free packages, running migrations that only add things, deleting files, pushing your branch and merging your own pull request.
