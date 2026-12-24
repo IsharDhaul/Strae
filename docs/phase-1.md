@@ -12,7 +12,7 @@ Phase 1 is every screen in the mock, working on an iPhone with real data behind 
 
 1. **No Expo Go.** We use a development build from the first day, because the app opens on the globe and Expo Go can't run Mapbox.
 2. **Our own shorts are the main source of clips.** The automated builder in PRD section 11 makes them, and a person approves each one. Nobody makes a short by hand. The builder is Ishaan's first piece and needs almost nothing before it starts.
-3. **Uploads are for signed creators only.** Creators we have signed can post from the first milestone. Posting by everyone else waits until after Phase 1.
+3. **Uploads come second, and they are in the first milestone.** Any adult with a confirmed US phone number can post, and so can creators we have signed. A person checks every clip.
 
 ## How big this is
 
@@ -20,7 +20,7 @@ About 40 pieces of work, in three milestones. Each milestone is a usable app by 
 
 | Milestone | A tester can | Pieces |
 |---|---|---|
-| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder and posted by signed creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, C1–C8 |
+| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, B12, C2–C8 |
 | **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
@@ -74,24 +74,25 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 
 | # | Decision or purchase | Status | Blocks |
 |---|---|---|---|
-| D1 | Which video host: Cloudflare Stream or Mux (PRD open question 5). A spend | Open. All three | C3 |
-| D2 | Where clips come from | Decided: our own shorts first, signed creators' uploads second, nothing from Instagram in Phase 1 | Nothing now |
+| D1 | Which video host | Decided: Mux | Nothing now |
+| D2 | Where clips come from | Decided: our own shorts from the builder first, then uploads from users and signed creators. Nothing from Instagram in Phase 1 | Nothing now |
 | D3 | Expo Go or a development build | Decided: a development build from day one | Nothing now |
-| D4 | Apple Developer Program. A spend, and whose name it is in | Open. All three | F4, and so every check on a phone |
-| D5 | Phone sign-up through Twilio. A spend | Open. All three | The phone part of B1 only |
-| D6 | The launch areas: which cities | Open. All three | B2, and the first real shorts |
-| D7 | Colour scheme and finish (PRD open question 7) | Open. Ishar | Nothing. Build Sea fog and Flat from tokens |
-| D8 | What the shorts builder costs: the voice service for lists and guides, and a small server for the nightly run. The footage key is free | Open. All three | C9, C10. Quick clips in C2 need neither |
+| D4 | Apple Developer Program. A spend | Decided: in Ishar's name. Ishar still has to enrol (Phase 0 item 9) | F4, and so every check on a phone, until the account exists |
+| D5 | Phone sign-up through Twilio. A spend | Decided: yes. Alex sets up and holds the account | Nothing now |
+| D6 | The launch areas: which cities | Decided: ten cities. The list is a launch plan, so it is kept privately and read from config, not written here | Nothing now |
+| D7 | Colour scheme and finish | Decided: Black, with the Flat finish. Light mode will be redesigned later, so Phase 1 is dark only | Nothing now |
+| D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pexels gives footage, Pixabay gives music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The server for the nightly run is still to pick | C10's nightly run, until a server is picked |
+| D9 | A domain for the policy pages and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
 
-D4 is now the first thing to settle, because nothing runs on a phone without it.
+Ishar enrolling in the Apple Developer Program is now the first thing to do, because nothing runs on a phone without it.
 
 ## Foundation
 
-Five short pieces that touch different files, so all five run at the same time. Everything else waits for F1, F2 and F3 to merge, except Ishaan's C1 and C2.
+Five short pieces that touch different files, so all five run at the same time. Everything else waits for F1, F2 and F3 to merge, except Ishaan's C2.
 
 | ID | Owner | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
-| F1 | Ishar | App shell: the fonts, every token in `DESIGN.md` for dark and light, the floating dock with its five places and the Plus sheet, an empty route folder for each area, the shared parts (buttons, rows, sheets, glass, states) | `src/app/_layout.tsx`, `src/app/(tabs)/_layout.tsx`, `src/constants/`, `src/components/ui/`, `assets/` | Phase 0 | You can move between Home, Search, Trips and Reels in the iPhone simulator, and Plus opens its sheet |
+| F1 | Ishar | App shell: the fonts, every token in `DESIGN.md` for the Black scheme, read by name so a light mode can be added later as values, the floating dock with its five places and the Plus sheet, an empty route folder for each area, the shared parts (buttons, rows, sheets, glass, states) | `src/app/_layout.tsx`, `src/app/(tabs)/_layout.tsx`, `src/constants/`, `src/components/ui/`, `assets/` | Phase 0 | You can move between Home, Search, Trips and Reels in the iPhone simulator, and Plus opens its sheet |
 | F2 | Alex | Every Phase 1 table from PRD section 13 with row-level security, the generated types, seed data for local use, and the two-strangers test | `supabase/migrations/`, `supabase/seed.sql`, `supabase/tests/` | Phase 0 item 7 (the Supabase project, Ishaan) | The tables show in the dashboard, the test passes, and `supabase start` gives anyone a private copy with sample people and trips |
 | F3 | Ishar writes, all three agree in one sitting | The contract: `src/lib/shapes.ts`, every data function name in `src/lib/data/`, each returning sample data from `src/lib/sample/` | `src/lib/shapes.ts`, `src/lib/data/`, `src/lib/sample/` | F2's table list, agreed in the same sitting | The type check passes and a throwaway screen lists sample trips |
 | F4 | Ishar | The development build with Mapbox, installed on all three iPhones and running in the simulator. The full setup steps in the README | `app.json`, `eas.json`, the README's setup section | D4 | All three of us open Strae's own build on our iPhones and a map shows |
@@ -128,10 +129,10 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S8 | M2 | Trip chat and votes 4.10–4.13, and the notification ask 8.1–8.2 | `src/app/(tabs)/trips/[trip]/chat/` | Nothing more | A sample vote passes and the card closes itself |
 | S9 | M1 | First plan and the reveal 4.15–4.19 | `src/components/reveal/` | S1, S7 | The sample trip is revealed by train, boat and on foot, and a tap skips it |
 | S10 | M3 | Been, boards and ranking 4.20–4.26 | `src/app/been/` | Nothing more | You can rank a city in three steps and drag it to overrule |
-| S11 | M1 | Post a clip 6.1–6.6, for signed creators. Everyone else sees it locked with the reason, the way the mock draws it for under 18 | `src/app/post/` | Nothing more | A creator account can pick, trim and describe a clip; any other account sees it locked |
+| S11 | M1 | Post a clip 6.1–6.6, for anyone 18 or older with a confirmed phone number and for signed creators. Under 18 it is locked with the reason | `src/app/post/` | Nothing more | You can pick, trim and describe a clip; an under-18 account sees it locked |
 | S12 | M3 | Story cards 6.7–6.11: pass, receipt, route, preview and share | `src/app/cards/`, `src/components/cards/` | S1 for the route card | The pass and receipt open in Instagram's story editor from your iPhone |
 | S13 | M2 | Profile and friends 7.1–7.6 | `src/app/profile/`, `src/app/friends/` | S1 | You can send, accept and open a friend on sample data |
-| S14 | M3 | Settings 7.8–7.19, notifications 2.6, light mode | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock opens, and Appearance switches the whole app |
+| S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
 | S15 | M3 | States pass: every empty, loading, failed, offline, under-18 and large-text state in section 9 of the mock | Small fixes inside each area's folder | The area being checked | Each state in the mock has been seen on an iPhone |
 
 **What Ishar can run side by side**
@@ -152,8 +153,8 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 
 | ID | Milestone | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
-| B1 | M1 | Sign-up by Apple, Google, email and phone; the age check; stored acceptance of terms; usernames; who can see | `src/lib/data/account.ts`, `supabase/functions/complete-signup/` | D5 for phone only | A new account on an iPhone survives closing the app, and an under-16 birth date leaves nothing behind |
-| B2 | M1 | Places for the launch areas from Foursquare and Overture, with hours and a cost where known; the city list the app carries for naming photos. **Do this first:** Ishaan's shorts take their facts from it | `pipeline/places/`, `src/lib/cities/` | F5, D6 | A known landmark in each area shows in the dashboard, and the city list names a test photo's place |
+| B1 | M1 | Sign-up by Apple, Google, email and phone; the age check; stored acceptance of terms; usernames; who can see | `src/lib/data/account.ts`, `supabase/functions/complete-signup/` | Nothing more. Alex sets up Twilio for the phone codes | A new account on an iPhone survives closing the app, and an under-16 birth date leaves nothing behind |
+| B2 | M1 | Places for the launch areas from Foursquare and Overture, with hours and a cost where known; the city list the app carries for naming photos. **Do this first:** Ishaan's shorts take their facts from it | `pipeline/places/`, `src/lib/cities/` | F5 | A known landmark in each area shows in the dashboard, and the city list names a test photo's place |
 | B3 | M1 | Visits, past trips, counts, miles, the Home scroll, story card records | `src/lib/data/globe.ts`, `src/lib/data/cards.ts` | Nothing more | Trips imported on one iPhone are still on its globe after signing in again |
 | B4 | M2 | Friend requests, find friends, contact matching, follows, blocks, and who-can-see enforced in the database | `src/lib/data/friends.ts`, `supabase/functions/match-contacts/` | Nothing more | Two test accounts become friends, and "Only you" hides one from the other |
 | B5 | M1 | Trips, members, invite links that last seven days, trip settings, Want to go, the calendar | `src/lib/data/trips.ts`, `supabase/functions/join-trip/` | Nothing more | A second iPhone joins a trip from a link |
@@ -161,15 +162,16 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B7 | M3 | Rankings, comparisons, scores, and the boards among friends and everyone | `src/lib/data/rankings.ts` | B4 merged, because both change who can read visits | Ranking a city on an iPhone moves its score and the friends board |
 | B8 | M2 | The notifications list and push, with one switch per kind | `src/lib/data/notifications.ts`, `supabase/functions/send-push/` | F4 | An open vote reaches a locked iPhone |
 | B9 | M3 | Safety: the queue for reports, the strike log, download a copy, delete account | `supabase/functions/delete-account/`, `supabase/functions/export-data/` | C3 for removing clip files | Deleting a test account removes its rows and its clips |
-| B10 | M3 | Release: policy and terms pages, the public copyright page, both removal forms, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | F4, and everything in M1 | A friend installs Strae from TestFlight |
+| B10 | M3 | Release: privacy policy and terms pages, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | F4, and everything in M1 | A friend installs Strae from TestFlight |
 | B11 | M2 | Search across places, people and clips, with typo tolerance | `src/lib/data/search.ts` | Nothing more | "Lisbom" offers Lisbon on an iPhone |
+| B12 | M1 | Upload safety pages on our domain: the upload terms, the public copyright page with its takedown form, the intimate-image removal form that works without an account, and the child-safety reporting process | The static site for policy pages | D9. Needs neither F2 nor F3 | A test removal request sent from each form reaches us |
 
 **What Alex can run side by side**
 
 | When | Worktrees that can be open together | Why they don't collide |
 |---|---|---|
 | During the foundation | F2 alone, then the F3 sitting | Every later piece builds on these tables |
-| First round, M1 | B2 first, with B1, B3 and B5 alongside | B2 is in `pipeline/` and has no data file. The other three each own one data file and their own function folder |
+| First round, M1 | B2 first, with B1, B3, B5 and B12 alongside | B2 is in `pipeline/` and has no data file. B12 is web pages outside the app. The other three each own one data file and their own function folder |
 | M2 | B4, B6, B8 and B11 together | Four different data files |
 | M3 | B7 and B9 together, then B10 last | B10 is the release, so it waits for everything else |
 
@@ -181,16 +183,15 @@ The shorts builder comes first. It reads places from a small saved file and writ
 
 | ID | Milestone | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
-| C1 | M1 | Settle D1 with the others and write the answer into the PRD and `CLAUDE.md`. No code | The PRD's open question 5 | Nothing | The question is closed in the PRD |
 | C2 | M1 | Shorts builder, quick clips from start to finish: script and shot list, footage, footage check, cut, render, final check (PRD section 11, build step 3) | `pipeline/shorts/` | F5 | One command turns a topic into a finished video file that passes every automatic check |
-| C3 | M1 | Video host: upload from the phone and from the builder, the webhook, license records, and the one playback module the app uses | `src/lib/video/`, `src/lib/data/uploads.ts`, `supabase/functions/create-upload/`, `supabase/functions/video-webhook/` | F2, F3, C1 | A clip uploaded from an iPhone plays back in the app |
-| C4 | M1 | The review queue and publishing (PRD section 11, build step 6). One queue for every clip: a short beside its script, sources and footage list, a creator's clip beside its tags. Approving a short publishes it with the "From Strae" badge and its records | `pipeline/review/`, `supabase/functions/review-clip/` | C2, C3 | An approved short plays in the app with its badge and credits, and a rejected one never appears |
+| C3 | M1 | Mux: upload from the phone and from the builder, the webhook, license records, and the one playback module the app uses | `src/lib/video/`, `src/lib/data/uploads.ts`, `supabase/functions/create-upload/`, `supabase/functions/video-webhook/` | F2, F3 | A clip uploaded from an iPhone plays back in the app |
+| C4 | M1 | The review queue and publishing (PRD section 11, build step 6). One queue for every clip: a short beside its script, sources and footage list, an uploaded clip beside its tags. Approving a short publishes it with the "From Strae" badge and its records | `pipeline/review/`, `supabase/functions/review-clip/` | C2, C3 | An approved short plays in the app with its badge and credits, and a rejected one never appears |
 | C5 | M1 | Tagging, embeddings, the travel filter, and matching each clip to places | `pipeline/tagging/` | F2, C3 | Every live clip shows its tags and places in the dashboard |
 | C6 | M1 | The feed: watch events, taste, ranking, Following, the place feed, the cap on shorts as a share of the feed, and the banned-field test | `src/lib/data/feed.ts`, `supabase/functions/get-feed/` | F2, F3 | After liking five food clips on an iPhone, the next clips lean towards food |
-| C7 | M1 | Creator uploads: the license page, `sign-license`, the Creator badge, and the rule that only a signed creator can post | `supabase/functions/sign-license/` | C3 | A creator who accepts the license can post, and their clip waits in the review queue |
+| C7 | M1 | Who can post: the rule that an uploader is 18 or older with a confirmed phone number and has accepted the upload terms; for creators, the license page, `sign-license` and the Creator badge | `supabase/functions/sign-license/` | C3 | An adult with a confirmed number can post and a 17-year-old cannot; a creator who accepts the license gets the badge; every clip waits in the review queue |
 | C8 | M1 | The trip agent: the validator and its tests first, then the pool, scoring, one model call, the fallback, placing a voted stop, and suggestions for free hours | `supabase/functions/build-plan/`, `supabase/functions/_shared/planner/` | F2, F3 | "Build the plan" on an iPhone returns a plan that passed the validator, and a plan with a closed venue is rejected |
-| C9 | M2 | Shorts builder, lists and guides: the voice stage, word-by-word captions and the research stage (build steps 4 and 5) | The voice and research stages in `pipeline/shorts/stages/` | C2, D8 | Captions stay in time with the voice for a whole list, and every fact in a guide opens to a page that says it |
-| C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7) | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, D8 | It runs for a week with nobody touching anything but the review queue |
+| C9 | M2 | Shorts builder, lists and guides: the voice stage, word-by-word captions and the research stage (build steps 4 and 5) | The voice and research stages in `pipeline/shorts/stages/` | C2 | Captions stay in time with the voice for a whole list, and every fact in a guide opens to a page that says it |
+| C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7) | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, and a server (D8) | It runs for a week with nobody touching anything but the review queue |
 
 C5, C6 and C8 start against a small file of sample places and clips in the same shape as the real tables, so they do not wait for B2.
 
@@ -200,7 +201,7 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 
 | When | Worktrees that can be open together | Why they don't collide |
 |---|---|---|
-| During the foundation | F5, then C2 straight after it, with C1 as a conversation alongside | C2 needs nothing from the app or the database |
+| During the foundation | F5, then C2 straight after it | C2 needs nothing from the app or the database |
 | First round, M1 | C2, C3, C6 and C8 all at once, as soon as F2 and F3 merge | The builder, the video host, the feed and the planner are four separate folders |
 | Second round, M1 | C4, C5 and C7 together, once C3 has merged. C4 also needs C2 | Review, tagging and the license function are separate folders |
 | M2 | C9 and C10 together | They add different stages to the builder. Agree any change to `run.ts` first, because both touch it |
@@ -215,7 +216,7 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 |---|---|---|---|---|---|
 | X1 | The Supabase project (Phase 0 item 7) | Ishaan | Alex: F2 | Hard | Alex drafts the migration on a private copy |
 | X2 | The table list agreed | Alex: F2 | Ishar: F3 | Hard | Settled in the one sitting for F3 |
-| X3 | The app shell and the contract | Ishar: F1, F3 | Alex: all of B but B2. Ishaan: C3, C6, C8 | Hard | F5, C1, C2 and B2 need neither |
+| X3 | The app shell and the contract | Ishar: F1, F3 | Alex: all of B but B2. Ishaan: C3, C6, C8 | Hard | F5, C2, B2 and B12 need neither |
 | X4 | The development build | Ishar: F4 | Alex and Ishaan: every check on a phone, and Alex's push in B8 | Hard for push and TestFlight, soft for the rest | The iPhone simulator on each Mac, and private copies of the database |
 | X5 | Places for the launch areas | Alex: B2 | Ishaan: C4's first real shorts, C5, C8. Ishar: S2's city names | Soft for building, hard for publishing a short that names a real place | The saved places file from F5, and a sample city list from F3 |
 | X6 | The playback module | Ishaan: C3 | Ishar: S5 | Soft | S5 plays sample video files kept in the app |
@@ -229,6 +230,8 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X14 | The `pipeline/` setup | Ishaan: F5 | Alex: B2 | Hard | F5 needs nothing, so it is the first thing Ishaan merges |
 | X15 | The "From Strae" badge and credits in the player | Ishar: S5 | Ishaan: C4's done check | Soft | C4 checks the badge and credits in the dashboard until S5 merges |
 | X16 | Searches that found nothing | Alex: B11 | Ishaan: C10's topic picker | Soft | Pick topics from the areas with the fewest clips |
+| X17 | A confirmed phone number on the account | Alex: B1 | Ishaan: C7's check on who can post | Soft | The field exists from F2; use seed people with and without it |
+| X18 | The upload terms and both removal forms | Alex: B12 | Ishaan: turning uploads on for testers, after C4 and C7 | Hard for turning uploads on, soft for building them | Build and test uploads between the three of us |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 
@@ -244,10 +247,9 @@ Inside M3, things go in this order, first at the top:
 
 1. The Everyone board. Friends boards stay
 2. The route story card. The pass and receipt stay
-3. Light mode
-4. Offline trips
+3. Offline trips
 
-**Before a creator outside the team posts,** the license page, the review queue and the public copyright page with its takedown form must all work (C7, C4 and B10). If creators are ready before M3, pull that page and form out of B10 and do them early.
+**Don't turn on uploads for testers until** the upload terms, the public copyright page, both removal forms and the review queue all work (B12, C4 and C7). Until then only the three of us post.
 
 Never cut: sign-up with the age check, the privacy defaults, report, block and delete account, the plan validator, a person's approval of every short, and the two tests in `CLAUDE.md`.
 
@@ -270,4 +272,5 @@ Never cut: sign-up with the age check, the privacy defaults, report, block and d
 | The agent's plans keep failing the validator | More than one in three test plans needs the fallback | Fewer places per plan and a tighter prompt; the code-built plan always works |
 | A native package forces a new build on everyone mid-week | A pull request adds one | Batch them: F1, F4 and F5 install what we know we need |
 | Apple rejects the TestFlight build | A rejection in B10 | Fix what it names. The usual causes are report, block, deletion and policy links, which S14, B9 and B10 cover |
+| The ten launch areas spread the clips too thin | Any area has under about 30 live clips while others have plenty | Fill the areas in order, a few at a time, and show an area in the app only when it is full enough |
 | Costs run past what we expect | A bill or alert we did not plan for | Spending alerts on every paid account when it is created; the builder's own cap per short and per month |
