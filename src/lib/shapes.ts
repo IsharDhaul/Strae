@@ -210,7 +210,7 @@ export type GlobeCounts = {
   countries: number;
   /** Null shows a dash: it can't be known for places added without dates. */
   daysAway: number | null;
-  /** Only trips since joining. */
+  /** Only trips since joining, city to city. The phone adds the home legs from `getMiles`. */
   miles: number;
 };
 
@@ -257,7 +257,21 @@ export type HomeScroll = {
 };
 
 export type MilesLeg = { from: City; to: City; miles: number; byAir: boolean };
-export type Miles = { total: number; legs: MilesLeg[] };
+
+/** The way from home to a trip's first city, or back from its last. The phone fills in the distance. */
+export type HomeLeg = { direction: 'out' | 'back'; city: City; byAir: boolean };
+
+/**
+ * Miles from home count, but the server never learns where home is (PRD rule 20). It sends the
+ * city-to-city legs and the cities next to home, and the phone works out the home legs and adds
+ * them. That is safe because miles are personal and are never on a board.
+ */
+export type Miles = {
+  /** City to city only. Add the home legs before showing it. */
+  total: number;
+  legs: MilesLeg[];
+  homeLegs: HomeLeg[];
+};
 
 export type CardStyle = 'boarding-pass' | 'receipt' | 'route';
 export type CardNumber = 'days' | 'cities' | 'photos';
@@ -298,6 +312,7 @@ export type Clip = {
   videoId: string;
   /** Still frame shown until the video starts. */
   poster: Photo | null;
+  likeCount: number;
   isLiked: boolean;
 };
 
@@ -353,7 +368,12 @@ export type TripSummary = {
   phase: TripPhase;
   members: Person[];
   openVotes: number;
+  /** How many places are waiting in `ideas`. */
+  ideaCount: number;
 };
+
+/** A place kept on a trip that has no dates or plan yet, so there is no day to put it on. */
+export type TripIdea = { id: string; place: Place; clipId: string | null; addedBy: Person | 'strae' };
 
 export type Trip = TripSummary & {
   /** Only the owner can change the dates. */
@@ -364,6 +384,8 @@ export type Trip = TripSummary & {
   mySettings: TripMemberSettings;
   /** Null until it is built, or started empty with nothing added yet. */
   plan: Plan | null;
+  /** `buildPlan` draws on these first. One that didn't fit stays here. */
+  ideas: TripIdea[];
 };
 
 export type TripMemberSettings = { voteNotifications: boolean; keepOffline: boolean };
@@ -454,6 +476,8 @@ export type Answer = 'yes' | 'no';
 
 export type VoteResult =
   | { kind: 'placed'; day: Day; startsAt: ClockTime }
+  /** It passed, but the trip has no dates yet, so it went to the trip's ideas. */
+  | { kind: 'kept-as-idea' }
   /** It passed but no day has room. `couldReplace` is the swap on offer. */
   | { kind: 'no-room'; couldReplace: Stop | null }
   | { kind: 'removed' }

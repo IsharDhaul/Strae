@@ -1,7 +1,7 @@
 // How the sample opens votes and changes plans, shared by trips.ts and chat.ts. It stands in for
 // the `cast-vote` function and the planner, and checks none of what they will.
 
-import type { ChatItem, ClockTime, Day, Person, Place, Plan, Trip, Vote, VoteResult } from '../shapes';
+import type { ChatItem, Person, Place, Plan, Trip, Vote, VoteResult } from '../shapes';
 import { state } from './state';
 import { dayFromNow, daysBetween, found, hoursFromNow, newId } from './tools';
 
@@ -24,7 +24,8 @@ export function tripById(tripId: string): Trip {
   return found(state.trips.find((trip) => trip.id === tripId));
 }
 
-export function saveTrip(trip: Trip): Trip {
+export function saveTrip(changed: Trip): Trip {
+  const trip = { ...changed, ideaCount: changed.ideas.length };
   state.trips = state.trips.map((old) => (old.id === trip.id ? trip : old));
   return trip;
 }
@@ -64,14 +65,13 @@ export function openVote(
 }
 
 /** Makes the change a passed vote asked for. */
-export function carryOut({ change, place, tripId, clipId }: Vote): VoteResult {
+export function carryOut({ change, place, tripId, clipId, proposedBy }: Vote): VoteResult {
   if (change.kind === 'remove') {
     takeOut(tripId, change.stopId);
     return { kind: 'removed' };
   }
   if (change.kind === 'swap') takeOut(tripId, change.replaces.id);
-  const placed = putIn(tripId, place, 'Sample: the group voted for it', clipId);
-  return placed ? { kind: 'placed', ...placed } : { kind: 'no-room', couldReplace: null };
+  return putIn(tripId, place, 'Sample: the group voted for it', clipId, proposedBy);
 }
 
 export function takeOut(tripId: string, stopId: string): Trip {
@@ -81,16 +81,25 @@ export function takeOut(tripId: string, stopId: string): Trip {
   return saveTrip({ ...trip, plan: { ...trip.plan, days } });
 }
 
-/** Puts a place first on the emptiest day. Null when the trip has no dates, so no days to use. */
+/**
+ * Puts a place first on the emptiest day, or in the trip's ideas when it has no dates. The sample
+ * never runs out of room, so it never answers `no-room`.
+ */
 export function putIn(
   tripId: string,
   place: Place,
   text: string,
   clipId: string | null,
-): { day: Day; startsAt: ClockTime } | null {
+  addedBy: Person | 'strae',
+): VoteResult {
   const trip = tripById(tripId);
   const plan = trip.plan ?? emptyPlan(trip);
-  if (!plan) return null;
+  if (!plan) {
+    if (!trip.ideas.some((idea) => idea.place.id === place.id)) {
+      saveTrip({ ...trip, ideas: [...trip.ideas, { id: newId('idea'), place, clipId, addedBy }] });
+    }
+    return { kind: 'kept-as-idea' };
+  }
   const emptiest = plan.days.reduce((best, day) => (day.stops.length < best.stops.length ? day : best));
   const startsAt = '09:00';
   const stop = {
@@ -104,7 +113,7 @@ export function putIn(
   };
   const days = plan.days.map((day) => (day === emptiest ? { ...day, stops: [stop, ...day.stops] } : day));
   saveTrip({ ...trip, plan: { ...plan, days } });
-  return { day: emptiest.day, startsAt };
+  return { kind: 'placed', day: emptiest.day, startsAt };
 }
 
 function emptyPlan({ startsOn, endsOn }: Trip): Plan | null {

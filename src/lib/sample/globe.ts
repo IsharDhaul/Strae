@@ -1,4 +1,4 @@
-import type { MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
+import type { HomeLeg, MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
 import { hanoi, kyoto, lisbon, osaka, porto } from './places';
 import { hoursFromNow, monthsAgo } from './tools';
 
@@ -44,6 +44,10 @@ export const samplePastTrips: PastTrip[] = [
 
 /** Only the Portugal trip came after joining, so only it counts. */
 export const sampleMiles: MilesLeg[] = [{ from: porto, to: lisbon, miles: 170, byAir: false }];
+export const sampleHomeLegs: HomeLeg[] = [
+  { direction: 'out', city: porto, byAir: true },
+  { direction: 'back', city: lisbon, byAir: true },
+];
 
 function ranked(position: number, subject: RankSubject, reaction: Ranked['reaction'], score: number): Ranked {
   return { id: `sample-ranked-${subject.kind}-${position}`, subject, reaction, position, score };

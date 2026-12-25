@@ -74,11 +74,13 @@ export const sampleTrips: Trip[] = [
     phase: 'planned',
     members: group,
     openVotes: 1,
+    ideaCount: 0,
     ownerId: me.id,
     startsFrom: { kind: 'city', city: porto },
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
     plan: lisbonPlan,
+    ideas: [],
   },
   {
     id: 'sample-trip-oaxaca',
@@ -89,11 +91,13 @@ export const sampleTrips: Trip[] = [
     phase: 'forming',
     members: [me],
     openVotes: 0,
+    ideaCount: 1,
     ownerId: me.id,
     startsFrom: { kind: 'home' },
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
     plan: null,
+    ideas: [{ id: 'sample-idea-monte-alban', place: monteAlban, clipId: 'sample-clip-ruins', addedBy: me }],
   },
 ];
 

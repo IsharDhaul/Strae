@@ -67,3 +67,9 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-24 | Ten launch cities are chosen. The list is kept privately and read from config | It is a launch plan, and this repo is public |
 | 2026-12-24 | The shorts builder uses the stack in PRD section 12: Claude, Pexels, Pixabay, Inworld, FFmpeg and Remotion | Clear licenses, and Remotion is free for a company of up to three |
 | 2026-12-24 | Ishar tests on his iPhone, not in the simulator, and does not install Xcode. Expo builds the app in the cloud. Until the Apple Developer account is active, his screens are checked in a browser and marked untested on iPhone | A cloud build needs no Xcode. Ishaan and Alex can still use the simulator |
+| 2026-12-24 | A trip with no dates keeps its places in an ideas list, and the plan draws on it first | Without it, adding a place to an undated trip would do nothing. The mock already shows a count of saved places |
+| 2026-12-24 | Miles from home count. The phone adds those legs, and the server sends only city-to-city miles | The mock counts them, and the server must never learn where home is |
+| 2026-12-24 | When a place passes a vote but no day has room, the group can vote to swap a stop out | The PRD described it, but the table had no way to store it |
+| 2026-12-24 | Zod checks only data from outside, such as an AI model's plan. Our own shapes are plain TypeScript types | One set of shapes to keep, with checks where bad data can really arrive |
+| 2026-12-24 | Clips show their like count | The mock shows it |
+| 2026-12-24 | Clips have no save field, and friends read visits through a view without the month | Clips are liked, never saved. Friends never see dates (rule 21) |

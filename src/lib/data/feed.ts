@@ -16,7 +16,11 @@ export async function getClip(clipId: string): Promise<Clip> {
 
 /** A like is the one action on a clip that feeds the plan. */
 export async function setLiked(clipId: string, isLiked: boolean): Promise<void> {
-  state.clips = state.clips.map((clip) => (clip.id === clipId ? { ...clip, isLiked } : clip));
+  state.clips = state.clips.map((clip) =>
+    clip.id === clipId && clip.isLiked !== isLiked
+      ? { ...clip, isLiked, likeCount: clip.likeCount + (isLiked ? 1 : -1) }
+      : clip,
+  );
   return respond(undefined);
 }
 

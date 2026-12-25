@@ -47,11 +47,13 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
     phase: 'forming',
     members: [me],
     openVotes: 0,
+    ideaCount: 0,
     ownerId: me.id,
     startsFrom: toStartsFrom(trip.startsFrom),
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
     plan: null,
+    ideas: [],
   };
   state.trips = [...state.trips, created];
   return respond(created);
@@ -95,11 +97,11 @@ export async function getPlanCounts(tripId: string): Promise<PlanCounts> {
 
 /**
  * Takes up to 25 seconds. Throws `not-allowed` until the user has agreed to AI planning. The
- * sample gives every trip the same Lisbon plan.
+ * sample gives every trip the same Lisbon plan, and treats every idea as used.
  */
 export async function buildPlan(tripId: string): Promise<Trip> {
   if (currentAccount().allowsAiPlanning !== true) throw new DataError('not-allowed');
-  return respond(saveTrip({ ...tripById(tripId), phase: 'planned', plan: samplePlan }));
+  return respond(saveTrip({ ...tripById(tripId), phase: 'planned', plan: samplePlan, ideas: [] }));
 }
 
 /** Free for any member, with no vote. Throws `does-not-fit` when the new time breaks the plan. */
@@ -126,16 +128,25 @@ export async function removeStop(tripId: string, stopId: string): Promise<PlanCh
   return respond({ kind: 'done', trip: takeOut(tripId, stopId) });
 }
 
-/** Add to trip. `clipId` is the clip the places came from, if there was one. */
+/**
+ * Add to trip. `clipId` is the clip the places came from, if there was one. A trip with no dates
+ * keeps them in `ideas` until it has a plan.
+ */
 export async function addPlaces(tripId: string, placeIds: string[], clipId: string | null): Promise<PlanChange> {
   const trip = tripById(tripId);
   const places = placeIds.map((placeId) => found(samplePlaces.find((place) => place.id === placeId)));
   if (trip.members.length > 1) {
     return respond({ kind: 'vote', votes: places.map((place) => openVote(trip, { kind: 'add' }, place, me, clipId)) });
   }
-  // With no dates there is no day to put a place on, so the sample trip stays as it was.
-  places.forEach((place) => putIn(tripId, place, 'Sample: you added it', clipId));
+  places.forEach((place) => putIn(tripId, place, 'Sample: you added it', clipId, me));
   return respond({ kind: 'done', trip: tripById(tripId) });
+}
+
+/** Solo trips only for now. How a group drops an idea it voted for is still to agree. */
+export async function removeIdea(tripId: string, ideaId: string): Promise<Trip> {
+  const trip = tripById(tripId);
+  if (trip.members.length > 1) throw new DataError('not-allowed');
+  return respond(saveTrip({ ...trip, ideas: trip.ideas.filter((idea) => idea.id !== ideaId) }));
 }
 
 /** Lasts seven days. */
