@@ -4,7 +4,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(50);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 delete from auth.users;
@@ -128,7 +128,7 @@ select pg_temp.sign_in('00000000-0000-4000-8000-000000000102');
 select lives_ok($$ update trips set name = 'Renamed' $$, 'any member can rename the trip');
 select throws_ok(
   $$ update trips set starts_on = '2027-05-01', ends_on = '2027-05-03' $$,
-  '42501', 'only the owner or a contributor can change the dates', 'but not its dates');
+  '42501', 'only the owner or a contributor can change the dates or budget', 'but not its dates');
 select throws_ok(
   $$ insert into trip_items (trip_id, place_id, day, starts_at, ends_at, reason) values
      ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b1', '2027-05-01', '09:00', '10:00', 'x') $$,
@@ -159,6 +159,10 @@ select throws_ok(
   $$ update trip_members set is_contributor = true where user_id = '00000000-0000-4000-8000-000000000102' $$,
   '42501', 'only the owner can choose contributors', 'or make themselves a contributor');
 
+select throws_ok(
+  $$ update trips set daily_budget_amount = 500, daily_budget_currency = 'USD' $$,
+  '42501', 'only the owner or a contributor can change the dates or budget', 'or change the group''s budget');
+
 select pg_temp.sign_in('00000000-0000-4000-8000-000000000101');
 select lives_ok(
   $$ update trip_members set is_contributor = true where user_id = '00000000-0000-4000-8000-000000000103' $$,
@@ -173,6 +177,8 @@ select throws_ok(
 select pg_temp.sign_in('00000000-0000-4000-8000-000000000103');
 select lives_ok(
   $$ update trips set starts_on = '2027-05-01', ends_on = '2027-05-03' $$, 'a contributor can change the dates');
+select lives_ok(
+  $$ update trips set daily_budget_amount = 80, daily_budget_currency = 'USD' $$, 'and the group''s budget');
 select throws_ok(
   $$ update trips set owner_id = '00000000-0000-4000-8000-000000000103' $$,
   '42501', 'only the owner can hand over the trip', 'but not take the trip over');
@@ -187,7 +193,7 @@ select lives_ok(
   $$ update trips set owner_id = '00000000-0000-4000-8000-000000000104' $$, 'the owner can hand the trip to another member');
 select throws_ok(
   $$ update trips set starts_on = null, ends_on = null $$,
-  '42501', 'only the owner or a contributor can change the dates', 'and is then an ordinary member');
+  '42501', 'only the owner or a contributor can change the dates or budget', 'and is then an ordinary member');
 select pg_temp.sign_in('00000000-0000-4000-8000-000000000104');
 select lives_ok(
   $$ update trips set owner_id = '00000000-0000-4000-8000-000000000101' $$, 'the new owner can hand it back');

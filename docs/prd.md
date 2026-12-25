@@ -263,8 +263,8 @@ Creators who sign in with their license email get the badge automatically; if th
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
-- **Trip settings:** name, dates, where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates. Each member chooses their own vote notifications and offline copy.
-- **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
+- **Trip settings:** name, dates, one daily budget for the whole group, where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy.
+- **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
@@ -428,7 +428,8 @@ Section 11 covers how Strae shorts are made.
 
 - What you travel for: one to three of food, culture, nightlife, budget trips, slow travel and overland
 - Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
-- A day's budget, asked in Settings under Travel style, not at sign-up
+- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private, and fills in the budget of a trip you start
+- A trip has one daily budget per person, the same for the whole group, also set with a slider
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
 - Later: switchable per trip
 
@@ -736,7 +737,7 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 **Planning steps**
 
-1. **Brief.** Destination, dates and where the trip starts from, taken from the new-trip form, plus budget and pace from Travel style. Later: must-dos, and an 8-clip taste quiz when there are fewer than 10 likes for the destination.
+1. **Brief.** Destination, dates and where the trip starts from, taken from the new-trip form, plus the trip's budget, and pace from Travel style. Later: must-dos, and an 8-clip taste quiz when there are fewer than 10 likes for the destination.
 2. **Candidate pool.** SQL returns 60–150 places from liked clips, taste, similar travelers, tours and events. Drop anything closed, over budget, disliked before, or not allowed under 18.
 3. **Score.** Affinity, group overlap, quality, fit, freshness; a penalty for too many of one kind. Weights live in a config table.
 4. **Skeleton.** Code groups places by neighborhood, sets timed stops first, adds meals, and caps stops by pace: relaxed 3, balanced 4–5, packed 6–7. Leave 20–30% of each day free.
@@ -956,7 +957,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `places` | Foursquare or Overture ID, OpenStreetMap ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
 | `interactions` | user, clip, like, save, share, watch seconds, skip | Ranking input |
-| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates |
+| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates and budget |
 | `trip_chats` | trip, members, roles, invite token and when it expires | Realtime channel per chat; messages and clip shares stored in chat_messages. Invite links last seven days |
 | `trip_items` | trip, place, day, start and end time, price snapshot and when checked, booking link, votes, reason, source clip, locked by user | The itinerary itself |
 | `plan_runs` | trip, trigger (new, edit), brief snapshot, candidate pool size, model and prompt version, tool calls, validation errors, retries, latency, cost | Debugging and the test set for the planning agent |
@@ -1282,6 +1283,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-25 | Budget is a slider, and each trip has one daily budget for the whole group |
 | 2026-12-25 | A block changes nothing in the chat of a trip two people share |
 | 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |

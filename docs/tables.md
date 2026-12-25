@@ -39,7 +39,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 | Table | Holds | Read by | Changed by |
 |---|---|---|---|
-| `trips` | Name, destination, dates, where it starts from | Members | Members. Dates: the owner and contributors. Deleting and handing over: the owner |
+| `trips` | Name, destination, dates, where it starts from, the group's daily budget | Members | Members. Dates and budget: the owner and contributors. Deleting and handing over: the owner |
 | `trip_members` | Who is on it, who is a contributor, and each person's own settings | Members | Your own settings, and leaving. The owner can remove people and choose contributors |
 | `trip_invites` | Invite links, stored scrambled, for seven days | Server | Server |
 | `trip_items` | The stops of the plan | Members | Server |
@@ -81,7 +81,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 ## Guesses to agree
 
-1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates.
+1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates and the budget. **Ishar confirmed the handover and contributors,** and who gets the trip when the owner leaves is still for the three of us.
 2. Usernames are 3 to 30 lowercase letters, numbers, dots or underscores. Trip names are up to 80 characters, messages up to 2,000.
 3. Blocking someone changes nothing in a trip you share: you both still see each other's messages there. It works everywhere else. **Alex chose this.**
 4. Anyone signed in can see the name and photo of a person with a live clip.
@@ -94,6 +94,7 @@ Ishar's comment on pull request 13 lists what the mock shows and the contract do
 
 Counts, scores, join dates and "who liked it" can be worked out from what is stored. Still open:
 
-1. **Budget.** Screen 7.13 shows three bands, and the PRD says a day's budget. The table stores an amount for now.
-2. **Best months** for a city (screen 3.4). Nobody has said where they come from, so there is no field.
-3. **Where a ranking notification opens.** It has no kind yet.
+1. **Best months** for a city (screen 3.4). Nobody has said where they come from, so there is no field.
+2. **Where a ranking notification opens.** It has no kind yet.
+
+**Budget is settled by Alex:** a slider, and one daily budget for the whole group, kept on the trip. The mock's three ranges (screen 7.13) need redrawing.

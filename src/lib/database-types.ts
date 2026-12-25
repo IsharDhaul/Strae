@@ -2213,6 +2213,8 @@ export type Database = {
         Row: {
           city_id: number;
           created_at: string;
+          daily_budget_amount: number | null;
+          daily_budget_currency: string | null;
           ends_on: string | null;
           id: string;
           name: string;
@@ -2226,6 +2228,8 @@ export type Database = {
         Insert: {
           city_id: number;
           created_at?: string;
+          daily_budget_amount?: number | null;
+          daily_budget_currency?: string | null;
           ends_on?: string | null;
           id?: string;
           name: string;
@@ -2238,6 +2242,8 @@ export type Database = {
         Update: {
           city_id?: number;
           created_at?: string;
+          daily_budget_amount?: number | null;
+          daily_budget_currency?: string | null;
           ends_on?: string | null;
           id?: string;
           name?: string;

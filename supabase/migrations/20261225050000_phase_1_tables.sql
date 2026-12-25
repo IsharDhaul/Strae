@@ -358,12 +358,17 @@ create table trips (
   ends_on date,
   starts_from_city_id integer references cities,
   strae_may_suggest boolean not null default true,
+  daily_budget_amount numeric(10, 2) check (daily_budget_amount > 0),
+  daily_budget_currency text check (daily_budget_currency ~ '^[A-Z]{3}$'),
   plan_checked_at timestamptz,
   created_at timestamptz not null default now(),
+  check ((daily_budget_amount is null) = (daily_budget_currency is null)),
   check ((starts_on is null) = (ends_on is null)),
   check (ends_on >= starts_on)
 );
 comment on column trips.starts_from_city_id is 'Null means Home, which is only a word here (PRD rule 20).';
+comment on column trips.daily_budget_amount is
+  'Per person, and the same for the whole group. The one on users is private and only fills this in to begin with.';
 comment on column trips.plan_checked_at is 'When our validator last passed the plan. Null means there is no plan to show (PRD rule 11).';
 create index on trips (owner_id);
 create index on trips (city_id);
@@ -379,7 +384,7 @@ create table trip_members (
   primary key (trip_id, user_id)
 );
 comment on column trip_members.is_contributor is
-  'Chosen by the owner to help run the trip: can change its dates, but not delete it, hand it over or remove people.';
+  'Chosen by the owner to help run the trip: can change its dates and budget, but not delete it, hand it over or remove people.';
 create index on trip_members (user_id);
 
 create table trip_invites (
@@ -867,10 +872,11 @@ begin
       raise exception 'the new owner must be on the trip' using errcode = '42501';
     end if;
   end if;
-  if (new.starts_on, new.ends_on) is distinct from (old.starts_on, old.ends_on)
+  if (new.starts_on, new.ends_on, new.daily_budget_amount, new.daily_budget_currency)
+     is distinct from (old.starts_on, old.ends_on, old.daily_budget_amount, old.daily_budget_currency)
      and me is distinct from old.owner_id
      and not exists (select 1 from public.trip_members where trip_id = new.id and user_id = me and is_contributor) then
-    raise exception 'only the owner or a contributor can change the dates' using errcode = '42501';
+    raise exception 'only the owner or a contributor can change the dates or budget' using errcode = '42501';
   end if;
   return new;
 end $$;
@@ -1088,8 +1094,10 @@ create policy "own: everything" on interactions for all to authenticated
 -- Trips. Stops, ideas, polls and votes are read here and written by the server, which checks the
 -- plan and counts the votes first.
 
-grant select, insert (id, owner_id, name, city_id, starts_on, ends_on, starts_from_city_id, strae_may_suggest),
-  update (owner_id, name, starts_on, ends_on, starts_from_city_id, strae_may_suggest), delete on trips to authenticated;
+grant select, insert (id, owner_id, name, city_id, starts_on, ends_on, starts_from_city_id, strae_may_suggest,
+    daily_budget_amount, daily_budget_currency),
+  update (owner_id, name, starts_on, ends_on, starts_from_city_id, strae_may_suggest,
+    daily_budget_amount, daily_budget_currency), delete on trips to authenticated;
 -- The owner is named too, because a new trip is read back before its member row exists.
 create policy "members: read" on trips for select to authenticated
   using (owner_id = (select auth.uid()) or id in (select private.my_trip_ids()));
