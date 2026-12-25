@@ -2211,10 +2211,10 @@ export type Database = {
       };
       trips: {
         Row: {
+          budget_amount: number | null;
+          budget_currency: string | null;
           city_id: number;
           created_at: string;
-          daily_budget_amount: number | null;
-          daily_budget_currency: string | null;
           ends_on: string | null;
           id: string;
           name: string;
@@ -2226,10 +2226,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          budget_amount?: number | null;
+          budget_currency?: string | null;
           city_id: number;
           created_at?: string;
-          daily_budget_amount?: number | null;
-          daily_budget_currency?: string | null;
           ends_on?: string | null;
           id?: string;
           name: string;
@@ -2240,10 +2240,10 @@ export type Database = {
           strae_may_suggest?: boolean;
         };
         Update: {
+          budget_amount?: number | null;
+          budget_currency?: string | null;
           city_id?: number;
           created_at?: string;
-          daily_budget_amount?: number | null;
-          daily_budget_currency?: string | null;
           ends_on?: string | null;
           id?: string;
           name?: string;

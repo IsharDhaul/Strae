@@ -39,7 +39,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 | Table | Holds | Read by | Changed by |
 |---|---|---|---|
-| `trips` | Name, destination, dates, where it starts from, the group's daily budget | Members | Members. Dates and budget: the owner and contributors. Deleting and handing over: the owner |
+| `trips` | Name, destination, dates, where it starts from, the group's budget | Members | Members. Dates and budget: the owner and contributors. Deleting and handing over: the owner |
 | `trip_members` | Who is on it, who is a contributor, and each person's own settings | Members | Your own settings, and leaving. The owner can remove people and choose contributors |
 | `trip_invites` | Invite links, stored scrambled, for seven days | Server | Server |
 | `trip_items` | The stops of the plan | Members | Server |
@@ -97,4 +97,4 @@ Counts, scores, join dates and "who liked it" can be worked out from what is sto
 1. **Best months** for a city (screen 3.4). Nobody has said where they come from, so there is no field.
 2. **Where a ranking notification opens.** It has no kind yet.
 
-**Budget is settled by Alex:** a slider, and one daily budget for the whole group, kept on the trip. The mock's three ranges (screen 7.13) need redrawing.
+**Budget is settled by Alex:** a slider, and one budget on each trip: what each person spends over the whole trip, the same for everyone. Someone's own budget in Settings stays a private amount per day. The mock's three ranges (screen 7.13) need redrawing.

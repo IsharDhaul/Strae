@@ -119,8 +119,8 @@ insert into public.interactions (user_id, clip_id, liked_at) values
 
 -- ---------- Trips: a group trip with a plan and an open vote, and a solo trip with only an idea ----------
 
-insert into public.trips (id, owner_id, name, city_id, starts_on, ends_on, daily_budget_amount, daily_budget_currency, plan_checked_at) values
-  (pg_temp.id('trip', 1), pg_temp.person('me'), 'Sample Lisbon', 2267057, current_date + 20, current_date + 22, 100, 'USD', now()),
+insert into public.trips (id, owner_id, name, city_id, starts_on, ends_on, budget_amount, budget_currency, plan_checked_at) values
+  (pg_temp.id('trip', 1), pg_temp.person('me'), 'Sample Lisbon', 2267057, current_date + 20, current_date + 22, 300, 'USD', now()),
   (pg_temp.id('trip', 2), pg_temp.person('me'), 'Sample Oaxaca', 3522507, null, null, null, null, null);
 insert into public.trip_members (trip_id, user_id) values
   (pg_temp.id('trip', 1), pg_temp.person('ana')),

@@ -263,7 +263,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
-- **Trip settings:** name, dates, one daily budget for the whole group, where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy.
+- **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy.
 - **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
@@ -428,8 +428,8 @@ Section 11 covers how Strae shorts are made.
 
 - What you travel for: one to three of food, culture, nightlife, budget trips, slow travel and overland
 - Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
-- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private, and fills in the budget of a trip you start
-- A trip has one daily budget per person, the same for the whole group, also set with a slider
+- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates
+- A trip has one budget: what each person spends over the whole trip, the same for the whole group, also set with a slider
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
 - Later: switchable per trip
 
@@ -750,7 +750,7 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 **Signal weight:** share > save > like > long watch. Recent signals count more. Every edit is also a signal.
 
-**Groups (the fairness rules come later; Phase 1 scores a place higher the more members liked it):** every member gets at least one of their top picks each day. Places only one person liked become optional, or a split block in groups of four or more. Votes override scores. The daily budget is the lowest member's unless the group sets one. Show who liked each stop.
+**Groups (the fairness rules come later; Phase 1 scores a place higher the more members liked it):** every member gets at least one of their top picks each day. Places only one person liked become optional, or a split block in groups of four or more. Votes override scores. The budget is the one on the trip, for each person over the whole trip. If nobody has set it, use the lowest member's daily budget. Show who liked each stop.
 
 **Safety:** late-night stops for solo travelers stay near where they're staying.
 
@@ -1283,7 +1283,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
-| 2026-12-25 | Budget is a slider, and each trip has one daily budget for the whole group |
+| 2026-12-25 | Budget is a slider, and each trip has one budget per person for the whole trip, the same for everyone in the group |
 | 2026-12-25 | A block changes nothing in the chat of a trip two people share |
 | 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |

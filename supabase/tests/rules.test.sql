@@ -160,7 +160,7 @@ select throws_ok(
   '42501', 'only the owner can choose contributors', 'or make themselves a contributor');
 
 select throws_ok(
-  $$ update trips set daily_budget_amount = 500, daily_budget_currency = 'USD' $$,
+  $$ update trips set budget_amount = 500, budget_currency = 'USD' $$,
   '42501', 'only the owner or a contributor can change the dates or budget', 'or change the group''s budget');
 
 select pg_temp.sign_in('00000000-0000-4000-8000-000000000101');
@@ -178,7 +178,7 @@ select pg_temp.sign_in('00000000-0000-4000-8000-000000000103');
 select lives_ok(
   $$ update trips set starts_on = '2027-05-01', ends_on = '2027-05-03' $$, 'a contributor can change the dates');
 select lives_ok(
-  $$ update trips set daily_budget_amount = 80, daily_budget_currency = 'USD' $$, 'and the group''s budget');
+  $$ update trips set budget_amount = 800, budget_currency = 'USD' $$, 'and the group''s budget');
 select throws_ok(
   $$ update trips set owner_id = '00000000-0000-4000-8000-000000000103' $$,
   '42501', 'only the owner can hand over the trip', 'but not take the trip over');
