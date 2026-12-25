@@ -210,7 +210,7 @@ export type GlobeCounts = {
   countries: number;
   /** Null shows a dash: it can't be known for places added without dates. */
   daysAway: number | null;
-  /** Only trips since joining, city to city. The phone adds the home legs from `getMiles`. */
+  /** Only trips since joining, city to city. The phone adds the main city legs from `getMiles`. */
   miles: number;
 };
 
@@ -258,19 +258,20 @@ export type HomeScroll = {
 
 export type MilesLeg = { from: City; to: City; miles: number; byAir: boolean };
 
-/** The way from home to a trip's first city, or back from its last. The phone fills in the distance. */
-export type HomeLeg = { direction: 'out' | 'back'; city: City; byAir: boolean };
+/** From the user's main city to a trip's first city, or back from its last. The phone fills in the distance. */
+export type MainCityLeg = { direction: 'out' | 'back'; city: City; byAir: boolean };
 
 /**
- * Miles from home count, but the server never learns where home is (PRD rule 20). It sends the
- * city-to-city legs and the cities next to home, and the phone works out the home legs and adds
- * them. That is safe because miles are personal and are never on a board.
+ * Miles are never measured from home. A trip is measured from the user's main city: the large city
+ * nearest to them, worked out on the phone and never sent, because it hints at where home is (PRD
+ * rule 20). So the server sends the city-to-city legs, and the phone works out the first and last
+ * legs and adds them. Miles are personal and never on a board, so nobody else needs the full number.
  */
 export type Miles = {
-  /** City to city only. Add the home legs before showing it. */
+  /** City to city only. Add the main city legs before showing it. */
   total: number;
   legs: MilesLeg[];
-  homeLegs: HomeLeg[];
+  mainCityLegs: MainCityLeg[];
 };
 
 export type CardStyle = 'boarding-pass' | 'receipt' | 'route';

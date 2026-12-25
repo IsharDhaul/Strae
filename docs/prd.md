@@ -284,7 +284,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
-- **Miles** are the straight-line distance from the last city to a new one, including the way from home and back. The phone works out the home legs itself and adds them, so the server never learns where home is (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
+- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip is counted from the user's main city, the large city nearest to them, and back to it. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
 - Miles count from the day the user joins. Older trips are on the globe but never add to miles.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
@@ -575,7 +575,7 @@ Section 11 covers how Strae shorts are made.
 
 ### R29 · Miles and location · *Phase 1, completed later*
 
-- City-to-city distance, plus the legs from home and back, which are worked out on the phone; explained leg by leg on the miles sheet
+- City-to-city distance, starting and ending at the user's main city and never at home; the main city is worked out on the phone and stays there; explained leg by leg on the miles sheet
 - Location is asked for only at the first tap on miles, and then checked while the app is open
 - Later: automatic background tracking, off by default, for users 18 or older, and turned on in Profile
 - Stores cities, never coordinates or routes
@@ -1282,7 +1282,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
-| 2026-12-24 | Agreed with the F3 contract: an ideas list for trips with no dates, miles from home counted on the phone, swap votes, like counts on clips, Zod only for outside data, no save on a clip, and friends never read the month of a visit |
+| 2026-12-24 | Agreed with the F3 contract: an ideas list for trips with no dates, miles counted from the nearest main city and never from home, swap votes, like counts on clips, Zod only for outside data, no save on a clip, and friends never read the month of a visit |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |

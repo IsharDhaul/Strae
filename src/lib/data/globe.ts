@@ -2,7 +2,7 @@
 // The next trip comes from trips.ts. Photos and exact dates never pass through here (PRD rule 16).
 
 import type { City, Globe, GlobeCounts, HomeScroll, Miles, NewPastTrip, PastTrip } from '../shapes';
-import { sampleHomeLegs, sampleMiles } from '../sample/globe';
+import { sampleMainCityLegs, sampleMiles } from '../sample/globe';
 import { ana, ben, cleo, me } from '../sample/people';
 import { hanoi, kyoto, lisbon, oaxaca, sampleCities } from '../sample/places';
 import { state } from '../sample/state';
@@ -49,9 +49,9 @@ export async function getHomeScroll(): Promise<HomeScroll> {
   });
 }
 
-/** Leaves out the miles from home, which only the phone can work out. See `Miles`. */
+/** Leaves out the miles to and from the user's main city, which only the phone can work out. See `Miles`. */
 export async function getMiles(): Promise<Miles> {
-  return respond({ total: totalMiles(), legs: sampleMiles, homeLegs: sampleHomeLegs });
+  return respond({ total: totalMiles(), legs: sampleMiles, mainCityLegs: sampleMainCityLegs });
 }
 
 /** Newest first. Includes trips planned in Strae once they end. */
