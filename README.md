@@ -42,23 +42,72 @@ npm install
 cp .env.example .env
 ```
 
-The starter app needs no keys, so `.env` can stay empty for now.
+Then fill in `.env` as described in step 5.
 
-### 5. Run it
+### 5. Get the accounts
 
-We use our own development build, not Expo Go, because the app needs Mapbox and Expo Go can't run it.
+**Expo** builds the app in the cloud, so you don't need Xcode. A personal Expo account can't invite people, so we share one Expo organization.
 
-**In the iPhone simulator.** Install Xcode from the Mac App Store, open it once and let it finish installing. Then run:
+- Ishar, once: sign up at https://expo.dev/signup, open the account menu, choose "Create Organization", then invite Ishaan and Alex under the organization's settings, in Members.
+- Ishaan and Alex: sign up at the same address and accept the invite.
+- Everyone, in the project folder: `npx eas-cli@latest login`
+
+**Mapbox** draws the maps. We share one account.
+
+- Ishar, once: sign up at https://account.mapbox.com, copy the "Default public token", which starts with `pk.`, and put it in our password manager.
+- Everyone: open `.env` and paste it after `EXPO_PUBLIC_MAPBOX_TOKEN=`. Never use a secret token, which starts with `sk.`. Anything named `EXPO_PUBLIC_` ships inside the app.
+
+### 6. Put the app on your iPhone
+
+We use our own development build, not Expo Go, because Expo Go can't run Mapbox. A development build is Strae with developer tools inside. You install it once, and it loads the latest code from your Mac.
+
+**No build has been made yet.** Installing on an iPhone waits for Ishar's Apple Developer account.
+
+**a. Connect the project to Expo (Ishar, once).**
 
 ```sh
-npm run ios
+npx eas-cli@latest init
 ```
 
-You should see a screen that says "Strae". To stop the server, press Control and C in Terminal.
+Choose the organization. This adds the project's ID to `app.json`. Commit that change.
 
-**On your iPhone.** This waits for the first development build, which is piece F4 in the [Phase 1 plan](docs/phase-1.md) and needs our Apple Developer account. The steps go here when that build exists.
+**b. Check that the app compiles (Ishar, optional).** This needs no Apple account. The result only runs in an iPhone simulator, so nobody installs it. It only shows whether the cloud can build the app.
 
-**After someone adds a package with native code,** everyone needs a new build. They will say so in [docs/now.md](docs/now.md).
+```sh
+npx eas-cli@latest build --platform ios --profile simulator
+```
+
+If it offers to open the build in a simulator, say no.
+
+**c. Register each iPhone.** Apple only lets the app install on iPhones we have listed. Once the Apple account is active, Ishar runs:
+
+```sh
+npx eas-cli@latest device:create
+```
+
+Sign in with the Apple ID, choose "Website", and send the link to the others. On each iPhone, open the link in Safari, tap "Download Profile", then open Settings and tap Install. With a new Apple membership, Apple can take one to three days to accept a new iPhone.
+
+**d. Build it (Ishar).** Do this after all three iPhones are registered. An iPhone added later needs a new build.
+
+```sh
+npx eas-cli@latest build --platform ios --profile development
+```
+
+Sign in to Apple when asked, let Expo create the certificate and profile, and select all three iPhones.
+
+**e. Install it (everyone).** When the build finishes, Expo gives a link. Open it on your iPhone and tap Install.
+
+**f. Turn on Developer Mode (everyone, once).** Tap the Strae icon and press OK on the alert. Then go to Settings > Privacy & Security > Developer Mode, turn it on and restart. After the restart, unlock the iPhone, tap "Turn On" and enter your passcode. The setting may not show until Strae is installed.
+
+**g. Connect to your Mac (everyone, every time).** Put the iPhone and the Mac on the same Wi-Fi, then run this in the project folder:
+
+```sh
+npx expo start
+```
+
+Scan the QR code with the iPhone's camera and open it in Strae. If iOS asks to find devices on your local network, tap Allow. Open the Explore tab: you should see a dark globe. If the Mapbox token is missing, the screen says so. After changing `.env`, stop the server with Control and C and start it again.
+
+**After someone adds a package with native code,** everyone needs a new build: repeat steps d and e. They will say so in [docs/now.md](docs/now.md).
 
 ## Make a change
 
