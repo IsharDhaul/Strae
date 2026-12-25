@@ -262,8 +262,8 @@ export type MilesLeg = { from: City; to: City; miles: number; byAir: boolean };
 export type MainCityLeg = { direction: 'out' | 'back'; city: City; byAir: boolean };
 
 /**
- * Miles are never measured from home. A trip is measured from the user's main city: the large city
- * nearest to them, worked out on the phone and never sent, because it hints at where home is (PRD
+ * Miles are never measured from home. A trip is measured from the user's main city: the city
+ * nearest to them, never a town, worked out on the phone and never sent, because it hints at where home is (PRD
  * rule 20). So the server sends the city-to-city legs, and the phone works out the first and last
  * legs and adds them. Miles are personal and never on a board, so nobody else needs the full number.
  */
