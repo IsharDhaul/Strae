@@ -1121,9 +1121,9 @@ create policy "members: read" on suggestion_places for select to authenticated
   using (message_id in (select id from chat_messages));
 
 grant select, insert (id, trip_id, sender_id, kind, body, clip_id) on chat_messages to authenticated;
-create policy "members: read, except people they blocked" on chat_messages for select to authenticated
-  using (trip_id in (select private.my_trip_ids())
-    and (sender_id is null or sender_id not in (select blocked_id from blocks)));
+-- A block changes nothing here: people who share a trip go on seeing each other in it.
+create policy "members: read" on chat_messages for select to authenticated
+  using (trip_id in (select private.my_trip_ids()));
 create policy "members: send as themselves" on chat_messages for insert to authenticated
   with check (sender_id = (select auth.uid())
     and trip_id in (select private.my_trip_ids())

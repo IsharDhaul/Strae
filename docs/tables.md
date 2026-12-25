@@ -83,7 +83,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates.
 2. Usernames are 3 to 30 lowercase letters, numbers, dots or underscores. Trip names are up to 80 characters, messages up to 2,000.
-3. If you block someone who is on a trip with you, you stop seeing their messages there. They still see yours.
+3. Blocking someone changes nothing in a trip you share: you both still see each other's messages there. It works everywhere else. **Alex chose this.**
 4. Anyone signed in can see the name and photo of a person with a live clip.
 5. A trip has both dates or neither.
 6. Similarity numbers have 768 values. **Ishaan:** this has to match the model you pick for tagging.

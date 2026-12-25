@@ -4,7 +4,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 delete from auth.users;
@@ -145,6 +145,12 @@ select lives_ok(
   $$ insert into chat_messages (id, trip_id, sender_id, kind, body) values
      (gen_random_uuid(), '00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-000000000102', 'message', 'x') $$,
   'but they can write as themselves');
+
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000104');
+insert into blocks (blocker_id, blocked_id) values
+  ('00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000102');
+select is((select count(*)::int from chat_messages), 1, 'a block changes nothing in the chat of a trip two people share');
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000102');
 
 select throws_ok(
   $$ update trips set owner_id = '00000000-0000-4000-8000-000000000102' $$,

@@ -971,7 +971,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `want_to` | user, place or destination, added by (user or AI), reason (a clip, a search, a friend), source clip | Want to go. Also a taste signal for the planner |
 | `friendships` | requester, addressee, status (requested, accepted), accepted at | Friends are approved, never automatic |
 | `follows` | user, creator | Feeds Following |
-| `blocks` | blocker, blocked | Applied to the feed, search, chats and boards |
+| `blocks` | blocker, blocked | Applied to the feed, search, profiles and boards. Two people who share a trip still see each other's messages in its chat |
 | `notifications` | user, kind, what it opens, read at | The list behind the bell; push uses the same rows |
 | `story_cards` | user, trip, style, which numbers show, made at | The Cards tab on the profile. The image itself is made on the phone |
 | `trip_photos` | user, trip or past place, city, file, screening status | Later, with the trip book. In Phase 1 photos stay on the phone |
@@ -1282,6 +1282,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-25 | A block changes nothing in the chat of a trip two people share |
 | 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
