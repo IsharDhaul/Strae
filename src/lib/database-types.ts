@@ -2053,6 +2053,7 @@ export type Database = {
       };
       trip_members: {
         Row: {
+          is_contributor: boolean;
           joined_at: string;
           keep_offline: boolean;
           trip_id: string;
@@ -2061,6 +2062,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          is_contributor?: boolean;
           joined_at?: string;
           keep_offline?: boolean;
           trip_id: string;
@@ -2068,6 +2070,7 @@ export type Database = {
           vote_notifications?: boolean;
         };
         Update: {
+          is_contributor?: boolean;
           joined_at?: string;
           keep_offline?: boolean;
           trip_id?: string;

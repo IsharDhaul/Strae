@@ -39,8 +39,8 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 | Table | Holds | Read by | Changed by |
 |---|---|---|---|
-| `trips` | Name, destination, dates, where it starts from | Members | Members. Dates and deleting: the owner |
-| `trip_members` | Who is on it, and each person's own settings | Members | Your own settings, and leaving. The owner can remove people |
+| `trips` | Name, destination, dates, where it starts from | Members | Members. Dates: the owner and contributors. Deleting and handing over: the owner |
+| `trip_members` | Who is on it, who is a contributor, and each person's own settings | Members | Your own settings, and leaving. The owner can remove people and choose contributors |
 | `trip_invites` | Invite links, stored scrambled, for seven days | Server | Server |
 | `trip_items` | The stops of the plan | Members | Server |
 | `trip_legs` | The journeys the reveal shows, such as the train in: its name, stops, distance, fare and line on the map | Members | Server |
@@ -81,7 +81,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 ## Guesses to agree
 
-1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted.
+1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates.
 2. Usernames are 3 to 30 lowercase letters, numbers, dots or underscores. Trip names are up to 80 characters, messages up to 2,000.
 3. If you block someone who is on a trip with you, you stop seeing their messages there. They still see yours.
 4. Anyone signed in can see the name and photo of a person with a live clip.

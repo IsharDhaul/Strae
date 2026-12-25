@@ -42,7 +42,10 @@ npm install
 cp .env.example .env
 ```
 
-The starter app needs no keys, so `.env` can stay empty for now.
+No screen needs a key yet, so the app still opens with `.env` empty. Anything that talks to Supabase needs two lines filled in. In the Supabase dashboard, open the "strae" project and press "Connect" to find both:
+
+- `EXPO_PUBLIC_SUPABASE_URL`: the project URL
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key, which starts with `sb_publishable_`. Never use a secret key here, because anything named `EXPO_PUBLIC_` ships inside the app
 
 ### 5. Run it
 

@@ -263,7 +263,8 @@ Creators who sign in with their license email get the badge automatically; if th
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
-- **Trip settings:** name, dates, where it starts from, and whether Strae may suggest places. Only the person who started the trip can change its dates. Each member chooses their own vote notifications and offline copy.
+- **Trip settings:** name, dates, where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates. Each member chooses their own vote notifications and offline copy.
+- **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
@@ -460,6 +461,7 @@ Section 11 covers how Strae shorts are made.
 - Members send messages and share clips; votes and Strae's suggestions are cards in the thread
 - A message or vote that didn't send says so and offers the retry in place
 - Block, report and owner removal
+- The owner can hand the trip to another member, or make members contributors (section 6.3)
 - No one outside the trip can message members
 
 ### R15 · Home globe · *Phase 1, completed later*
@@ -954,7 +956,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `places` | Foursquare or Overture ID, OpenStreetMap ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
 | `interactions` | user, clip, like, save, share, watch seconds, skip | Ranking input |
-| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. Only the owner changes dates |
+| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates |
 | `trip_chats` | trip, members, roles, invite token and when it expires | Realtime channel per chat; messages and clip shares stored in chat_messages. Invite links last seven days |
 | `trip_items` | trip, place, day, start and end time, price snapshot and when checked, booking link, votes, reason, source clip, locked by user | The itinerary itself |
 | `plan_runs` | trip, trigger (new, edit), brief snapshot, candidate pool size, model and prompt version, tool calls, validation errors, retries, latency, cost | Debugging and the test set for the planning agent |
@@ -1280,6 +1282,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |
