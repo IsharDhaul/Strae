@@ -30,10 +30,11 @@ The PRD is the source of truth and wins over the other docs here. Its working co
 
 Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
+- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It doesn't keep people signed in yet
 
 Chosen, but not installed or connected yet:
 - expo-video: the one player for every clip
-- Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions
+- The rest of Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions. The real project exists
 - Mux: hosts user uploads and clips we hold a license for. Never Instagram video
 - Gemini Flash-Lite: tags clips
 - Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
