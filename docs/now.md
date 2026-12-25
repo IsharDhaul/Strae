@@ -8,7 +8,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishar: frontend and design
 
-- **Doing now:** F1 (app shell). The design tokens are in `src/constants/`; fonts, the dock, the Plus sheet and the shared parts come next
+- **Doing now:** F1 (app shell). The fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Not tested on an iPhone yet: that waits for F4's cloud build, so F1 is not done
 - **Next:** F3 (the contract, with all three of us) and F4 (the development build, once we have the Apple account)
 - **Blocked by:** nothing
 
