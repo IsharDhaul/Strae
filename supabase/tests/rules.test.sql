@@ -4,7 +4,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(47);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 delete from auth.users;
@@ -128,7 +128,7 @@ select pg_temp.sign_in('00000000-0000-4000-8000-000000000102');
 select lives_ok($$ update trips set name = 'Renamed' $$, 'any member can rename the trip');
 select throws_ok(
   $$ update trips set starts_on = '2027-05-01', ends_on = '2027-05-03' $$,
-  '42501', 'only the owner can change the dates', 'but only its owner can change the dates');
+  '42501', 'only the owner or a contributor can change the dates', 'but not its dates');
 select throws_ok(
   $$ insert into trip_items (trip_id, place_id, day, starts_at, ends_at, reason) values
      ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b1', '2027-05-01', '09:00', '10:00', 'x') $$,
@@ -146,6 +146,46 @@ select lives_ok(
      (gen_random_uuid(), '00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-000000000102', 'message', 'x') $$,
   'but they can write as themselves');
 
+select throws_ok(
+  $$ update trips set owner_id = '00000000-0000-4000-8000-000000000102' $$,
+  '42501', 'only the owner can hand over the trip', 'a member cannot take the trip over');
+select throws_ok(
+  $$ update trip_members set is_contributor = true where user_id = '00000000-0000-4000-8000-000000000102' $$,
+  '42501', 'only the owner can choose contributors', 'or make themselves a contributor');
+
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000101');
+select lives_ok(
+  $$ update trip_members set is_contributor = true where user_id = '00000000-0000-4000-8000-000000000103' $$,
+  'the owner can choose a contributor');
+select throws_ok(
+  $$ update trip_members set vote_notifications = false where user_id = '00000000-0000-4000-8000-000000000103' $$,
+  '42501', 'only you can change your own settings', 'but not change that person''s settings');
+select throws_ok(
+  $$ update trips set owner_id = '00000000-0000-4000-8000-000000000113' $$,
+  '42501', 'the new owner must be on the trip', 'the owner cannot hand the trip to someone who is not on it');
+
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000103');
+select lives_ok(
+  $$ update trips set starts_on = '2027-05-01', ends_on = '2027-05-03' $$, 'a contributor can change the dates');
+select throws_ok(
+  $$ update trips set owner_id = '00000000-0000-4000-8000-000000000103' $$,
+  '42501', 'only the owner can hand over the trip', 'but not take the trip over');
+select throws_ok(
+  $$ update trip_members set is_contributor = true where user_id = '00000000-0000-4000-8000-000000000104' $$,
+  '42501', 'only the owner can choose contributors', 'or choose other contributors');
+delete from trips;
+select is((select count(*)::int from trips), 1, 'or delete it');
+
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000101');
+select lives_ok(
+  $$ update trips set owner_id = '00000000-0000-4000-8000-000000000104' $$, 'the owner can hand the trip to another member');
+select throws_ok(
+  $$ update trips set starts_on = null, ends_on = null $$,
+  '42501', 'only the owner or a contributor can change the dates', 'and is then an ordinary member');
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000104');
+select lives_ok(
+  $$ update trips set owner_id = '00000000-0000-4000-8000-000000000101' $$, 'the new owner can hand it back');
+
 reset role;
 insert into trip_polls (trip_id, place_id, kind) values
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b1', 'add');
@@ -153,6 +193,17 @@ select throws_ok(
   $$ insert into trip_polls (trip_id, place_id, kind) values
      ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b1', 'add') $$,
   '23505', null, 'one place has one open vote at a time');
+
+insert into trips (id, owner_id, name, city_id) values
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-000000000105', 'Second trip', 900000001);
+insert into trip_members (trip_id, user_id, joined_at) values
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-000000000106', now() + interval '1 minute');
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000105');
+delete from trip_members where trip_id = '00000000-0000-4000-8000-0000000000c2' and user_id = '00000000-0000-4000-8000-000000000105';
+reset role;
+select is((select owner_id from trips where name = 'Second trip'), '00000000-0000-4000-8000-000000000106'::uuid,
+  'when the owner leaves, the trip passes to whoever joined first');
+delete from trips where name = 'Second trip';
 
 delete from auth.users where id = '00000000-0000-4000-8000-000000000101';
 select is((select owner_id from trips), '00000000-0000-4000-8000-000000000102'::uuid,

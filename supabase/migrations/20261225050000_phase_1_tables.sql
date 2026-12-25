@@ -373,10 +373,13 @@ create table trip_members (
   trip_id uuid not null references trips on delete cascade,
   user_id uuid not null references users on delete cascade,
   joined_at timestamptz not null default now(),
+  is_contributor boolean not null default false,
   vote_notifications boolean not null default true,
   keep_offline boolean not null default true,
   primary key (trip_id, user_id)
 );
+comment on column trip_members.is_contributor is
+  'Chosen by the owner to help run the trip: can change its dates, but not delete it, hand it over or remove people.';
 create index on trip_members (user_id);
 
 create table trip_invites (
@@ -846,17 +849,54 @@ end $$;
 create trigger check_trip_size before insert on public.trip_members
   for each row execute function private.check_trip_size();
 
-create function private.check_trip_dates() returns trigger language plpgsql set search_path = '' as $$
+create function private.check_trip_changes() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
 begin
-  -- No signed-in person means the server is doing it.
-  if auth.uid() is not null and auth.uid() is distinct from old.owner_id
-     and (new.starts_on, new.ends_on) is distinct from (old.starts_on, old.ends_on) then
-    raise exception 'only the owner can change the dates' using errcode = '42501';
+  -- No signed-in person means the server is doing it. Deeper than one trigger means the database is
+  -- passing the trip on, because the owner left.
+  if me is null or pg_trigger_depth() > 1 then
+    return new;
+  end if;
+  if new.owner_id is distinct from old.owner_id then
+    if me is distinct from old.owner_id then
+      raise exception 'only the owner can hand over the trip' using errcode = '42501';
+    end if;
+    if not exists (select 1 from public.trip_members where trip_id = new.id and user_id = new.owner_id) then
+      raise exception 'the new owner must be on the trip' using errcode = '42501';
+    end if;
+  end if;
+  if (new.starts_on, new.ends_on) is distinct from (old.starts_on, old.ends_on)
+     and me is distinct from old.owner_id
+     and not exists (select 1 from public.trip_members where trip_id = new.id and user_id = me and is_contributor) then
+    raise exception 'only the owner or a contributor can change the dates' using errcode = '42501';
   end if;
   return new;
 end $$;
-create trigger check_trip_dates before update on public.trips
-  for each row execute function private.check_trip_dates();
+create trigger check_trip_changes before update on public.trips
+  for each row execute function private.check_trip_changes();
+
+create function private.check_member_changes() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    return new;
+  end if;
+  if new.is_contributor <> old.is_contributor
+     and not exists (select 1 from public.trips where id = new.trip_id and owner_id = me) then
+    raise exception 'only the owner can choose contributors' using errcode = '42501';
+  end if;
+  if me <> new.user_id
+     and (new.vote_notifications, new.keep_offline) is distinct from (old.vote_notifications, old.keep_offline) then
+    raise exception 'only you can change your own settings' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger check_member_changes before update on public.trip_members
+  for each row execute function private.check_member_changes();
 
 -- Leaving, being removed and deleting an account all end here.
 create function private.after_member_left() returns trigger
@@ -1049,7 +1089,7 @@ create policy "own: everything" on interactions for all to authenticated
 -- plan and counts the votes first.
 
 grant select, insert (id, owner_id, name, city_id, starts_on, ends_on, starts_from_city_id, strae_may_suggest),
-  update (name, starts_on, ends_on, starts_from_city_id, strae_may_suggest), delete on trips to authenticated;
+  update (owner_id, name, starts_on, ends_on, starts_from_city_id, strae_may_suggest), delete on trips to authenticated;
 -- The owner is named too, because a new trip is read back before its member row exists.
 create policy "members: read" on trips for select to authenticated
   using (owner_id = (select auth.uid()) or id in (select private.my_trip_ids()));
@@ -1057,10 +1097,12 @@ create policy "own: start" on trips for insert to authenticated with check (owne
 create policy "members: change" on trips for update to authenticated using (id in (select private.my_trip_ids()));
 create policy "owner: delete" on trips for delete to authenticated using (owner_id = (select auth.uid()));
 
-grant select, update (vote_notifications, keep_offline), delete on trip_members to authenticated;
+grant select, update (is_contributor, vote_notifications, keep_offline), delete on trip_members to authenticated;
 create policy "members: read" on trip_members for select to authenticated
   using (trip_id in (select private.my_trip_ids()));
-create policy "own: settings" on trip_members for update to authenticated using (user_id = (select auth.uid()));
+-- Triggers above check which of these fields each person may change.
+create policy "own settings, owner: contributors" on trip_members for update to authenticated
+  using (trip_id in (select private.my_trip_ids()));
 create policy "leave, or owner: remove" on trip_members for delete to authenticated
   using (user_id = (select auth.uid()) or trip_id in (select id from trips where owner_id = (select auth.uid())));
 
