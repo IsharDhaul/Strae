@@ -34,12 +34,22 @@ export const type = {
   callout: { face: 'system', weight: 400, size: 16, lineHeight: 21 },
   /** Second lines */
   subhead: { face: 'system', weight: 400, size: 15, lineHeight: 20 },
+  /** Medium buttons and text in the navigation bar */
+  subheadStrong: { face: 'system', weight: 600, size: 15, lineHeight: 20 },
   /** Hints, footers, clip username and caption */
   footnote: { face: 'system', weight: 400, size: 13, lineHeight: 18 },
+  /** Small buttons */
+  footnoteStrong: { face: 'system', weight: 600, size: 13, lineHeight: 18 },
   /** Stat labels, clip location */
   caption: { face: 'system', weight: 400, size: 12, lineHeight: 16 },
   /** Map labels */
   caption2: { face: 'system', weight: 500, size: 11, lineHeight: 13 },
+  /** Labels in the dock. Below the iOS text styles, like the system tab bar */
+  dockLabel: { face: 'system', weight: 500, size: 10, lineHeight: 12 },
+  /** The count on a badge */
+  badge: { face: 'system', weight: 600, size: 11, lineHeight: 13 },
+  /** The tiny boarding pass on the Plus sheet */
+  passPreview: { face: 'mono', weight: 400, size: 7, lineHeight: 9 },
   /** Times, pass, receipt */
   data: { face: 'mono', weight: 400, size: 12, lineHeight: 16 },
   /** Numbers set as type, with a caption label under them. Never in boxes */
@@ -50,3 +60,6 @@ export type TypeName = keyof typeof type;
 
 /** The mark and the wordmark only: Newsreader Italic 500. */
 export const brandMark = { face: 'newsreader', weight: 500, italic: true } as const;
+
+/** The wordmark at the top of Home, in points. */
+export const wordmarkSize = 30;
