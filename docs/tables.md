@@ -12,17 +12,18 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | `taste_profiles` | Your taste as numbers, for the feed | Server | Server |
 | `consents` | Each document you accepted, its version and when | You | You |
 | `strikes` | Strikes and warnings on uploads | You | Server |
-| `creators` | One row turns on the Creator badge; where they live | Anyone who can see that person | Server |
+| `creators` | One row turns on the Creator badge; where they live and a short bio | Anyone who can see that person | Server |
 | `friendships` | Requests and friends | Both people | Both people |
 | `follows` | Who follows which creator | Both people | The follower |
 | `blocks` | Who blocked whom | Only the person who blocked | The person who blocked |
+| `board_hides` | Friends you don't want on your own boards | You | You |
 
 ## Places and clips
 
 | Table | Holds | Read by | Changed by |
 |---|---|---|---|
-| `cities` | The app's own city list, by GeoNames ID | Anyone signed in | Server |
-| `places` | Our places: kind, location, and hours and cost where known | Anyone signed in. Nightlife is hidden under 18 | Server |
+| `cities` | The app's own city list, by GeoNames ID, with a region and a photo | Anyone signed in | Server |
+| `places` | Our places: kind, location, neighborhood, a short description, and hours and cost where known | Anyone signed in. Nightlife is hidden under 18 | Server |
 | `place_signals` | Similarity numbers and quality per place | Server | Server |
 | `travel_times` | Saved travel times between two places | Server | Server |
 | `clips` | Caption, city, status, video ID, like count | Anyone signed in, once live. The uploader always | Server |
@@ -42,10 +43,11 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | `trip_members` | Who is on it, and each person's own settings | Members | Your own settings, and leaving. The owner can remove people |
 | `trip_invites` | Invite links, stored scrambled, for seven days | Server | Server |
 | `trip_items` | The stops of the plan | Members | Server |
-| `trip_legs` | The journeys the reveal shows, such as the train in | Members | Server |
+| `trip_legs` | The journeys the reveal shows, such as the train in: its name, stops, distance, fare and line on the map | Members | Server |
 | `trip_ideas` | Places with no day yet | Members | Server |
 | `trip_polls`, `poll_votes` | Votes, and each person's answer | Members | Server |
 | `chat_messages` | Messages, shared clips, vote cards, Strae's suggestions | Members | Members, for messages and clips |
+| `suggestion_places` | The places on one of Strae's suggestions, each with its own vote | Members | Server |
 | `plan_runs` | A log of each time the planner ran | Server | Server |
 
 ## Been, and the rest
@@ -70,7 +72,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 ## Where this differs from PRD section 13
 
 - **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
-- **New tables** the screens or rules need: `cities`, `past_trips`, `trip_legs`, `poll_votes`, `clip_place_flags`, `strikes`, `notification_settings`, `push_tokens`, `search_misses` and `config`.
+- **New tables** the screens or rules need: `cities`, `past_trips`, `trip_legs`, `poll_votes`, `suggestion_places`, `board_hides`, `clip_place_flags`, `strikes`, `notification_settings`, `push_tokens`, `search_misses` and `config`.
 - **Similarity numbers and quality scores** sit in their own tables, so they are never sent to a phone.
 - **The server writes stops, ideas and votes,** where the PRD says trip members. Otherwise the app could skip the vote or our plan check.
 - **Someone you block is not told.** The PRD lets both people read a block.
@@ -85,3 +87,13 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 4. Anyone signed in can see the name and photo of a person with a live clip.
 5. A trip has both dates or neither.
 6. Similarity numbers have 768 values. **Ishaan:** this has to match the model you pick for tagging.
+
+## From Ishar's check against the mock
+
+Ishar's comment on pull request 13 lists what the mock shows and the contract doesn't carry. Where that needs storing, it is in these tables: city photos and regions, place descriptions and neighborhoods, details of each journey, walking distance and line, suggestions with several places, who did a notification, a creator's bio, how each miles leg was travelled, a clip's cover frame, hiding a friend from the boards, the "filmed without agreeing" report reason, and the community rules.
+
+Counts, scores, join dates and "who liked it" can be worked out from what is stored. Still open:
+
+1. **Budget.** Screen 7.13 shows three bands, and the PRD says a day's budget. The table stores an amount for now.
+2. **Best months** for a city (screen 3.4). Nobody has said where they come from, so there is no field.
+3. **Where a ranking notification opens.** It has no kind yet.

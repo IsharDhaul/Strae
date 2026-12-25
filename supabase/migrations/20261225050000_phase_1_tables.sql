@@ -29,7 +29,7 @@ create type pace as enum ('relaxed', 'balanced', 'packed');
 create type sign_up_method as enum ('apple', 'google', 'phone', 'email');
 create type onboarding_step as enum ('name', 'home', 'travels-for', 'with-and-pace', 'past-trips', 'visibility', 'done');
 create type upload_tier as enum ('viewer', 'uploader', 'creator');
-create type consent_document as enum ('terms', 'privacy-policy', 'upload-terms', 'ai-planning');
+create type consent_document as enum ('terms', 'privacy-policy', 'community-rules', 'upload-terms', 'ai-planning');
 create type friendship_status as enum ('requested', 'accepted');
 create type place_kind as enum
   ('food', 'cafe', 'nightlife', 'sight', 'worship', 'culture', 'show', 'outdoors', 'fun', 'shopping');
@@ -52,7 +52,7 @@ create type card_style as enum ('boarding-pass', 'receipt', 'route');
 create type card_number as enum ('days', 'cities', 'photos');
 create type notification_kind as enum ('vote', 'plan-change', 'message', 'friend-request', 'board', 'suggestion');
 create type report_reason as enum
-  ('wrong-place', 'impersonation', 'scam', 'unsafe', 'nudity', 'harassment', 'copyright', 'other');
+  ('wrong-place', 'impersonation', 'scam', 'unsafe', 'nudity', 'harassment', 'filmed-without-consent', 'copyright', 'other');
 
 -- ---------- Cities ----------
 
@@ -61,8 +61,12 @@ create table cities (
   name text not null,
   country_code text not null check (country_code ~ '^[A-Z]{2}$'),
   country text not null,
+  region text,
   latitude double precision not null,
-  longitude double precision not null
+  longitude double precision not null,
+  photo_url text,
+  photo_credit text,
+  check (photo_url is null or photo_credit is not null)
 );
 comment on table cities is 'The same list the app carries in src/lib/cities. The ID is from GeoNames.';
 
@@ -121,7 +125,8 @@ create index on strikes (user_id);
 create table creators (
   user_id uuid primary key references users on delete cascade,
   signed_at timestamptz not null default now(),
-  city_id integer references cities
+  city_id integer references cities,
+  bio text check (char_length(bio) <= 300)
 );
 comment on table creators is 'One row turns on the Creator badge.';
 
@@ -156,6 +161,15 @@ create table blocks (
 );
 create index on blocks (blocked_id);
 
+create table board_hides (
+  user_id uuid not null references users on delete cascade,
+  hidden_id uuid not null references users on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, hidden_id)
+);
+comment on table board_hides is 'Friends someone has chosen not to see on their own boards.';
+create index on board_hides (hidden_id);
+
 -- ---------- Places ----------
 
 create table places (
@@ -171,6 +185,8 @@ create table places (
   longitude double precision not null check (longitude between -180 and 180),
   location extensions.geography(point, 4326) not null
     generated always as (extensions.st_point(longitude, latitude)::extensions.geography) stored,
+  description text,
+  neighborhood text,
   address text,
   website text,
   photo_url text,
@@ -229,6 +245,7 @@ create table clips (
   video_upload_id text unique,
   video_asset_id text unique,
   video_playback_id text unique,
+  cover_second real check (cover_second >= 0),
   shows_nightlife boolean,
   confirmed_ownership_at timestamptz,
   reviewed_at timestamptz,
@@ -417,6 +434,8 @@ create table trip_items (
   ends_at time not null,
   travel_mode transport_mode,
   travel_minutes integer check (travel_minutes >= 0),
+  travel_meters integer check (travel_meters >= 0),
+  travel_line text,
   cost_amount numeric(10, 2) check (cost_amount >= 0),
   cost_currency text check (cost_currency ~ '^[A-Z]{3}$'),
   cost_checked_on date,
@@ -428,6 +447,7 @@ create table trip_items (
   check ((travel_mode is null) = (travel_minutes is null)),
   check (num_nulls(cost_amount, cost_currency, cost_checked_on) in (0, 3))
 );
+comment on column trip_items.travel_line is 'The way there from the stop before, as an encoded polyline for the map.';
 comment on table trip_items is 'The stops of a plan. An end time before the start time means after midnight.';
 create index on trip_items (trip_id, day, starts_at);
 create index on trip_items (place_id);
@@ -460,9 +480,21 @@ create table trip_legs (
   day date not null,
   departs_at time not null,
   arrives_at time not null,
-  unique (trip_id, position)
+  service_name text,
+  from_stop text,
+  to_stop text,
+  stop_count smallint check (stop_count >= 0),
+  distance_meters integer check (distance_meters >= 0),
+  line text,
+  fare_amount numeric(10, 2) check (fare_amount >= 0),
+  fare_currency text check (fare_currency ~ '^[A-Z]{3}$'),
+  fare_checked_on date,
+  unique (trip_id, position),
+  check (num_nulls(fare_amount, fare_currency, fare_checked_on) in (0, 3))
 );
-comment on table trip_legs is 'The journeys the reveal travels, such as the train in. A null city means Home.';
+comment on table trip_legs is
+  'The journeys the reveal travels, such as the train in or a boat across the city. A null city means Home.';
+comment on column trip_legs.line is 'The route on the map, as an encoded polyline.';
 
 create table chat_messages (
   id uuid primary key default gen_random_uuid(),
@@ -472,18 +504,26 @@ create table chat_messages (
   body text check (char_length(body) between 1 and 2000),
   clip_id uuid references clips on delete set null,
   poll_id uuid references trip_polls on delete cascade,
-  place_id uuid references places,
   day date,
   created_at timestamptz not null default now(),
   check (kind <> 'message' or body is not null),
   check (kind <> 'vote' or poll_id is not null),
-  check (kind <> 'suggestion' or num_nulls(body, place_id, day) = 0)
+  check (kind <> 'suggestion' or num_nulls(body, day) = 0)
 );
 comment on column chat_messages.id is 'Made by the phone, so sending again after a lost connection cannot post twice.';
-comment on column chat_messages.poll_id is 'On a suggestion, the vote it was put to.';
 create index on chat_messages (trip_id, created_at desc);
 create index on chat_messages (sender_id);
 create index on chat_messages (poll_id);
+
+create table suggestion_places (
+  message_id uuid not null references chat_messages on delete cascade,
+  place_id uuid not null references places,
+  poll_id uuid references trip_polls on delete set null,
+  primary key (message_id, place_id)
+);
+comment on column suggestion_places.poll_id is 'The vote this place was put to, if it was.';
+create index on suggestion_places (place_id);
+create index on suggestion_places (poll_id);
 
 create table plan_runs (
   id uuid primary key default gen_random_uuid(),
@@ -534,13 +574,14 @@ create table visits (
   position smallint not null default 1,
   days smallint check (days > 0),
   miles_from_previous integer check (miles_from_previous >= 0),
-  by_air boolean,
+  travel_mode transport_mode,
   source visit_source not null,
   before_joining boolean not null default true,
   is_over boolean not null,
   created_at timestamptz not null default now(),
   foreign key (past_trip_id, user_id) references past_trips (id, user_id) on delete cascade
 );
+comment on column visits.travel_mode is 'How they came from the city before. ''plane'' counts as a flight.';
 comment on column visits.is_over is 'False while someone may still be there. Friends never see those (PRD rule 15), so it has no default.';
 comment on column visits.before_joining is 'On the globe, but not in miles or the Everyone board.';
 create index on visits (user_id);
@@ -624,15 +665,18 @@ create table notifications (
   kind notification_kind not null,
   body text not null,
   opens jsonb not null,
+  actor_id uuid references users on delete cascade,
   trip_id uuid references trips on delete cascade,
   poll_id uuid references trip_polls on delete cascade,
   created_at timestamptz not null default now(),
   read_at timestamptz
 );
+comment on column notifications.actor_id is 'Who did it, for the photo. Null when it was Strae.';
 comment on column notifications.opens is 'A NotificationTarget from src/lib/shapes.ts.';
 create index on notifications (user_id, created_at desc);
 create index on notifications (trip_id);
 create index on notifications (poll_id);
+create index on notifications (actor_id);
 
 create table notification_settings (
   user_id uuid primary key references users on delete cascade,
@@ -970,6 +1014,11 @@ create policy "own: read" on blocks for select to authenticated using (blocker_i
 create policy "own: add" on blocks for insert to authenticated with check (blocker_id = (select auth.uid()));
 create policy "own: remove" on blocks for delete to authenticated using (blocker_id = (select auth.uid()));
 
+grant select, insert (user_id, hidden_id), delete on board_hides to authenticated;
+create policy "own: read" on board_hides for select to authenticated using (user_id = (select auth.uid()));
+create policy "own: add" on board_hides for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "own: remove" on board_hides for delete to authenticated using (user_id = (select auth.uid()));
+
 -- Places and clips
 
 grant select on places to authenticated;
@@ -1015,7 +1064,7 @@ create policy "own: settings" on trip_members for update to authenticated using 
 create policy "leave, or owner: remove" on trip_members for delete to authenticated
   using (user_id = (select auth.uid()) or trip_id in (select id from trips where owner_id = (select auth.uid())));
 
-grant select on trip_items, trip_ideas, trip_legs, trip_polls, poll_votes to authenticated;
+grant select on trip_items, trip_ideas, trip_legs, trip_polls, poll_votes, suggestion_places to authenticated;
 create policy "members: read" on trip_items for select to authenticated
   using (trip_id in (select private.my_trip_ids()));
 create policy "members: read" on trip_ideas for select to authenticated
@@ -1026,6 +1075,8 @@ create policy "members: read" on trip_polls for select to authenticated
   using (trip_id in (select private.my_trip_ids()));
 create policy "members: read" on poll_votes for select to authenticated
   using (poll_id in (select id from trip_polls));
+create policy "members: read" on suggestion_places for select to authenticated
+  using (message_id in (select id from chat_messages));
 
 grant select, insert (id, trip_id, sender_id, kind, body, clip_id) on chat_messages to authenticated;
 create policy "members: read, except people they blocked" on chat_messages for select to authenticated

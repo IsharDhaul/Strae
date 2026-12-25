@@ -24,7 +24,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 - **Doing now:** F2 (every Phase 1 table). Drafted and tested on a private copy: the tables, access rules, sample data, types and the two-strangers test. [The table list](tables.md) is ready for the three of us to agree
 - **Next:** put the tables in the real Supabase project, then back to B2: import the ten launch cities from the private list and load the places and the city list
-- **Blocked by:** X1, the Supabase project (Ishaan), and agreeing the table list in the F3 sitting
+- **Blocked by:** agreeing the table list in the F3 sitting. The Supabase project (X1) now exists, with no tables yet
 
 ## Shared: backend
 

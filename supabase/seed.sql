@@ -126,9 +126,9 @@ insert into public.trip_members (trip_id, user_id) values
   (pg_temp.id('trip', 1), pg_temp.person('ana')),
   (pg_temp.id('trip', 1), pg_temp.person('ben')),
   (pg_temp.id('trip', 1), pg_temp.person('teo'));
-insert into public.trip_legs (trip_id, position, mode, from_city_id, to_city_id, day, departs_at, arrives_at) values
-  (pg_temp.id('trip', 1), 1, 'plane', null, 2735943, current_date + 20, '07:10', '09:30'),
-  (pg_temp.id('trip', 1), 2, 'train', 2735943, 2267057, current_date + 20, '10:40', '13:50');
+insert into public.trip_legs (trip_id, position, mode, from_city_id, to_city_id, day, departs_at, arrives_at, service_name) values
+  (pg_temp.id('trip', 1), 1, 'plane', null, 2735943, current_date + 20, '07:10', '09:30', 'Sample flight'),
+  (pg_temp.id('trip', 1), 2, 'train', 2735943, 2267057, current_date + 20, '10:40', '13:50', 'Sample train');
 insert into public.trip_items (trip_id, place_id, day, starts_at, ends_at, travel_mode, travel_minutes, reason, clip_id) values
   (pg_temp.id('trip', 1), pg_temp.id('place', 3), current_date + 20, '15:30', '17:00', null, null, 'Sample: from a clip two of you liked', pg_temp.id('clip', 2)),
   (pg_temp.id('trip', 1), pg_temp.id('place', 5), current_date + 20, '17:20', '18:30', 'walk', 14, 'Sample: close by, and best at sunset', pg_temp.id('clip', 1)),
@@ -140,11 +140,13 @@ insert into public.poll_votes (poll_id, user_id, answer) values
   (pg_temp.id('poll', 1), pg_temp.person('ben'), 'no');
 insert into public.trip_ideas (trip_id, place_id, added_by) values
   (pg_temp.id('trip', 2), pg_temp.id('place', 8), pg_temp.person('me'));
-insert into public.chat_messages (trip_id, sender_id, kind, body, clip_id, poll_id, place_id, day, created_at) values
-  (pg_temp.id('trip', 1), pg_temp.person('ana'), 'joined', null, null, null, null, null, now() - interval '3 hours'),
-  (pg_temp.id('trip', 1), pg_temp.person('ana'), 'message', 'Sample: can we fit the tile museum in?', null, null, null, null, now() - interval '2 hours'),
-  (pg_temp.id('trip', 1), pg_temp.person('ana'), 'vote', null, null, pg_temp.id('poll', 1), null, null, now() - interval '1 hour'),
-  (pg_temp.id('trip', 1), null, 'suggestion', 'Sample: the second afternoon is free', null, null, pg_temp.id('place', 1), current_date + 21, now());
+insert into public.chat_messages (trip_id, sender_id, kind, body, clip_id, poll_id, day, created_at) values
+  (pg_temp.id('trip', 1), pg_temp.person('ana'), 'joined', null, null, null, null, now() - interval '3 hours'),
+  (pg_temp.id('trip', 1), pg_temp.person('ana'), 'message', 'Sample: can we fit the tile museum in?', null, null, null, now() - interval '2 hours'),
+  (pg_temp.id('trip', 1), pg_temp.person('ana'), 'vote', null, null, pg_temp.id('poll', 1), null, now() - interval '1 hour'),
+  (pg_temp.id('trip', 1), null, 'suggestion', 'Sample: the second afternoon is free', null, null, current_date + 21, now());
+insert into public.suggestion_places (message_id, place_id)
+  select id, pg_temp.id('place', 1) from public.chat_messages where kind = 'suggestion';
 insert into public.notifications (user_id, kind, body, opens, trip_id, poll_id) values
   (pg_temp.person('me'), 'vote', 'Sample: a vote needs you',
    jsonb_build_object('kind', 'chat', 'tripId', pg_temp.id('trip', 1)), pg_temp.id('trip', 1), pg_temp.id('poll', 1));
@@ -156,12 +158,12 @@ insert into public.past_trips (id, user_id, name, added_from, month) values
   (pg_temp.id('past', 2), pg_temp.person('me'), 'Sample Hanoi', 'by-hand', null),
   (pg_temp.id('past', 3), pg_temp.person('ana'), 'Sample Portugal', 'photos', '2025-09'),
   (pg_temp.id('past', 4), pg_temp.person('cleo'), 'Sample Mexico', 'photos', '2024-11');
-insert into public.visits (user_id, past_trip_id, city_id, position, days, miles_from_previous, by_air, source, is_over) values
+insert into public.visits (user_id, past_trip_id, city_id, position, days, miles_from_previous, travel_mode, source, is_over) values
   (pg_temp.person('me'), pg_temp.id('past', 1), 1857910, 1, 5, null, null, 'photos', true),
-  (pg_temp.person('me'), pg_temp.id('past', 1), 1853909, 2, 2, 27, false, 'photos', true),
+  (pg_temp.person('me'), pg_temp.id('past', 1), 1853909, 2, 2, 27, 'train', 'photos', true),
   (pg_temp.person('me'), pg_temp.id('past', 2), 1581130, 1, null, null, null, 'by-hand', true),
   (pg_temp.person('ana'), pg_temp.id('past', 3), 2267057, 1, 4, null, null, 'photos', true),
-  (pg_temp.person('ana'), pg_temp.id('past', 3), 2735943, 2, 3, 170, false, 'photos', true),
+  (pg_temp.person('ana'), pg_temp.id('past', 3), 2735943, 2, 3, 170, 'train', 'photos', true),
   (pg_temp.person('cleo'), pg_temp.id('past', 4), 3522507, 1, 6, null, null, 'photos', true);
 insert into public.rankings (user_id, kind, city_id, reaction, position, score) values
   (pg_temp.person('me'), 'city', 1857910, 'loved', 1, 10),

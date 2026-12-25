@@ -4,7 +4,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(46);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 delete from auth.users;
@@ -53,6 +53,11 @@ insert into trip_polls (id, trip_id, place_id, kind, proposed_by) values
 insert into poll_votes (poll_id, user_id, answer) values
   ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a1', 'yes');
 
+insert into chat_messages (id, trip_id, kind, body, day) values
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c1', 'suggestion', 'x', '2027-05-01');
+insert into suggestion_places (message_id, place_id) values
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000b1');
+
 insert into past_trips (id, user_id, name, added_from, month) values
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a1', 'Mia past', 'photos', '2024-05'),
   ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000a3', 'Ana past', 'photos', '2024-05');
@@ -90,7 +95,8 @@ select is_empty(
 select pg_temp.sign_in('00000000-0000-4000-8000-0000000000a1');
 select is((select count(*)::int from trips), 1, 'Mia sees her own trip');
 select is((select count(*)::int from trip_members), 1, 'and is a member of it');
-select is((select count(*)::int from chat_messages), 1, 'and its chat');
+select is((select count(*)::int from chat_messages), 2, 'and its chat');
+select is((select count(*)::int from suggestion_places), 1, 'and what Strae suggested in it');
 select is((select count(*)::int from trip_items), 1, 'and its stops');
 select is((select count(*)::int from poll_votes), 1, 'and its votes');
 select is((select birth_date from users), '1999-01-01'::date, 'and her own birth date');
@@ -104,6 +110,7 @@ select is_empty('select id from trip_items', 'nor stops');
 select is_empty('select id from trip_ideas', 'nor ideas');
 select is_empty('select id from trip_polls', 'nor polls');
 select is_empty('select poll_id from poll_votes', 'nor votes');
+select is_empty('select place_id from suggestion_places', 'nor what Strae suggested');
 select is((select count(*)::int from users), 1, 'nor birth dates: only their own account row');
 select is_empty('select id from past_trips', 'nor past trips');
 select is_empty('select id from visits', 'nor visits');
@@ -154,6 +161,15 @@ reset role;
 update users set visibility = 'everyone' where id = '00000000-0000-4000-8000-0000000000a3';
 select pg_temp.sign_in('00000000-0000-4000-8000-0000000000a2');
 select results_eq('select city_id from shared_visits', array[900000001], '"Everyone" shows a stranger the cities');
+
+-- ---------- Hiding a friend from the boards ----------
+
+select pg_temp.sign_in('00000000-0000-4000-8000-0000000000a3');
+insert into board_hides (user_id, hidden_id) values
+  ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-0000000000a4');
+select is((select count(*)::int from board_hides), 1, 'you can hide a friend from your boards');
+select pg_temp.sign_in('00000000-0000-4000-8000-0000000000a4');
+select is_empty('select user_id from board_hides', 'and the friend is not told');
 
 -- ---------- Blocks ----------
 

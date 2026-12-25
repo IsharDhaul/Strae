@@ -51,6 +51,54 @@ export type Database = {
           },
         ];
       };
+      board_hides: {
+        Row: {
+          created_at: string;
+          hidden_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          hidden_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          hidden_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "board_hides_hidden_id_fkey";
+            columns: ["hidden_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "board_hides_hidden_id_fkey";
+            columns: ["hidden_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "board_hides_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "board_hides_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       chat_messages: {
         Row: {
           body: string | null;
@@ -59,7 +107,6 @@ export type Database = {
           day: string | null;
           id: string;
           kind: Database["public"]["Enums"]["chat_item_kind"];
-          place_id: string | null;
           poll_id: string | null;
           sender_id: string | null;
           trip_id: string;
@@ -72,7 +119,6 @@ export type Database = {
           day?: string | null;
           id?: string;
           kind: Database["public"]["Enums"]["chat_item_kind"];
-          place_id?: string | null;
           poll_id?: string | null;
           sender_id?: string | null;
           trip_id: string;
@@ -84,7 +130,6 @@ export type Database = {
           day?: string | null;
           id?: string;
           kind?: Database["public"]["Enums"]["chat_item_kind"];
-          place_id?: string | null;
           poll_id?: string | null;
           sender_id?: string | null;
           trip_id?: string;
@@ -95,13 +140,6 @@ export type Database = {
             columns: ["clip_id"];
             isOneToOne: false;
             referencedRelation: "clips";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "chat_messages_place_id_fkey";
-            columns: ["place_id"];
-            isOneToOne: false;
-            referencedRelation: "places";
             referencedColumns: ["id"];
           },
           {
@@ -142,6 +180,9 @@ export type Database = {
           latitude: number;
           longitude: number;
           name: string;
+          photo_credit: string | null;
+          photo_url: string | null;
+          region: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -151,6 +192,9 @@ export type Database = {
           latitude: number;
           longitude: number;
           name: string;
+          photo_credit?: string | null;
+          photo_url?: string | null;
+          region?: string | null;
         };
         Update: {
           country?: string;
@@ -159,6 +203,9 @@ export type Database = {
           latitude?: number;
           longitude?: number;
           name?: string;
+          photo_credit?: string | null;
+          photo_url?: string | null;
+          region?: string | null;
         };
         Relationships: [];
       };
@@ -287,6 +334,7 @@ export type Database = {
           caption: string;
           city_id: number | null;
           confirmed_ownership_at: string | null;
+          cover_second: number | null;
           created_at: string;
           duration_seconds: number | null;
           id: string;
@@ -308,6 +356,7 @@ export type Database = {
           caption?: string;
           city_id?: number | null;
           confirmed_ownership_at?: string | null;
+          cover_second?: number | null;
           created_at?: string;
           duration_seconds?: number | null;
           id?: string;
@@ -328,6 +377,7 @@ export type Database = {
           caption?: string;
           city_id?: number | null;
           confirmed_ownership_at?: string | null;
+          cover_second?: number | null;
           created_at?: string;
           duration_seconds?: number | null;
           id?: string;
@@ -534,17 +584,20 @@ export type Database = {
       };
       creators: {
         Row: {
+          bio: string | null;
           city_id: number | null;
           signed_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          bio?: string | null;
           city_id?: number | null;
           signed_at?: string;
           user_id: string;
         };
         Update: {
+          bio?: string | null;
           city_id?: number | null;
           signed_at?: string;
           user_id?: string;
@@ -844,6 +897,7 @@ export type Database = {
       };
       notifications: {
         Row: {
+          actor_id: string | null;
           body: string;
           created_at: string;
           id: string;
@@ -856,6 +910,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          actor_id?: string | null;
           body: string;
           created_at?: string;
           id?: string;
@@ -867,6 +922,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          actor_id?: string | null;
           body?: string;
           created_at?: string;
           id?: string;
@@ -878,6 +934,20 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "notifications_poll_id_fkey";
             columns: ["poll_id"];
@@ -1008,6 +1078,7 @@ export type Database = {
           cost_checked_on: string | null;
           cost_currency: string | null;
           created_at: string;
+          description: string | null;
           foursquare_id: string | null;
           hours: Json | null;
           hours_checked_on: string | null;
@@ -1019,6 +1090,7 @@ export type Database = {
           location: unknown;
           longitude: number;
           name: string;
+          neighborhood: string | null;
           overture_id: string | null;
           photo_credit: string | null;
           photo_url: string | null;
@@ -1037,6 +1109,7 @@ export type Database = {
           cost_checked_on?: string | null;
           cost_currency?: string | null;
           created_at?: string;
+          description?: string | null;
           foursquare_id?: string | null;
           hours?: Json | null;
           hours_checked_on?: string | null;
@@ -1048,6 +1121,7 @@ export type Database = {
           location?: never;
           longitude: number;
           name: string;
+          neighborhood?: string | null;
           overture_id?: string | null;
           photo_credit?: string | null;
           photo_url?: string | null;
@@ -1065,6 +1139,7 @@ export type Database = {
           cost_checked_on?: string | null;
           cost_currency?: string | null;
           created_at?: string;
+          description?: string | null;
           foursquare_id?: string | null;
           hours?: Json | null;
           hours_checked_on?: string | null;
@@ -1076,6 +1151,7 @@ export type Database = {
           location?: never;
           longitude?: number;
           name?: string;
+          neighborhood?: string | null;
           overture_id?: string | null;
           photo_credit?: string | null;
           photo_url?: string | null;
@@ -1564,6 +1640,47 @@ export type Database = {
           },
         ];
       };
+      suggestion_places: {
+        Row: {
+          message_id: string;
+          place_id: string;
+          poll_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          message_id: string;
+          place_id: string;
+          poll_id?: string | null;
+        };
+        Update: {
+          message_id?: string;
+          place_id?: string;
+          poll_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "suggestion_places_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "chat_messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "suggestion_places_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "suggestion_places_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_polls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       taste_profiles: {
         Row: {
           embedding: string;
@@ -1772,6 +1889,8 @@ export type Database = {
           poll_id: string | null;
           reason: string;
           starts_at: string;
+          travel_line: string | null;
+          travel_meters: number | null;
           travel_minutes: number | null;
           travel_mode: Database["public"]["Enums"]["transport_mode"] | null;
           trip_id: string;
@@ -1790,6 +1909,8 @@ export type Database = {
           poll_id?: string | null;
           reason: string;
           starts_at: string;
+          travel_line?: string | null;
+          travel_meters?: number | null;
           travel_minutes?: number | null;
           travel_mode?: Database["public"]["Enums"]["transport_mode"] | null;
           trip_id: string;
@@ -1807,6 +1928,8 @@ export type Database = {
           poll_id?: string | null;
           reason?: string;
           starts_at?: string;
+          travel_line?: string | null;
+          travel_meters?: number | null;
           travel_minutes?: number | null;
           travel_mode?: Database["public"]["Enums"]["transport_mode"] | null;
           trip_id?: string;
@@ -1847,11 +1970,20 @@ export type Database = {
           arrives_at: string;
           day: string;
           departs_at: string;
+          distance_meters: number | null;
+          fare_amount: number | null;
+          fare_checked_on: string | null;
+          fare_currency: string | null;
           from_city_id: number | null;
+          from_stop: string | null;
           id: string;
+          line: string | null;
           mode: Database["public"]["Enums"]["transport_mode"];
           position: number;
+          service_name: string | null;
+          stop_count: number | null;
           to_city_id: number | null;
+          to_stop: string | null;
           trip_id: string;
         };
         ComputedFields: never;
@@ -1859,22 +1991,40 @@ export type Database = {
           arrives_at: string;
           day: string;
           departs_at: string;
+          distance_meters?: number | null;
+          fare_amount?: number | null;
+          fare_checked_on?: string | null;
+          fare_currency?: string | null;
           from_city_id?: number | null;
+          from_stop?: string | null;
           id?: string;
+          line?: string | null;
           mode: Database["public"]["Enums"]["transport_mode"];
           position: number;
+          service_name?: string | null;
+          stop_count?: number | null;
           to_city_id?: number | null;
+          to_stop?: string | null;
           trip_id: string;
         };
         Update: {
           arrives_at?: string;
           day?: string;
           departs_at?: string;
+          distance_meters?: number | null;
+          fare_amount?: number | null;
+          fare_checked_on?: string | null;
+          fare_currency?: string | null;
           from_city_id?: number | null;
+          from_stop?: string | null;
           id?: string;
+          line?: string | null;
           mode?: Database["public"]["Enums"]["transport_mode"];
           position?: number;
+          service_name?: string | null;
+          stop_count?: number | null;
           to_city_id?: number | null;
+          to_stop?: string | null;
           trip_id?: string;
         };
         Relationships: [
@@ -2189,7 +2339,6 @@ export type Database = {
       visits: {
         Row: {
           before_joining: boolean;
-          by_air: boolean | null;
           city_id: number;
           created_at: string;
           days: number | null;
@@ -2199,12 +2348,12 @@ export type Database = {
           past_trip_id: string | null;
           position: number;
           source: Database["public"]["Enums"]["visit_source"];
+          travel_mode: Database["public"]["Enums"]["transport_mode"] | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           before_joining?: boolean;
-          by_air?: boolean | null;
           city_id: number;
           created_at?: string;
           days?: number | null;
@@ -2214,11 +2363,11 @@ export type Database = {
           past_trip_id?: string | null;
           position?: number;
           source: Database["public"]["Enums"]["visit_source"];
+          travel_mode?: Database["public"]["Enums"]["transport_mode"] | null;
           user_id: string;
         };
         Update: {
           before_joining?: boolean;
-          by_air?: boolean | null;
           city_id?: number;
           created_at?: string;
           days?: number | null;
@@ -2228,6 +2377,7 @@ export type Database = {
           past_trip_id?: string | null;
           position?: number;
           source?: Database["public"]["Enums"]["visit_source"];
+          travel_mode?: Database["public"]["Enums"]["transport_mode"] | null;
           user_id?: string;
         };
         Relationships: [
@@ -2472,7 +2622,12 @@ export type Database = {
         | "live"
         | "rejected"
         | "removed";
-      consent_document: "terms" | "privacy-policy" | "upload-terms" | "ai-planning";
+      consent_document:
+        | "terms"
+        | "privacy-policy"
+        | "community-rules"
+        | "upload-terms"
+        | "ai-planning";
       friendship_status: "requested" | "accepted";
       license_kind: "upload" | "creator" | "stock" | "own-footage";
       notification_kind:
@@ -2517,6 +2672,7 @@ export type Database = {
         | "unsafe"
         | "nudity"
         | "harassment"
+        | "filmed-without-consent"
         | "copyright"
         | "other";
       sign_up_method: "apple" | "google" | "phone" | "email";
@@ -2655,7 +2811,13 @@ export const Constants = {
         "rejected",
         "removed",
       ],
-      consent_document: ["terms", "privacy-policy", "upload-terms", "ai-planning"],
+      consent_document: [
+        "terms",
+        "privacy-policy",
+        "community-rules",
+        "upload-terms",
+        "ai-planning",
+      ],
       friendship_status: ["requested", "accepted"],
       license_kind: ["upload", "creator", "stock", "own-footage"],
       notification_kind: [
@@ -2703,6 +2865,7 @@ export const Constants = {
         "unsafe",
         "nudity",
         "harassment",
+        "filmed-without-consent",
         "copyright",
         "other",
       ],
