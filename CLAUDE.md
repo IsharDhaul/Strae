@@ -69,7 +69,9 @@ npm run typecheck
 npm run lint
 ```
 
-There is no test command and no Supabase command yet. Add them here when they exist.
+`pipeline/` has its own packages and commands, listed in `pipeline/README.md`.
+
+The app has no test command and there is no Supabase command yet. Add them here when they exist.
 
 ## Hard rules
 

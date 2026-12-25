@@ -937,7 +937,7 @@ npm test                                  # uses fixtures, needs no keys
 
 **A development build, not Expo Go.** Expo Go can only run the native code it ships with, and Mapbox isn't in it, so we use our own development build from the first day (decided December 24, 2026). It needs the Apple Developer account. Adding a package with native code means a new build on all three phones, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package. Whether Apple purchases through `expo-iap` need anything more is still to confirm.
 
-Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
+Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
 
 ## 13. Data model
 
@@ -1240,6 +1240,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
+16. Where do opening hours and typical costs come from? The open Foursquare and Overture data has neither. OpenStreetMap has some hours, but its license may require us to share the combined data.
 
 ## 20. Changing this file
 
