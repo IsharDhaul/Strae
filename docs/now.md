@@ -8,9 +8,10 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishar: frontend and design
 
-- **Doing now:** F1 (app shell). The design tokens are in `src/constants/`; fonts, the dock, the Plus sheet and the shared parts come next
-- **Next:** F3 (the contract, with all three of us) and F4 (the development build, once we have the Apple account)
-- **Blocked by:** nothing
+- **Doing now:** F1 (app shell), F3 (a draft of the contract, for the three of us to agree) and F4 (the development build), each in its own worktree
+- **How I'm testing:** I'm not using Xcode or the iPhone simulator. Until the Apple Developer account is active I check screens in a browser. After that, Expo builds the app in the cloud and I test on my iPhone
+- **Next:** enrol in the Apple Developer Program, then the first cloud build, with F1 and F4 both in it
+- **Blocked by:** the Apple Developer account, for anything on a phone
 
 ## Ishaan: Instagram, clips and AI
 
