@@ -974,6 +974,7 @@ Show the required credits: Foursquare, Overture, GeoNames for the city list, "©
 | `code_requests` | phone number (hashed), device, country, time, cost, result | Enforces the code limits |
 | `schools` | name, email domains, members, cup score | Campus boards and the Spring Break Cup |
 | `reports` | reporter, target, reason, status | Impersonation, scams, wrong tags, content |
+| `removal_requests` | reference, kind (copyright, intimate image), signature, contact details, where the clip is, due and handled times, outcome | From the website's two forms, with no account. Due 48 hours after it arrives. Never goes to an AI model |
 
 Also needed: `trip_chat_members`, `chat_messages`, `travel_times` (cached by place pair and mode) and `payouts`.
 
@@ -1001,7 +1002,7 @@ Create tables in this order, since later ones point to earlier ones:
 | Trips, chats, polls | Trip members | Trip members |
 | Trip photos (later) | The user and friends | The user |
 | Trip books | Trip members, plus anyone with a live link through the server | Trip members |
-| Licenses, code requests, earnings, reports | Server | Server |
+| Licenses, code requests, earnings, reports, removal requests | Server | Server |
 
 Every pull request runs a test that signs in as two strangers and confirms neither can see the other's trips, chats, birth date, visits or scores. A second pair, who are friends, checks that "Only you" still hides everything.
 
@@ -1021,6 +1022,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `sign-license` | Stores the license and turns on the Creator badge |
 | `trip-book` | Drafts a book, and returns its content for a valid link |
 | `verify-purchase` | Checks a design pack purchase with Apple, then unlocks it |
+| `removal-request` | Saves a request from the website's copyright or intimate-image form, with no account needed |
 | `send-push` | Sends notifications |
 | `delete-account` | Removes a user's data, and revokes Apple's sign-in token (confirm) |
 
@@ -1072,6 +1074,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `supabase/migrations/` | Table changes and access rules, in SQL | Shared |
 | `supabase/functions/` | Edge functions; plain logic goes in `_shared/` | Shared |
 | `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/` | Ishaan |
+| `site/` | The website: policy pages and removal forms, as plain static pages | Alex |
 | `docs/` | This file, decisions, current work | Shared |
 
 - **Shared shapes.** Define them once with Zod. Early on, check that a deployed edge function can import the shapes file from `src/lib/`. If it can't, move the file to `supabase/functions/_shared/` and import it from there in the app.

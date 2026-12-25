@@ -1,0 +1,53 @@
+<h1>Remove an intimate image</h1>
+<p>If a private, intimate or sexual image or video of you is on Strae without your consent, ask for it to be removed here. This includes images that were edited or made with AI. You don't need an account.</p>
+<p>It is removed as soon as possible, and always within 48 hours of a complete request. Strae also looks for identical copies and removes them.</p>
+<p>The person who posted it is not told who asked.</p>
+
+<h2>Ask for it to be removed</h2>
+<p><strong>Don't send the image itself.</strong> A link or a description is enough.</p>
+<form data-endpoint="{{SITE_REMOVAL_ENDPOINT}}" data-email="{{SITE_SAFETY_EMAIL}}">
+  <input type="hidden" name="kind" value="intimate-image" />
+  <label>Where it is on Strae
+    <span class="hint">Paste the link, or give the username and describe the clip well enough to find it.</span>
+    <textarea name="clip_location" maxlength="2000" required></textarea>
+  </label>
+  <label>Anything that helps show it was shared without consent (optional)
+    <span class="hint">A sentence is enough. For example, "I never agreed to this being posted".</span>
+    <textarea name="details" maxlength="2000"></textarea>
+  </label>
+  <label class="tick"><input type="checkbox" name="shows_minor" value="yes" />
+    <span>The person in it was under 18 at the time.</span>
+  </label>
+  <label>Who it shows, if you are asking for someone else (optional)
+    <span class="hint">You need their permission, or to be their parent or guardian.</span>
+    <input name="on_behalf_of" maxlength="200" />
+  </label>
+  <label>Your email address
+    <span class="hint">Only used to answer this request.</span>
+    <input name="email" type="email" maxlength="320" autocomplete="email" required />
+  </label>
+  <label class="tick"><input type="checkbox" name="good_faith" value="yes" required />
+    <span>I believe in good faith that this was shared without the consent of the person it shows. I am that person, or I am authorized to act for them.</span>
+  </label>
+  <label>Your full name
+    <span class="hint">The law asks for a signature. Typing your name here counts as one.</span>
+    <input name="signature" maxlength="200" autocomplete="name" required />
+  </label>
+  <button>Send request</button>
+  <div class="failed" role="alert" tabindex="-1" hidden></div>
+  <noscript><p class="failed">This form needs JavaScript. Email the same details to {{SITE_SAFETY_EMAIL}} instead.</p></noscript>
+</form>
+<section class="sent note" tabindex="-1" hidden>
+  <h2>Request received</h2>
+  <p class="reference"></p>
+  <p>Keep this reference. A person reads the request and emails you to say it was removed, or why not, within 48 hours. To add something, write to <a href="mailto:{{SITE_SAFETY_EMAIL}}">{{SITE_SAFETY_EMAIL}}</a> with the reference.</p>
+</section>
+<script type="module" src="form.js"></script>
+
+<h2>Help with other sites</h2>
+<ul>
+  <li>If you were under 18 in the image, <a href="https://takeitdown.ncmec.org/">Take It Down</a> is a free service that helps stop it spreading across sites.</li>
+  <li>If you were 18 or older, <a href="https://stopncii.org/">StopNCII.org</a> does the same.</li>
+  <li>If a site does not act within 48 hours, including this one, you can tell the US Federal Trade Commission at <a href="https://takeitdown.ftc.gov">takeitdown.ftc.gov</a>.</li>
+</ul>
+<p>If you are in danger now, call 911 or your local emergency number.</p>
