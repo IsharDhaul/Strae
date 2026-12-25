@@ -2,7 +2,8 @@ import Mapbox from '@rnmapbox/maps';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { MapMessage } from './map-message';
+import { EmptyState } from '@/components/ui/states';
+import { colors } from '@/constants/colors';
 
 // Expo swaps this in from .env when it bundles, so it must be written out in full.
 const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN?.trim() ?? '';
@@ -18,18 +19,18 @@ export function MapTest() {
 
   if (!token) {
     return (
-      <MapMessage
+      <EmptyState
         title="Mapbox token is missing"
-        body="Add EXPO_PUBLIC_MAPBOX_TOKEN to the .env file on your Mac, then stop the dev server and start it again."
+        message="Add EXPO_PUBLIC_MAPBOX_TOKEN to the .env file on your Mac, then stop the dev server and start it again."
       />
     );
   }
 
   if (!tokenIsPublic) {
     return (
-      <MapMessage
+      <EmptyState
         title="That is not a public Mapbox token"
-        body='EXPO_PUBLIC_MAPBOX_TOKEN must start with "pk.". Change it in .env, then stop the dev server and start it again.'
+        message='EXPO_PUBLIC_MAPBOX_TOKEN must start with "pk.". Change it in .env, then stop the dev server and start it again.'
       />
     );
   }
@@ -46,8 +47,8 @@ export function MapTest() {
         <Mapbox.Camera defaultSettings={{ centerCoordinate: [-73.98, 40.75], zoomLevel: 2 }} />
       </Mapbox.MapView>
       {error !== null && (
-        <View style={StyleSheet.absoluteFill}>
-          <MapMessage title="The map did not load" body={error} />
+        <View style={[StyleSheet.absoluteFill, styles.error]}>
+          <EmptyState title="The map did not load" message={error} />
         </View>
       )}
     </View>
@@ -56,4 +57,5 @@ export function MapTest() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  error: { backgroundColor: colors.bg },
 });

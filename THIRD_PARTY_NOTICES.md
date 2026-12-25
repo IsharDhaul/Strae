@@ -23,3 +23,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Fonts
+
+Newsreader and B612 Mono are in `assets/fonts/`, unmodified, under the SIL Open Font License 1.1. The full licenses sit beside them:
+
+- Newsreader: `assets/fonts/newsreader-license.txt`
+- B612 Mono: `assets/fonts/b612-mono-license.txt`
+
+## Icons
+
+Phosphor, through `phosphor-react-native`, under the MIT License. Copyright (c) 2020 Phosphor Icons.
+
+## Photographs
+
+- `assets/images/plus-post-a-clip.jpg`: "Osaka - Osaka194.jpg" by lumoplank, CC0, cropped and resized. https://commons.wikimedia.org/wiki/File:Osaka_-_Osaka194.jpg

@@ -9,7 +9,8 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 ## Ishar: frontend and design
 
 - **Doing now:** F1 (app shell), F3 (a draft of the contract, for the three of us to agree) and F4 (the development build), each in its own worktree
-- **F4 so far:** Mapbox, the cloud build settings and a map test screen (on the Explore tab for now) are set up. **No build has been made yet**, so Mapbox is untested. Both packages have native code, so all three of us need the first build. Setup steps are in the README
+- **F1 so far:** the fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Not tested on an iPhone yet, so F1 is not done
+- **F4 so far:** Mapbox, the cloud build settings and a map test screen, opened with `strae://map-test`, are set up. **No build has been made yet**, so Mapbox is untested. Both packages have native code, so all three of us need the first build. Setup steps are in the README
 - **How I'm testing:** I'm not using Xcode or the iPhone simulator. Until the Apple Developer account is active I check screens in a browser. After that, Expo builds the app in the cloud and I test on my iPhone
 - **Next:** the Expo and Mapbox accounts, then a compile check in the cloud, which needs no Apple account. Then enrol in the Apple Developer Program and make the first iPhone build, with F1 and F4 both in it
 - **Blocked by:** the Apple Developer account, for anything on a phone

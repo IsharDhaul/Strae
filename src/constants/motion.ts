@@ -42,6 +42,8 @@ export const timings = {
   /** Routes are drawn at constant speed, within this range */
   routeMin: 0.7,
   routeMax: 2.4,
+  /** One tab's screen giving way to another's */
+  tabFade: 0.2,
   /** With Reduce Motion, reveals and zooms become cross-fades this long */
   reducedMotionFade: 0.2,
   /** Loading shapes show only after this long */
@@ -50,3 +52,9 @@ export const timings = {
 
 /** The globe coasts after the finger lifts, losing this much speed each frame. */
 export const globeFriction = 0.955;
+
+/** The part of a spring that Reanimated takes. */
+export function springConfig({ stiffness, damping, mass }: Spring) {
+  'worklet';
+  return { stiffness, damping, mass };
+}

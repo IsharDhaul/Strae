@@ -105,7 +105,9 @@ Sign in to Apple when asked, let Expo create the certificate and profile, and se
 npx expo start
 ```
 
-Scan the QR code with the iPhone's camera and open it in Strae. If iOS asks to find devices on your local network, tap Allow. Open the Explore tab: you should see a dark globe. If the Mapbox token is missing, the screen says so. After changing `.env`, stop the server with Control and C and start it again.
+Scan the QR code with the iPhone's camera and open it in Strae. If iOS asks to find devices on your local network, tap Allow.
+
+**h. Check the map.** With Strae open and connected to your Mac, open Safari on the iPhone, type `strae://map-test` in the address bar and tap Open when it asks. You should see a dark globe. If the Mapbox token is missing, the screen says so. After changing `.env`, stop the server with Control and C and start it again.
 
 **After someone adds a package with native code,** everyone needs a new build: repeat steps d and e. They will say so in [docs/now.md](docs/now.md).
 
