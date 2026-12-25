@@ -1,0 +1,223 @@
+// A floating sheet that rises over a dimmed screen and follows the finger.
+// It closes when dragged down past a third, thrown down, or tapped outside.
+// The parent owns `visible`; the sheet stays mounted until it has slid away.
+
+import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
+import { X } from 'phosphor-react-native/src/icons/X';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { Glass } from '@/components/ui/glass';
+import { PressScale } from '@/components/ui/press-scale';
+import { Text } from '@/components/ui/text';
+import { colors } from '@/constants/colors';
+import { radius, sheet, size, space } from '@/constants/layout';
+import { springConfig, springs, timings } from '@/constants/motion';
+
+export type SheetProps = {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+};
+
+function landed() {
+  if (Platform.OS !== 'web') impactAsync(ImpactFeedbackStyle.Medium);
+}
+
+export function Sheet({ visible, ...rest }: SheetProps) {
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+  if (!mounted) return null;
+
+  return (
+    <Modal
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="none"
+      onRequestClose={rest.onClose}>
+      {/* A Modal is its own window, so gestures need their own root inside it. */}
+      <GestureHandlerRootView style={styles.root}>
+        <SheetSurface visible={visible} onClosed={() => setMounted(false)} {...rest} />
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
+
+function SheetSurface({
+  visible,
+  onClose,
+  onClosed,
+  title,
+  children,
+}: SheetProps & { onClosed: () => void }) {
+  const reducedMotion = useReducedMotion();
+  const [height, setHeight] = useState(0);
+  // How far below its resting place the sheet is, from 0 to `travel`.
+  const offset = useSharedValue(0);
+  // 0 hidden, 1 shown. Only Reduce Motion fades; otherwise it flips once measured.
+  const shown = useSharedValue(0);
+  const throwSpeed = useSharedValue(0);
+  const travel = height + size.sheetInset;
+  const measured = height > 0;
+
+  useEffect(() => {
+    if (!measured) return;
+
+    if (reducedMotion) {
+      offset.set(0);
+      shown.set(
+        withTiming(visible ? 1 : 0, { duration: timings.reducedMotionFade * 1000 }, (finished) => {
+          if (finished && !visible) scheduleOnRN(onClosed);
+        }),
+      );
+      return;
+    }
+
+    if (visible) {
+      if (shown.get() === 0) offset.set(travel);
+      shown.set(1);
+      offset.set(
+        withSpring(0, springConfig(springs.sheet), (finished) => {
+          if (finished) scheduleOnRN(landed);
+        }),
+      );
+    } else {
+      offset.set(
+        withSpring(
+          travel,
+          { ...springConfig(springs.sheet), velocity: throwSpeed.get(), overshootClamping: true },
+          (finished) => {
+            if (finished) scheduleOnRN(onClosed);
+          },
+        ),
+      );
+    }
+    // `travel` and `onClosed` are left out on purpose: content growing while the
+    // sheet is open must not replay the opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, measured, reducedMotion]);
+
+  const pan = usePanGesture({
+    // Lets taps on rows through; only a real drag moves the sheet.
+    activeOffsetY: [-space.s8, space.s8],
+    onUpdate: (event) => {
+      'worklet';
+      const y = event.translationY;
+      offset.set(y > 0 ? y : y * sheet.rubberBand);
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      const past = event.translationY > travel * sheet.dismissShare;
+      if (past || event.velocityY > sheet.dismissVelocity) {
+        throwSpeed.set(event.velocityY);
+        scheduleOnRN(onClose);
+      } else {
+        offset.set(withSpring(0, { ...springConfig(springs.sheet), velocity: event.velocityY }));
+      }
+    },
+  });
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    transform: [{ translateY: offset.get() }],
+  }));
+  const scrimStyle = useAnimatedStyle(() => ({
+    opacity: shown.get() * interpolate(offset.get(), [0, travel], [1, 0], 'clamp'),
+  }));
+
+  return (
+    <View style={styles.root}>
+      <Animated.View style={[styles.scrim, scrimStyle]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={styles.root}
+        />
+      </Animated.View>
+      <GestureDetector gesture={pan}>
+        <Animated.View
+          accessibilityViewIsModal
+          onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+          style={[styles.place, sheetStyle]}>
+          <Glass kind="raised" radius={radius.floatingSheet} style={styles.sheet}>
+            <View style={styles.grabber} />
+            <View style={styles.header}>
+              <Text type="title2" accessibilityRole="header" style={styles.title}>
+                {title}
+              </Text>
+              <PressScale
+                accessibilityLabel="Close"
+                hitSlop={(size.touch - sheet.close) / 2}
+                onPress={onClose}
+                style={styles.close}>
+                <X size={sheet.closeIcon} color={colors.ink2} weight="bold" />
+              </PressScale>
+            </View>
+            {children}
+          </Glass>
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  scrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.scrim,
+  },
+  place: {
+    position: 'absolute',
+    left: size.sheetInset,
+    right: size.sheetInset,
+    bottom: size.sheetInset,
+  },
+  sheet: {
+    paddingTop: sheet.paddingTop,
+    paddingHorizontal: sheet.paddingX,
+    paddingBottom: sheet.paddingBottom,
+  },
+  grabber: {
+    position: 'absolute',
+    top: sheet.grabber.top,
+    alignSelf: 'center',
+    width: sheet.grabber.width,
+    height: sheet.grabber.height,
+    borderRadius: radius.capsule,
+    backgroundColor: colors.grabber,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: sheet.close,
+    marginBottom: space.s12,
+    paddingHorizontal: sheet.titleInset,
+  },
+  title: {
+    flex: 1,
+  },
+  close: {
+    width: sheet.close,
+    height: sheet.close,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.capsule,
+    backgroundColor: colors.fill,
+  },
+});

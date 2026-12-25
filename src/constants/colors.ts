@@ -39,6 +39,20 @@ const black = {
   glass: 'rgba(30, 33, 38, 0.74)',
   /** Glass, the raised kind */
   glassRaised: 'rgba(40, 44, 50, 0.82)',
+  /** The dock over a clip, darker so it never fights the picture */
+  glassOverClip: 'rgba(16, 18, 21, 0.74)',
+  /** The half-point light edge on glass: ink at 20% */
+  glassEdge: 'rgba(236, 230, 216, 0.2)',
+  /** Behind the selected tab: ink at 12% */
+  plate: 'rgba(236, 230, 216, 0.12)',
+  /** The handle on top of a sheet: ink at 34% */
+  grabber: 'rgba(236, 230, 216, 0.34)',
+  /** Dims the screen under a sheet */
+  scrim: 'rgba(0, 0, 0, 0.42)',
+  /** The one shadow, under glass */
+  shadow: 'rgba(0, 0, 0, 0.34)',
+  /** Icons and the plus button over a clip, and the count on a badge */
+  white: '#ffffff',
 } as const;
 
 export type ColorName = keyof typeof black;

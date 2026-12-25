@@ -3,15 +3,15 @@
 // press, and B612 Mono is times and flight data.
 //
 // Sizes are the iOS text styles, so Dynamic Type scales them. This file holds
-// the scale only. Turning a face into a font family name happens where the
-// fonts are loaded, in the app shell.
+// the scale only. fonts.ts turns a face into a font family name.
 
-export type Face = 'newsreader' | 'system' | 'mono';
+/** Each face with the weights it is used in. */
+type FaceWeight =
+  | { face: 'newsreader'; weight: 400 | 450 | 500 }
+  | { face: 'system'; weight: 400 | 500 | 600 }
+  | { face: 'mono'; weight: 400 };
 
-export type TypeStyle = {
-  face: Face;
-  /** Newsreader uses 400 and 450; the system face 400, 500 and 600 */
-  weight: 400 | 450 | 500 | 600;
+export type TypeStyle = FaceWeight & {
   /** In points */
   size: number;
   lineHeight: number;
@@ -34,12 +34,22 @@ export const type = {
   callout: { face: 'system', weight: 400, size: 16, lineHeight: 21 },
   /** Second lines */
   subhead: { face: 'system', weight: 400, size: 15, lineHeight: 20 },
+  /** Medium buttons and text in the navigation bar */
+  subheadStrong: { face: 'system', weight: 600, size: 15, lineHeight: 20 },
   /** Hints, footers, clip username and caption */
   footnote: { face: 'system', weight: 400, size: 13, lineHeight: 18 },
+  /** Small buttons */
+  footnoteStrong: { face: 'system', weight: 600, size: 13, lineHeight: 18 },
   /** Stat labels, clip location */
   caption: { face: 'system', weight: 400, size: 12, lineHeight: 16 },
   /** Map labels */
   caption2: { face: 'system', weight: 500, size: 11, lineHeight: 13 },
+  /** Labels in the dock. Below the iOS text styles, like the system tab bar */
+  dockLabel: { face: 'system', weight: 500, size: 10, lineHeight: 12 },
+  /** The count on a badge */
+  badge: { face: 'system', weight: 600, size: 11, lineHeight: 13 },
+  /** The tiny boarding pass on the Plus sheet */
+  passPreview: { face: 'mono', weight: 400, size: 7, lineHeight: 9 },
   /** Times, pass, receipt */
   data: { face: 'mono', weight: 400, size: 12, lineHeight: 16 },
   /** Numbers set as type, with a caption label under them. Never in boxes */
@@ -50,3 +60,6 @@ export type TypeName = keyof typeof type;
 
 /** The mark and the wordmark only: Newsreader Italic 500. */
 export const brandMark = { face: 'newsreader', weight: 500, italic: true } as const;
+
+/** The wordmark at the top of Home, in points. */
+export const wordmarkSize = 30;
