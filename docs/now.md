@@ -8,8 +8,8 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishar: frontend and design
 
-- **Doing now:** finishing the repo setup and running the starter app in the iPhone simulator
-- **Next:** F1 (app shell), F4 (the development build, once we have the Apple account) and F3 (the contract, with all three of us), once Phase 0 is done
+- **Doing now:** F1 (app shell). The design tokens are in `src/constants/`; fonts, the dock, the Plus sheet and the shared parts come next
+- **Next:** F3 (the contract, with all three of us) and F4 (the development build, once we have the Apple account)
 - **Blocked by:** nothing
 
 ## Ishaan: Instagram, clips and AI
