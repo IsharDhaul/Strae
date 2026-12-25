@@ -3,15 +3,15 @@
 // press, and B612 Mono is times and flight data.
 //
 // Sizes are the iOS text styles, so Dynamic Type scales them. This file holds
-// the scale only. Turning a face into a font family name happens where the
-// fonts are loaded, in the app shell.
+// the scale only. fonts.ts turns a face into a font family name.
 
-export type Face = 'newsreader' | 'system' | 'mono';
+/** Each face with the weights it is used in. */
+type FaceWeight =
+  | { face: 'newsreader'; weight: 400 | 450 | 500 }
+  | { face: 'system'; weight: 400 | 500 | 600 }
+  | { face: 'mono'; weight: 400 };
 
-export type TypeStyle = {
-  face: Face;
-  /** Newsreader uses 400 and 450; the system face 400, 500 and 600 */
-  weight: 400 | 450 | 500 | 600;
+export type TypeStyle = FaceWeight & {
   /** In points */
   size: number;
   lineHeight: number;
