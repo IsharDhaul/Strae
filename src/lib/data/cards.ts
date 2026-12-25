@@ -19,7 +19,13 @@ export async function getCards(): Promise<StoryCard[]> {
   return respond(state.cards);
 }
 
-export async function saveCard(pastTripId: string, style: CardStyle, shows: CardNumber[]): Promise<StoryCard> {
+/** Records that the starting city was shown, never which city it was. */
+export async function saveCard(
+  pastTripId: string,
+  style: CardStyle,
+  shows: CardNumber[],
+  showsStartingCity: boolean,
+): Promise<StoryCard> {
   const trip = found(state.pastTrips.find((pastTrip) => pastTrip.id === pastTripId));
   const card: StoryCard = {
     id: newId('card'),
@@ -27,6 +33,7 @@ export async function saveCard(pastTripId: string, style: CardStyle, shows: Card
     tripName: trip.name,
     style,
     shows,
+    showsStartingCity,
     madeAt: new Date().toISOString(),
   };
   state.cards = [card, ...state.cards];

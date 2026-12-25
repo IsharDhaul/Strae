@@ -262,9 +262,10 @@ export type MilesLeg = { from: City; to: City; miles: number; byAir: boolean };
 export type MainCityLeg = { direction: 'out' | 'back'; city: City; byAir: boolean };
 
 /**
- * Miles are never measured from home. A trip is measured from the user's main city: the city
- * nearest to them, never a town, worked out on the phone and never sent, because it hints at where home is (PRD
- * rule 20). So the server sends the city-to-city legs, and the phone works out the first and last
+ * Miles are never measured from home. A trip that says which city it starts from is measured from
+ * there, such as the city a flight leaves from. Any other trip is measured from the user's main
+ * city: the biggest city, by metro area, within 50 miles of home. The phone works that out and
+ * never sends it, because it hints at where home is (PRD rule 20). So the server sends the city-to-city legs, and the phone works out the first and last
  * legs and adds them. Miles are personal and never on a board, so nobody else needs the full number.
  */
 export type Miles = {
@@ -283,6 +284,8 @@ export type StoryCard = {
   tripName: string;
   style: CardStyle;
   shows: CardNumber[];
+  /** Off unless the user turns it on. Off, the card and its miles start at the trip's first city. */
+  showsStartingCity: boolean;
   madeAt: Timestamp;
 };
 

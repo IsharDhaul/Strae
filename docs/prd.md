@@ -284,7 +284,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
-- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip is counted from the user's main city, and back to it. That is the nearest city to them: any city counts, but a town does not. Our city list holds towns as well, so it needs a population cut-off to tell them apart (still to agree). The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
+- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
 - Miles count from the day the user joins. Older trips are on the globe but never add to miles.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
@@ -302,12 +302,13 @@ Past trips can be ranked and posted as a story card. They count for the globe, B
 
 | Card | Shows |
 | --- | --- |
-| Boarding pass | A paper pass with the route, dates and miles |
+| Boarding pass | A paper pass with the route, dates and miles. The route starts at the trip's first city, unless the user shows their starting city |
 | Receipt | The trip as a till receipt: days in each city, your scores, counts and a total of days away |
-| Route | The only card that moves: the route draws itself from home across the globe in about six seconds |
+| Route | The only card that moves: the route draws itself across the globe in about six seconds, from the trip's first city, or from the starting city if the user shows it |
 
 - **Flow:** pick the trip, pick the style, preview at the true 9:16 over a blurred photo from the trip, then share to an Instagram story, save it, or use the share sheet. Made cards appear under Cards on the profile.
 - The user ticks which numbers appear on a card (days, cities, photos).
+- **Show my starting city** is a switch on every card, for all ages. It is off until the user turns it on, because a posted card is public and would say roughly where they live. While it is off, the card's miles leave out the way there and back too.
 - Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, and no booking or ticket numbers. The boarding pass has a barcode that holds only the route.
 - Under 18, posting a clip is locked but story cards still work.
 - Needs a Meta app ID and `instagram-stories` in `LSApplicationQueriesSchemes`.
@@ -972,7 +973,7 @@ Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors"
 | `follows` | user, creator | Feeds Following |
 | `blocks` | blocker, blocked | Applied to the feed, search, chats and boards |
 | `notifications` | user, kind, what it opens, read at | The list behind the bell; push uses the same rows |
-| `story_cards` | user, trip, style, which numbers show, made at | The Cards tab on the profile. The image itself is made on the phone |
+| `story_cards` | user, trip, style, which numbers show, whether the starting city shows (never which city), made at | The Cards tab on the profile. The image itself is made on the phone |
 | `trip_photos` | user, trip or past place, city, file, screening status | Later, with the trip book. In Phase 1 photos stay on the phone |
 | `code_requests` | phone number (hashed), device, country, time, cost, result | Enforces the code limits |
 | `schools` | name, email domains, members, cup score | Campus boards and the Spring Break Cup |
@@ -1282,7 +1283,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
-| 2026-12-24 | Agreed with the F3 contract: an ideas list for trips with no dates, miles counted from the nearest main city and never from home, swap votes, like counts on clips, Zod only for outside data, no save on a clip, and friends never read the month of a visit |
+| 2026-12-24 | Agreed with the F3 contract: an ideas list for trips with no dates, miles counted from the user's main city and never from home, a switch to show your starting city on a story card, swap votes, like counts on clips, Zod only for outside data, no save on a clip, and friends never read the month of a visit |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |

@@ -68,6 +68,7 @@ export const sampleCards: StoryCard[] = [
     tripName: 'Sample past trip to Japan',
     style: 'boarding-pass',
     shows: ['days', 'cities'],
+    showsStartingCity: false,
     madeAt: hoursFromNow(-300),
   },
 ];
