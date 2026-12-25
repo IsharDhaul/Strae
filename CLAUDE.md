@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-The repo is still the Expo starter app. There is no feed, sign-in, database or itinerary code yet, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+The repo is still the Expo starter app. The database tables are drafted, but there is no real Supabase project yet. There is no feed, sign-in or itinerary code, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -67,11 +67,15 @@ npx expo start       # start the dev server, then open Strae's development build
 npm run ios          # open it in the iPhone simulator. Needs Xcode
 npm run typecheck
 npm run lint
+npm run db -- start      # a private copy of the database, with sample people. Needs Docker
+npm run db -- db reset   # rebuild that copy after pulling a new migration
+npm run db -- test db    # the database tests, against that copy
+npm run db:types         # after changing a table
 ```
 
 `pipeline/` has its own packages and commands, listed in `pipeline/README.md`.
 
-The app has no test command and there is no Supabase command yet. Add them here when they exist.
+The app has no test command yet. Add it here when it exists. `supabase/README.md` explains the private copy.
 
 ## Hard rules
 
@@ -108,7 +112,7 @@ Everything else, do it and say so afterwards. That includes adding free packages
 3. Open a pull request and read your own diff.
 4. When the GitHub checks (type check and lint) are green and the list under "Before you say done" is finished, squash and merge.
 
-**Data shapes:** once Supabase is set up, generate TypeScript types from its schema and never edit them by hand. Whoever changes a table regenerates them in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
+**Data shapes:** `src/lib/database-types.ts` is generated from the tables, so never edit it by hand. Whoever changes a table regenerates it in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
 
 **Tests:** write them alongside these two when they are built. Other code does not need tests yet.
 - The itinerary validator rejects closed venues, impossible travel times, blown budgets and places not in our database.

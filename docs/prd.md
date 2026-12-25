@@ -941,6 +941,8 @@ Show the required credits: Foursquare, Overture, GeoNames for the city list, "©
 
 ## 13. Data model
 
+The Phase 1 tables as built are in [tables.md](tables.md), with what differs from this section and why.
+
 | Table | Key fields | Notes |
 | --- | --- | --- |
 | `users` | name, username, birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, what they travel for, travels with, budget, pace, who can see (only me, friends, everyone), taste vector | Age band drives under-18 rules. Home is not stored here: it stays on the phone (rule 20) |

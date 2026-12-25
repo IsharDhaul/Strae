@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -22,9 +22,9 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Alex: shared backend
 
-- **Doing now:** B2 (places). The city list and the places import are built. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
-- **Next:** import the ten launch cities from the private list, then load them once F2 has made the table
-- **Blocked by:** nothing
+- **Doing now:** F2 (every Phase 1 table). Drafted and tested on a private copy: the tables, access rules, sample data, types and the two-strangers test. [The table list](tables.md) is ready for the three of us to agree
+- **Next:** put the tables in the real Supabase project, then back to B2: import the ten launch cities from the private list and load the places and the city list
+- **Blocked by:** X1, the Supabase project (Ishaan), and agreeing the table list in the F3 sitting
 
 ## Shared: backend
 

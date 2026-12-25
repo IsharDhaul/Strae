@@ -1,0 +1,2719 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      chat_messages: {
+        Row: {
+          body: string | null;
+          clip_id: string | null;
+          created_at: string;
+          day: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["chat_item_kind"];
+          place_id: string | null;
+          poll_id: string | null;
+          sender_id: string | null;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          clip_id?: string | null;
+          created_at?: string;
+          day?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["chat_item_kind"];
+          place_id?: string | null;
+          poll_id?: string | null;
+          sender_id?: string | null;
+          trip_id: string;
+        };
+        Update: {
+          body?: string | null;
+          clip_id?: string | null;
+          created_at?: string;
+          day?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["chat_item_kind"];
+          place_id?: string | null;
+          poll_id?: string | null;
+          sender_id?: string | null;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_polls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_messages_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cities: {
+        Row: {
+          country: string;
+          country_code: string;
+          id: number;
+          latitude: number;
+          longitude: number;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          country: string;
+          country_code: string;
+          id: number;
+          latitude: number;
+          longitude: number;
+          name: string;
+        };
+        Update: {
+          country?: string;
+          country_code?: string;
+          id?: number;
+          latitude?: number;
+          longitude?: number;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      clip_place_flags: {
+        Row: {
+          clip_id: string;
+          created_at: string;
+          place_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id: string;
+          created_at?: string;
+          place_id: string;
+          user_id: string;
+        };
+        Update: {
+          clip_id?: string;
+          created_at?: string;
+          place_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clip_place_flags_clip_id_place_id_fkey";
+            columns: ["clip_id", "place_id"];
+            isOneToOne: false;
+            referencedRelation: "clip_places";
+            referencedColumns: ["clip_id", "place_id"];
+          },
+          {
+            foreignKeyName: "clip_place_flags_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clip_place_flags_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clip_places: {
+        Row: {
+          at_second: number;
+          clip_id: string;
+          confidence: number | null;
+          is_confirmed: boolean;
+          place_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at_second?: number;
+          clip_id: string;
+          confidence?: number | null;
+          is_confirmed?: boolean;
+          place_id: string;
+        };
+        Update: {
+          at_second?: number;
+          clip_id?: string;
+          confidence?: number | null;
+          is_confirmed?: boolean;
+          place_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clip_places_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clip_places_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clip_signals: {
+        Row: {
+          clip_id: string;
+          embedding: string | null;
+          is_travel: boolean | null;
+          quality_score: number | null;
+          tags: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id: string;
+          embedding?: string | null;
+          is_travel?: boolean | null;
+          quality_score?: number | null;
+          tags?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          clip_id?: string;
+          embedding?: string | null;
+          is_travel?: boolean | null;
+          quality_score?: number | null;
+          tags?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clip_signals_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: true;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clips: {
+        Row: {
+          caption: string;
+          city_id: number | null;
+          confirmed_ownership_at: string | null;
+          created_at: string;
+          duration_seconds: number | null;
+          id: string;
+          like_count: number;
+          published_at: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          shows_nightlife: boolean | null;
+          source: Database["public"]["Enums"]["clip_source"];
+          status: Database["public"]["Enums"]["clip_status"];
+          status_reason: string | null;
+          uploader_id: string | null;
+          video_asset_id: string | null;
+          video_playback_id: string | null;
+          video_upload_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          caption?: string;
+          city_id?: number | null;
+          confirmed_ownership_at?: string | null;
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          like_count?: number;
+          published_at?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          shows_nightlife?: boolean | null;
+          source: Database["public"]["Enums"]["clip_source"];
+          status?: Database["public"]["Enums"]["clip_status"];
+          status_reason?: string | null;
+          uploader_id?: string | null;
+          video_asset_id?: string | null;
+          video_playback_id?: string | null;
+          video_upload_id?: string | null;
+        };
+        Update: {
+          caption?: string;
+          city_id?: number | null;
+          confirmed_ownership_at?: string | null;
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          like_count?: number;
+          published_at?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          shows_nightlife?: boolean | null;
+          source?: Database["public"]["Enums"]["clip_source"];
+          status?: Database["public"]["Enums"]["clip_status"];
+          status_reason?: string | null;
+          uploader_id?: string | null;
+          video_asset_id?: string | null;
+          video_playback_id?: string | null;
+          video_upload_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clips_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clips_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clips_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clips_uploader_id_fkey";
+            columns: ["uploader_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "clips_uploader_id_fkey";
+            columns: ["uploader_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      code_requests: {
+        Row: {
+          cost_usd: number | null;
+          country_code: string | null;
+          created_at: string;
+          device_hash: string | null;
+          id: string;
+          phone_hash: string;
+          result: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_usd?: number | null;
+          country_code?: string | null;
+          created_at?: string;
+          device_hash?: string | null;
+          id?: string;
+          phone_hash: string;
+          result?: string | null;
+        };
+        Update: {
+          cost_usd?: number | null;
+          country_code?: string | null;
+          created_at?: string;
+          device_hash?: string | null;
+          id?: string;
+          phone_hash?: string;
+          result?: string | null;
+        };
+        Relationships: [];
+      };
+      comparisons: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_tie: boolean;
+          loser_id: string;
+          user_id: string;
+          winner_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_tie?: boolean;
+          loser_id: string;
+          user_id: string;
+          winner_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_tie?: boolean;
+          loser_id?: string;
+          user_id?: string;
+          winner_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comparisons_loser_id_fkey";
+            columns: ["loser_id"];
+            isOneToOne: false;
+            referencedRelation: "rankings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comparisons_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comparisons_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comparisons_winner_id_fkey";
+            columns: ["winner_id"];
+            isOneToOne: false;
+            referencedRelation: "rankings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      config: {
+        Row: {
+          key: string;
+          updated_at: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          updated_at?: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          key?: string;
+          updated_at?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      consents: {
+        Row: {
+          accepted_at: string;
+          document: Database["public"]["Enums"]["consent_document"];
+          id: string;
+          user_id: string;
+          version: string;
+          withdrawn_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          document: Database["public"]["Enums"]["consent_document"];
+          id?: string;
+          user_id: string;
+          version: string;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          accepted_at?: string;
+          document?: Database["public"]["Enums"]["consent_document"];
+          id?: string;
+          user_id?: string;
+          version?: string;
+          withdrawn_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consents_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "consents_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      creators: {
+        Row: {
+          city_id: number | null;
+          signed_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city_id?: number | null;
+          signed_at?: string;
+          user_id: string;
+        };
+        Update: {
+          city_id?: number | null;
+          signed_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "creators_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "creators_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "creators_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      follows: {
+        Row: {
+          created_at: string;
+          creator_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          creator_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          creator_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "follows_creator_id_fkey";
+            columns: ["creator_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "follows_creator_id_fkey";
+            columns: ["creator_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "follows_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "follows_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      friendships: {
+        Row: {
+          accepted_at: string | null;
+          addressee_id: string;
+          created_at: string;
+          requester_id: string;
+          status: Database["public"]["Enums"]["friendship_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          addressee_id: string;
+          created_at?: string;
+          requester_id: string;
+          status?: Database["public"]["Enums"]["friendship_status"];
+        };
+        Update: {
+          accepted_at?: string | null;
+          addressee_id?: string;
+          created_at?: string;
+          requester_id?: string;
+          status?: Database["public"]["Enums"]["friendship_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "friendships_addressee_id_fkey";
+            columns: ["addressee_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "friendships_addressee_id_fkey";
+            columns: ["addressee_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey";
+            columns: ["requester_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey";
+            columns: ["requester_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      interactions: {
+        Row: {
+          clip_id: string;
+          liked_at: string | null;
+          not_interested_at: string | null;
+          seconds_watched: number;
+          shared_at: string | null;
+          times_finished: number;
+          times_skipped: number;
+          times_watched: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id: string;
+          liked_at?: string | null;
+          not_interested_at?: string | null;
+          seconds_watched?: number;
+          shared_at?: string | null;
+          times_finished?: number;
+          times_skipped?: number;
+          times_watched?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          clip_id?: string;
+          liked_at?: string | null;
+          not_interested_at?: string | null;
+          seconds_watched?: number;
+          shared_at?: string | null;
+          times_finished?: number;
+          times_skipped?: number;
+          times_watched?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "interactions_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "interactions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "interactions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      licenses: {
+        Row: {
+          accepted_at: string;
+          clip_id: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["license_kind"];
+          licensee_email: string | null;
+          proof_method: string;
+          revoked_at: string | null;
+          terms_version: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          clip_id?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["license_kind"];
+          licensee_email?: string | null;
+          proof_method: string;
+          revoked_at?: string | null;
+          terms_version: string;
+          user_id?: string | null;
+        };
+        Update: {
+          accepted_at?: string;
+          clip_id?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["license_kind"];
+          licensee_email?: string | null;
+          proof_method?: string;
+          revoked_at?: string | null;
+          terms_version?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "licenses_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "licenses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "licenses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_settings: {
+        Row: {
+          board: boolean;
+          friend_request: boolean;
+          message: boolean;
+          plan_change: boolean;
+          suggestion: boolean;
+          user_id: string;
+          vote: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          board?: boolean;
+          friend_request?: boolean;
+          message?: boolean;
+          plan_change?: boolean;
+          suggestion?: boolean;
+          user_id: string;
+          vote?: boolean;
+        };
+        Update: {
+          board?: boolean;
+          friend_request?: boolean;
+          message?: boolean;
+          plan_change?: boolean;
+          suggestion?: boolean;
+          user_id?: string;
+          vote?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_settings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_settings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["notification_kind"];
+          opens: NonNullable<Json>;
+          poll_id: string | null;
+          read_at: string | null;
+          trip_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["notification_kind"];
+          opens: NonNullable<Json>;
+          poll_id?: string | null;
+          read_at?: string | null;
+          trip_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["notification_kind"];
+          opens?: NonNullable<Json>;
+          poll_id?: string | null;
+          read_at?: string | null;
+          trip_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_polls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      past_trips: {
+        Row: {
+          added_from: Database["public"]["Enums"]["past_trip_source"];
+          created_at: string;
+          ends_on: string | null;
+          id: string;
+          month: string | null;
+          name: string;
+          starts_on: string | null;
+          trip_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_from: Database["public"]["Enums"]["past_trip_source"];
+          created_at?: string;
+          ends_on?: string | null;
+          id?: string;
+          month?: string | null;
+          name: string;
+          starts_on?: string | null;
+          trip_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          added_from?: Database["public"]["Enums"]["past_trip_source"];
+          created_at?: string;
+          ends_on?: string | null;
+          id?: string;
+          month?: string | null;
+          name?: string;
+          starts_on?: string | null;
+          trip_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "past_trips_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "past_trips_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "past_trips_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      place_signals: {
+        Row: {
+          embedding: string | null;
+          place_id: string;
+          quality_score: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          embedding?: string | null;
+          place_id: string;
+          quality_score?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          embedding?: string | null;
+          place_id?: string;
+          quality_score?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "place_signals_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: true;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      places: {
+        Row: {
+          address: string | null;
+          area_id: string | null;
+          category: string | null;
+          city_id: number;
+          confidence: number | null;
+          cost_amount: number | null;
+          cost_checked_on: string | null;
+          cost_currency: string | null;
+          created_at: string;
+          foursquare_id: string | null;
+          hours: Json | null;
+          hours_checked_on: string | null;
+          hours_source: string | null;
+          id: string;
+          is_closed: boolean;
+          kind: Database["public"]["Enums"]["place_kind"];
+          latitude: number;
+          location: unknown;
+          longitude: number;
+          name: string;
+          overture_id: string | null;
+          photo_credit: string | null;
+          photo_url: string | null;
+          source_updated_at: string | null;
+          sources: string[];
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          area_id?: string | null;
+          category?: string | null;
+          city_id: number;
+          confidence?: number | null;
+          cost_amount?: number | null;
+          cost_checked_on?: string | null;
+          cost_currency?: string | null;
+          created_at?: string;
+          foursquare_id?: string | null;
+          hours?: Json | null;
+          hours_checked_on?: string | null;
+          hours_source?: string | null;
+          id?: string;
+          is_closed?: boolean;
+          kind: Database["public"]["Enums"]["place_kind"];
+          latitude: number;
+          location?: never;
+          longitude: number;
+          name: string;
+          overture_id?: string | null;
+          photo_credit?: string | null;
+          photo_url?: string | null;
+          source_updated_at?: string | null;
+          sources?: string[];
+          website?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          area_id?: string | null;
+          category?: string | null;
+          city_id?: number;
+          confidence?: number | null;
+          cost_amount?: number | null;
+          cost_checked_on?: string | null;
+          cost_currency?: string | null;
+          created_at?: string;
+          foursquare_id?: string | null;
+          hours?: Json | null;
+          hours_checked_on?: string | null;
+          hours_source?: string | null;
+          id?: string;
+          is_closed?: boolean;
+          kind?: Database["public"]["Enums"]["place_kind"];
+          latitude?: number;
+          location?: never;
+          longitude?: number;
+          name?: string;
+          overture_id?: string | null;
+          photo_credit?: string | null;
+          photo_url?: string | null;
+          source_updated_at?: string | null;
+          sources?: string[];
+          website?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "places_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_runs: {
+        Row: {
+          brief: NonNullable<Json>;
+          cost_usd: number | null;
+          created_at: string;
+          id: string;
+          latency_ms: number | null;
+          model: string | null;
+          pool_size: number | null;
+          prompt_version: string | null;
+          requested_by: string | null;
+          retries: number;
+          tool_calls: number | null;
+          trigger: Database["public"]["Enums"]["plan_trigger"];
+          trip_id: string | null;
+          used_fallback: boolean;
+          validation_errors: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          brief: NonNullable<Json>;
+          cost_usd?: number | null;
+          created_at?: string;
+          id?: string;
+          latency_ms?: number | null;
+          model?: string | null;
+          pool_size?: number | null;
+          prompt_version?: string | null;
+          requested_by?: string | null;
+          retries?: number;
+          tool_calls?: number | null;
+          trigger: Database["public"]["Enums"]["plan_trigger"];
+          trip_id?: string | null;
+          used_fallback?: boolean;
+          validation_errors?: NonNullable<Json>;
+        };
+        Update: {
+          brief?: NonNullable<Json>;
+          cost_usd?: number | null;
+          created_at?: string;
+          id?: string;
+          latency_ms?: number | null;
+          model?: string | null;
+          pool_size?: number | null;
+          prompt_version?: string | null;
+          requested_by?: string | null;
+          retries?: number;
+          tool_calls?: number | null;
+          trigger?: Database["public"]["Enums"]["plan_trigger"];
+          trip_id?: string | null;
+          used_fallback?: boolean;
+          validation_errors?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_runs_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_runs_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_runs_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_votes: {
+        Row: {
+          answer: Database["public"]["Enums"]["poll_answer"];
+          cast_at: string;
+          poll_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: Database["public"]["Enums"]["poll_answer"];
+          cast_at?: string;
+          poll_id: string;
+          user_id: string;
+        };
+        Update: {
+          answer?: Database["public"]["Enums"]["poll_answer"];
+          cast_at?: string;
+          poll_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_polls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "poll_votes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "poll_votes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      push_tokens: {
+        Row: {
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rankings: {
+        Row: {
+          city_id: number | null;
+          country_code: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["rank_kind"];
+          past_trip_id: string | null;
+          position: number;
+          reaction: Database["public"]["Enums"]["reaction"];
+          score: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city_id?: number | null;
+          country_code?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["rank_kind"];
+          past_trip_id?: string | null;
+          position: number;
+          reaction: Database["public"]["Enums"]["reaction"];
+          score: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          city_id?: number | null;
+          country_code?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["rank_kind"];
+          past_trip_id?: string | null;
+          position?: number;
+          reaction?: Database["public"]["Enums"]["reaction"];
+          score?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rankings_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rankings_past_trip_id_user_id_fkey";
+            columns: ["past_trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "past_trips";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "rankings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rankings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reports: {
+        Row: {
+          clip_id: string | null;
+          created_at: string;
+          handled_at: string | null;
+          id: string;
+          message_id: string | null;
+          note: string | null;
+          outcome: string | null;
+          person_id: string | null;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reporter_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id?: string | null;
+          created_at?: string;
+          handled_at?: string | null;
+          id?: string;
+          message_id?: string | null;
+          note?: string | null;
+          outcome?: string | null;
+          person_id?: string | null;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reporter_id?: string | null;
+        };
+        Update: {
+          clip_id?: string | null;
+          created_at?: string;
+          handled_at?: string | null;
+          id?: string;
+          message_id?: string | null;
+          note?: string | null;
+          outcome?: string | null;
+          person_id?: string | null;
+          reason?: Database["public"]["Enums"]["report_reason"];
+          reporter_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reports_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "chat_messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      search_misses: {
+        Row: {
+          last_at: string;
+          query: string;
+          times: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_at?: string;
+          query: string;
+          times?: number;
+        };
+        Update: {
+          last_at?: string;
+          query?: string;
+          times?: number;
+        };
+        Relationships: [];
+      };
+      story_cards: {
+        Row: {
+          id: string;
+          made_at: string;
+          past_trip_id: string;
+          shows: Database["public"]["Enums"]["card_number"][];
+          shows_starting_city: boolean;
+          style: Database["public"]["Enums"]["card_style"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          made_at?: string;
+          past_trip_id: string;
+          shows?: Database["public"]["Enums"]["card_number"][];
+          shows_starting_city?: boolean;
+          style: Database["public"]["Enums"]["card_style"];
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          made_at?: string;
+          past_trip_id?: string;
+          shows?: Database["public"]["Enums"]["card_number"][];
+          shows_starting_city?: boolean;
+          style?: Database["public"]["Enums"]["card_style"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "story_cards_past_trip_id_user_id_fkey";
+            columns: ["past_trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "past_trips";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "story_cards_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "story_cards_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      strae_shorts: {
+        Row: {
+          clip_id: string;
+          created_at: string;
+          facts: NonNullable<Json>;
+          footage: NonNullable<Json>;
+          music_credit: string | null;
+          music_track_id: string | null;
+          shot_list: NonNullable<Json>;
+          voice_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id: string;
+          created_at?: string;
+          facts?: NonNullable<Json>;
+          footage: NonNullable<Json>;
+          music_credit?: string | null;
+          music_track_id?: string | null;
+          shot_list: NonNullable<Json>;
+          voice_id?: string | null;
+        };
+        Update: {
+          clip_id?: string;
+          created_at?: string;
+          facts?: NonNullable<Json>;
+          footage?: NonNullable<Json>;
+          music_credit?: string | null;
+          music_track_id?: string | null;
+          shot_list?: NonNullable<Json>;
+          voice_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "strae_shorts_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: true;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      strikes: {
+        Row: {
+          clip_id: string | null;
+          created_at: string;
+          id: string;
+          is_warning: boolean;
+          reason: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_warning?: boolean;
+          reason: string;
+          user_id: string;
+        };
+        Update: {
+          clip_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_warning?: boolean;
+          reason?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "strikes_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strikes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strikes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      taste_profiles: {
+        Row: {
+          embedding: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          embedding: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          embedding?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "taste_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "taste_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      travel_times: {
+        Row: {
+          checked_at: string;
+          from_place_id: string;
+          is_estimate: boolean;
+          meters: number | null;
+          minutes: number;
+          mode: Database["public"]["Enums"]["transport_mode"];
+          to_place_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_at?: string;
+          from_place_id: string;
+          is_estimate?: boolean;
+          meters?: number | null;
+          minutes: number;
+          mode: Database["public"]["Enums"]["transport_mode"];
+          to_place_id: string;
+        };
+        Update: {
+          checked_at?: string;
+          from_place_id?: string;
+          is_estimate?: boolean;
+          meters?: number | null;
+          minutes?: number;
+          mode?: Database["public"]["Enums"]["transport_mode"];
+          to_place_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "travel_times_from_place_id_fkey";
+            columns: ["from_place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "travel_times_to_place_id_fkey";
+            columns: ["to_place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_ideas: {
+        Row: {
+          added_by: string | null;
+          clip_id: string | null;
+          created_at: string;
+          id: string;
+          is_from_strae: boolean;
+          place_id: string;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by?: string | null;
+          clip_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_from_strae?: boolean;
+          place_id: string;
+          trip_id: string;
+        };
+        Update: {
+          added_by?: string | null;
+          clip_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_from_strae?: boolean;
+          place_id?: string;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_ideas_added_by_fkey";
+            columns: ["added_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_ideas_added_by_fkey";
+            columns: ["added_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_ideas_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_ideas_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_ideas_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_invites: {
+        Row: {
+          created_by: string | null;
+          expires_at: string;
+          id: string;
+          token_hash: string;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          token_hash: string;
+          trip_id: string;
+        };
+        Update: {
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          token_hash?: string;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_invites_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_invites_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_invites_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_items: {
+        Row: {
+          clip_id: string | null;
+          cost_amount: number | null;
+          cost_checked_on: string | null;
+          cost_currency: string | null;
+          created_at: string;
+          day: string;
+          ends_at: string;
+          id: string;
+          place_id: string;
+          poll_id: string | null;
+          reason: string;
+          starts_at: string;
+          travel_minutes: number | null;
+          travel_mode: Database["public"]["Enums"]["transport_mode"] | null;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id?: string | null;
+          cost_amount?: number | null;
+          cost_checked_on?: string | null;
+          cost_currency?: string | null;
+          created_at?: string;
+          day: string;
+          ends_at: string;
+          id?: string;
+          place_id: string;
+          poll_id?: string | null;
+          reason: string;
+          starts_at: string;
+          travel_minutes?: number | null;
+          travel_mode?: Database["public"]["Enums"]["transport_mode"] | null;
+          trip_id: string;
+        };
+        Update: {
+          clip_id?: string | null;
+          cost_amount?: number | null;
+          cost_checked_on?: string | null;
+          cost_currency?: string | null;
+          created_at?: string;
+          day?: string;
+          ends_at?: string;
+          id?: string;
+          place_id?: string;
+          poll_id?: string | null;
+          reason?: string;
+          starts_at?: string;
+          travel_minutes?: number | null;
+          travel_mode?: Database["public"]["Enums"]["transport_mode"] | null;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_items_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_items_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_items_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_polls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_items_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_legs: {
+        Row: {
+          arrives_at: string;
+          day: string;
+          departs_at: string;
+          from_city_id: number | null;
+          id: string;
+          mode: Database["public"]["Enums"]["transport_mode"];
+          position: number;
+          to_city_id: number | null;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arrives_at: string;
+          day: string;
+          departs_at: string;
+          from_city_id?: number | null;
+          id?: string;
+          mode: Database["public"]["Enums"]["transport_mode"];
+          position: number;
+          to_city_id?: number | null;
+          trip_id: string;
+        };
+        Update: {
+          arrives_at?: string;
+          day?: string;
+          departs_at?: string;
+          from_city_id?: number | null;
+          id?: string;
+          mode?: Database["public"]["Enums"]["transport_mode"];
+          position?: number;
+          to_city_id?: number | null;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_legs_from_city_id_fkey";
+            columns: ["from_city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_legs_to_city_id_fkey";
+            columns: ["to_city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_legs_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_members: {
+        Row: {
+          joined_at: string;
+          keep_offline: boolean;
+          trip_id: string;
+          user_id: string;
+          vote_notifications: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          keep_offline?: boolean;
+          trip_id: string;
+          user_id: string;
+          vote_notifications?: boolean;
+        };
+        Update: {
+          joined_at?: string;
+          keep_offline?: boolean;
+          trip_id?: string;
+          user_id?: string;
+          vote_notifications?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_members_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_polls: {
+        Row: {
+          clip_id: string | null;
+          closed_at: string | null;
+          closes_at: string;
+          id: string;
+          is_from_strae: boolean;
+          kind: Database["public"]["Enums"]["poll_kind"];
+          opened_at: string;
+          place_id: string;
+          proposed_by: string | null;
+          replaces_place_id: string | null;
+          result: Database["public"]["Enums"]["poll_result"] | null;
+          result_day: string | null;
+          result_starts_at: string | null;
+          status: Database["public"]["Enums"]["poll_status"];
+          trip_id: string;
+          trip_item_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          clip_id?: string | null;
+          closed_at?: string | null;
+          closes_at?: string;
+          id?: string;
+          is_from_strae?: boolean;
+          kind: Database["public"]["Enums"]["poll_kind"];
+          opened_at?: string;
+          place_id: string;
+          proposed_by?: string | null;
+          replaces_place_id?: string | null;
+          result?: Database["public"]["Enums"]["poll_result"] | null;
+          result_day?: string | null;
+          result_starts_at?: string | null;
+          status?: Database["public"]["Enums"]["poll_status"];
+          trip_id: string;
+          trip_item_id?: string | null;
+        };
+        Update: {
+          clip_id?: string | null;
+          closed_at?: string | null;
+          closes_at?: string;
+          id?: string;
+          is_from_strae?: boolean;
+          kind?: Database["public"]["Enums"]["poll_kind"];
+          opened_at?: string;
+          place_id?: string;
+          proposed_by?: string | null;
+          replaces_place_id?: string | null;
+          result?: Database["public"]["Enums"]["poll_result"] | null;
+          result_day?: string | null;
+          result_starts_at?: string | null;
+          status?: Database["public"]["Enums"]["poll_status"];
+          trip_id?: string;
+          trip_item_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_polls_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_polls_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_polls_proposed_by_fkey";
+            columns: ["proposed_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_polls_proposed_by_fkey";
+            columns: ["proposed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_polls_replaces_place_id_fkey";
+            columns: ["replaces_place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_polls_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_polls_trip_item_id_fkey";
+            columns: ["trip_item_id"];
+            isOneToOne: false;
+            referencedRelation: "trip_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trips: {
+        Row: {
+          city_id: number;
+          created_at: string;
+          ends_on: string | null;
+          id: string;
+          name: string;
+          owner_id: string | null;
+          plan_checked_at: string | null;
+          starts_from_city_id: number | null;
+          starts_on: string | null;
+          strae_may_suggest: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          city_id: number;
+          created_at?: string;
+          ends_on?: string | null;
+          id?: string;
+          name: string;
+          owner_id?: string | null;
+          plan_checked_at?: string | null;
+          starts_from_city_id?: number | null;
+          starts_on?: string | null;
+          strae_may_suggest?: boolean;
+        };
+        Update: {
+          city_id?: number;
+          created_at?: string;
+          ends_on?: string | null;
+          id?: string;
+          name?: string;
+          owner_id?: string | null;
+          plan_checked_at?: string | null;
+          starts_from_city_id?: number | null;
+          starts_on?: string | null;
+          strae_may_suggest?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trips_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trips_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trips_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trips_starts_from_city_id_fkey";
+            columns: ["starts_from_city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      users: {
+        Row: {
+          allows_ai_planning: boolean | null;
+          birth_date: string;
+          created_at: string;
+          daily_budget_amount: number | null;
+          daily_budget_currency: string | null;
+          id: string;
+          name: string | null;
+          onboarding_step: Database["public"]["Enums"]["onboarding_step"];
+          pace: Database["public"]["Enums"]["pace"] | null;
+          phone_verified_at: string | null;
+          photo_path: string | null;
+          sign_up_method: Database["public"]["Enums"]["sign_up_method"];
+          travels_for: Database["public"]["Enums"]["travels_for"][];
+          travels_with: Database["public"]["Enums"]["travels_with"] | null;
+          upload_tier: Database["public"]["Enums"]["upload_tier"];
+          username: string | null;
+          visibility: Database["public"]["Enums"]["visibility"];
+        };
+        ComputedFields: never;
+        Insert: {
+          allows_ai_planning?: boolean | null;
+          birth_date: string;
+          created_at?: string;
+          daily_budget_amount?: number | null;
+          daily_budget_currency?: string | null;
+          id: string;
+          name?: string | null;
+          onboarding_step?: Database["public"]["Enums"]["onboarding_step"];
+          pace?: Database["public"]["Enums"]["pace"] | null;
+          phone_verified_at?: string | null;
+          photo_path?: string | null;
+          sign_up_method: Database["public"]["Enums"]["sign_up_method"];
+          travels_for?: Database["public"]["Enums"]["travels_for"][];
+          travels_with?: Database["public"]["Enums"]["travels_with"] | null;
+          upload_tier?: Database["public"]["Enums"]["upload_tier"];
+          username?: string | null;
+          visibility?: Database["public"]["Enums"]["visibility"];
+        };
+        Update: {
+          allows_ai_planning?: boolean | null;
+          birth_date?: string;
+          created_at?: string;
+          daily_budget_amount?: number | null;
+          daily_budget_currency?: string | null;
+          id?: string;
+          name?: string | null;
+          onboarding_step?: Database["public"]["Enums"]["onboarding_step"];
+          pace?: Database["public"]["Enums"]["pace"] | null;
+          phone_verified_at?: string | null;
+          photo_path?: string | null;
+          sign_up_method?: Database["public"]["Enums"]["sign_up_method"];
+          travels_for?: Database["public"]["Enums"]["travels_for"][];
+          travels_with?: Database["public"]["Enums"]["travels_with"] | null;
+          upload_tier?: Database["public"]["Enums"]["upload_tier"];
+          username?: string | null;
+          visibility?: Database["public"]["Enums"]["visibility"];
+        };
+        Relationships: [];
+      };
+      visits: {
+        Row: {
+          before_joining: boolean;
+          by_air: boolean | null;
+          city_id: number;
+          created_at: string;
+          days: number | null;
+          id: string;
+          is_over: boolean;
+          miles_from_previous: number | null;
+          past_trip_id: string | null;
+          position: number;
+          source: Database["public"]["Enums"]["visit_source"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          before_joining?: boolean;
+          by_air?: boolean | null;
+          city_id: number;
+          created_at?: string;
+          days?: number | null;
+          id?: string;
+          is_over: boolean;
+          miles_from_previous?: number | null;
+          past_trip_id?: string | null;
+          position?: number;
+          source: Database["public"]["Enums"]["visit_source"];
+          user_id: string;
+        };
+        Update: {
+          before_joining?: boolean;
+          by_air?: boolean | null;
+          city_id?: number;
+          created_at?: string;
+          days?: number | null;
+          id?: string;
+          is_over?: boolean;
+          miles_from_previous?: number | null;
+          past_trip_id?: string | null;
+          position?: number;
+          source?: Database["public"]["Enums"]["visit_source"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visits_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visits_past_trip_id_user_id_fkey";
+            columns: ["past_trip_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "past_trips";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "visits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      want_to: {
+        Row: {
+          city_id: number | null;
+          clip_id: string | null;
+          created_at: string;
+          friend_id: string | null;
+          id: string;
+          place_id: string | null;
+          reason: Database["public"]["Enums"]["want_to_reason"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city_id?: number | null;
+          clip_id?: string | null;
+          created_at?: string;
+          friend_id?: string | null;
+          id?: string;
+          place_id?: string | null;
+          reason: Database["public"]["Enums"]["want_to_reason"];
+          user_id: string;
+        };
+        Update: {
+          city_id?: number | null;
+          clip_id?: string | null;
+          created_at?: string;
+          friend_id?: string | null;
+          id?: string;
+          place_id?: string | null;
+          reason?: Database["public"]["Enums"]["want_to_reason"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "want_to_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "want_to_clip_id_fkey";
+            columns: ["clip_id"];
+            isOneToOne: false;
+            referencedRelation: "clips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "want_to_friend_id_fkey";
+            columns: ["friend_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "want_to_friend_id_fkey";
+            columns: ["friend_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "want_to_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "want_to_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "want_to_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      people: {
+        Row: {
+          has_creator_badge: boolean | null;
+          id: string;
+          name: string | null;
+          photo_path: string | null;
+          username: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          has_creator_badge?: never;
+          id?: string | null;
+          name?: string | null;
+          photo_path?: string | null;
+          username?: string | null;
+        };
+        Update: {
+          has_creator_badge?: never;
+          id?: string | null;
+          name?: string | null;
+          photo_path?: string | null;
+          username?: string | null;
+        };
+        Relationships: [];
+      };
+      shared_rankings: {
+        Row: {
+          city_id: number | null;
+          country_code: string | null;
+          kind: Database["public"]["Enums"]["rank_kind"];
+          position: number;
+          reaction: Database["public"]["Enums"]["reaction"];
+          score: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city_id?: number | null;
+          country_code?: string | null;
+          kind?: Database["public"]["Enums"]["rank_kind"] | null;
+          position?: number | null;
+          reaction?: Database["public"]["Enums"]["reaction"] | null;
+          score?: number | null;
+          user_id?: string | null;
+        };
+        Update: {
+          city_id?: number | null;
+          country_code?: string | null;
+          kind?: Database["public"]["Enums"]["rank_kind"] | null;
+          position?: number | null;
+          reaction?: Database["public"]["Enums"]["reaction"] | null;
+          score?: number | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rankings_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rankings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rankings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      shared_visits: {
+        Row: {
+          city_id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "visits_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      card_number: "days" | "cities" | "photos";
+      card_style: "boarding-pass" | "receipt" | "route";
+      chat_item_kind: "message" | "clip" | "vote" | "suggestion" | "joined";
+      clip_source: "strae-short" | "user-upload" | "creator-upload";
+      clip_status:
+        | "uploading"
+        | "processing"
+        | "in-review"
+        | "team-only"
+        | "live"
+        | "rejected"
+        | "removed";
+      consent_document: "terms" | "privacy-policy" | "upload-terms" | "ai-planning";
+      friendship_status: "requested" | "accepted";
+      license_kind: "upload" | "creator" | "stock" | "own-footage";
+      notification_kind:
+        | "vote"
+        | "plan-change"
+        | "message"
+        | "friend-request"
+        | "board"
+        | "suggestion";
+      onboarding_step:
+        | "name"
+        | "home"
+        | "travels-for"
+        | "with-and-pace"
+        | "past-trips"
+        | "visibility"
+        | "done";
+      pace: "relaxed" | "balanced" | "packed";
+      past_trip_source: "photos" | "by-hand" | "strae";
+      place_kind:
+        | "food"
+        | "cafe"
+        | "nightlife"
+        | "sight"
+        | "worship"
+        | "culture"
+        | "show"
+        | "outdoors"
+        | "fun"
+        | "shopping";
+      plan_trigger: "new" | "edit";
+      poll_answer: "yes" | "no";
+      poll_kind: "add" | "remove" | "swap";
+      poll_result: "placed" | "kept-as-idea" | "no-room" | "removed" | "left-as-is";
+      poll_status: "open" | "passed" | "failed";
+      rank_kind: "country" | "city" | "trip";
+      reaction: "loved" | "fine" | "not-for-me";
+      report_reason:
+        | "wrong-place"
+        | "impersonation"
+        | "scam"
+        | "unsafe"
+        | "nudity"
+        | "harassment"
+        | "copyright"
+        | "other";
+      sign_up_method: "apple" | "google" | "phone" | "email";
+      transport_mode: "walk" | "transit" | "train" | "bus" | "car" | "boat" | "plane";
+      travels_for: "food" | "culture" | "nightlife" | "budget" | "slow" | "overland";
+      travels_with: "alone" | "friends" | "partner";
+      upload_tier: "viewer" | "uploader" | "creator";
+      visibility: "only-me" | "friends" | "everyone";
+      visit_source: "photos" | "by-hand" | "strae" | "app-open";
+      want_to_reason: "clip" | "search" | "friend";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      card_number: ["days", "cities", "photos"],
+      card_style: ["boarding-pass", "receipt", "route"],
+      chat_item_kind: ["message", "clip", "vote", "suggestion", "joined"],
+      clip_source: ["strae-short", "user-upload", "creator-upload"],
+      clip_status: [
+        "uploading",
+        "processing",
+        "in-review",
+        "team-only",
+        "live",
+        "rejected",
+        "removed",
+      ],
+      consent_document: ["terms", "privacy-policy", "upload-terms", "ai-planning"],
+      friendship_status: ["requested", "accepted"],
+      license_kind: ["upload", "creator", "stock", "own-footage"],
+      notification_kind: [
+        "vote",
+        "plan-change",
+        "message",
+        "friend-request",
+        "board",
+        "suggestion",
+      ],
+      onboarding_step: [
+        "name",
+        "home",
+        "travels-for",
+        "with-and-pace",
+        "past-trips",
+        "visibility",
+        "done",
+      ],
+      pace: ["relaxed", "balanced", "packed"],
+      past_trip_source: ["photos", "by-hand", "strae"],
+      place_kind: [
+        "food",
+        "cafe",
+        "nightlife",
+        "sight",
+        "worship",
+        "culture",
+        "show",
+        "outdoors",
+        "fun",
+        "shopping",
+      ],
+      plan_trigger: ["new", "edit"],
+      poll_answer: ["yes", "no"],
+      poll_kind: ["add", "remove", "swap"],
+      poll_result: ["placed", "kept-as-idea", "no-room", "removed", "left-as-is"],
+      poll_status: ["open", "passed", "failed"],
+      rank_kind: ["country", "city", "trip"],
+      reaction: ["loved", "fine", "not-for-me"],
+      report_reason: [
+        "wrong-place",
+        "impersonation",
+        "scam",
+        "unsafe",
+        "nudity",
+        "harassment",
+        "copyright",
+        "other",
+      ],
+      sign_up_method: ["apple", "google", "phone", "email"],
+      transport_mode: ["walk", "transit", "train", "bus", "car", "boat", "plane"],
+      travels_for: ["food", "culture", "nightlife", "budget", "slow", "overland"],
+      travels_with: ["alone", "friends", "partner"],
+      upload_tier: ["viewer", "uploader", "creator"],
+      visibility: ["only-me", "friends", "everyone"],
+      visit_source: ["photos", "by-hand", "strae", "app-open"],
+      want_to_reason: ["clip", "search", "friend"],
+    },
+  },
+} as const;
