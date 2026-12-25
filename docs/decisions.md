@@ -66,3 +66,4 @@ Each entry has a date, the decision and why. Add new ones at the bottom of their
 | 2026-12-24 | The Apple Developer account is in Ishar's name, and Alex holds the Twilio account for phone codes | Someone has to own each while there is no company |
 | 2026-12-24 | Ten launch cities are chosen. The list is kept privately and read from config | It is a launch plan, and this repo is public |
 | 2026-12-24 | The shorts builder uses the stack in PRD section 12: Claude, Pexels, Pixabay, Inworld, FFmpeg and Remotion | Clear licenses, and Remotion is free for a company of up to three |
+| 2026-12-24 | Ishar tests on his iPhone, not in the simulator, and does not install Xcode. Expo builds the app in the cloud. Until the Apple Developer account is active, his screens are checked in a browser and marked untested on iPhone | A cloud build needs no Xcode. Ishaan and Alex can still use the simulator |
