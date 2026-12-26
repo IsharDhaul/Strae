@@ -1,19 +1,57 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Check } from 'phosphor-react-native/src/icons/Check';
 import { WarningCircle } from 'phosphor-react-native/src/icons/WarningCircle';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/ui/glass';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { size, space } from '@/constants/layout';
+import { timings } from '@/constants/motion';
 
 import { retryPosting, usePosting } from './posting';
 
-/** The small bar from mock 6.6: how far along posting is, then "Posted" with a link. */
-export function PostingBar() {
+const POSTED_SECONDS = 5;
+/** Their top row leaves no room in the middle, so the bar goes under it. */
+const FULL_TOP_ROW = ['/home', '/reels', '/trips'];
+
+/** Floats over whatever screen is open while clips are being posted (mock 6.6). */
+export function FloatingPostingBar() {
+  const { top } = useSafeAreaInsets();
+  const { kind } = usePosting();
+  const path = usePathname();
+  const onPostingScreen = path === '/post/posting';
+  // The other Post a clip screens have their title here.
+  const preparingAnother = path.startsWith('/post') && !onPostingScreen;
+  const [gone, setGone] = useState(false);
+
+  // "Posted" leaves by itself. A failure stays until it is tried again.
+  useEffect(() => {
+    if (kind !== 'posted' || onPostingScreen) return;
+    const timer = setTimeout(() => setGone(true), POSTED_SECONDS * 1000);
+    return () => {
+      clearTimeout(timer);
+      setGone(false);
+    };
+  }, [kind, onPostingScreen]);
+
+  if (kind === 'idle' || gone || preparingAnother) return null;
+  return (
+    <Animated.View
+      entering={FadeIn.duration(timings.slowFade * 1000)}
+      exiting={FadeOut.duration(timings.slowFade * 1000)}
+      style={[styles.place, { top: FULL_TOP_ROW.includes(path) ? top + size.navButton + space.s8 : top }]}>
+      <PostingBar />
+    </Animated.View>
+  );
+}
+
+/** How far along posting is, then "Posted" with a link. */
+function PostingBar() {
   const { kind, current, total, share } = usePosting();
 
   switch (kind) {
@@ -63,6 +101,13 @@ function Bar({ icon, words, detail }: { icon: ReactNode; words: string; detail: 
 }
 
 const styles = StyleSheet.create({
+  place: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    pointerEvents: 'box-none',
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { FloatingPostingBar } from '@/components/post/posting-bar';
 import { colors } from '@/constants/colors';
 import { fontFiles } from '@/constants/fonts';
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
         <Stack
           screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
         />
+        <FloatingPostingBar />
       </ThemeProvider>
     </GestureHandlerRootView>
   );
