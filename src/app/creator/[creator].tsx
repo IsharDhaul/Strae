@@ -152,7 +152,7 @@ function CreatorHeader({ creator, onShare, onFailed }: CreatorHeaderProps) {
   return (
     <View style={styles.header}>
       <View style={styles.who}>
-        <Avatar person={person} size={creatorLayout.avatar} type="title2" />
+        <Avatar person={person} size={creatorLayout.avatar} type="headline" />
         <View style={styles.names}>
           <Text type="title1" accessibilityRole="header" numberOfLines={1}>
             @{person.username}
@@ -192,14 +192,14 @@ function Stat({ count, one, many }: { count: number; one: string; many: string }
   const { number, unit } = countParts(count);
   return (
     <View accessible accessibilityLabel={`${count} ${count === 1 ? one : many}`}>
-      <Text type="number">
-        {number}
+      <View style={styles.count}>
+        <Text type="number">{number}</Text>
         {unit !== '' && (
           <Text type="subhead" color="ink2">
             {unit}
           </Text>
         )}
-      </Text>
+      </View>
       <Text type="caption" color="ink3">
         {count === 1 ? one : many}
       </Text>
@@ -282,6 +282,11 @@ const styles = StyleSheet.create({
     columnGap: creatorLayout.statGap,
     rowGap: space.s8,
     marginTop: space.s8,
+  },
+  count: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 2,
   },
   buttons: {
     flexDirection: 'row',

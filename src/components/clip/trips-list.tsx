@@ -10,7 +10,7 @@ import { failureWords } from '@/components/clip/words';
 import { FailedState, LoadingShape, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
-import { radius, size, space } from '@/constants/layout';
+import { radius, size } from '@/constants/layout';
 import { getTrips } from '@/lib/data/trips';
 import type { Clip, TripSummary } from '@/lib/shapes';
 
@@ -114,7 +114,6 @@ const styles = StyleSheet.create({
   },
   members: {
     flexDirection: 'row',
-    marginRight: -space.s4,
   },
   overlap: {
     marginLeft: -clipSheet.avatarOverlap,

@@ -60,24 +60,27 @@ function ToastSurface({ text, worked = false, action }: ToastMessage) {
   }));
 
   return (
-    <Animated.View exiting={FadeOut.duration(timings.fade * 1000)} style={style}>
-      <Glass kind="raised" accessibilityRole="alert" style={styles.toast}>
-        {worked && (
-          <View style={styles.tick}>
-            <Check size={10} color={colors.bg} weight="bold" />
-          </View>
-        )}
-        <Text type="subhead" style={styles.text}>
-          {text}
-        </Text>
-        {action && (
-          <PressScale accessibilityLabel={action.label} hitSlop={space.s12} onPress={action.onPress}>
-            <Text type="subhead" color="ink2">
-              {action.label}
-            </Text>
-          </PressScale>
-        )}
-      </Glass>
+    // Two views, because the way in and the way out both change the opacity.
+    <Animated.View exiting={FadeOut.duration(timings.fade * 1000)}>
+      <Animated.View style={style}>
+        <Glass kind="raised" accessibilityRole="alert" style={styles.toast}>
+          {worked && (
+            <View style={styles.tick}>
+              <Check size={10} color={colors.bg} weight="bold" />
+            </View>
+          )}
+          <Text type="subhead" style={styles.text}>
+            {text}
+          </Text>
+          {action && (
+            <PressScale accessibilityLabel={action.label} hitSlop={space.s12} onPress={action.onPress}>
+              <Text type="subhead" color="ink2">
+                {action.label}
+              </Text>
+            </PressScale>
+          )}
+        </Glass>
+      </Animated.View>
     </Animated.View>
   );
 }

@@ -15,7 +15,7 @@ import { radius, size, space } from '@/constants/layout';
 import type { Clip } from '@/lib/shapes';
 
 /** About what fits on three lines beside the actions. A caption is 150 characters at most. */
-const FOLDED_LENGTH = 104;
+const FOLDED_LENGTH = 112;
 
 type ClipWordsProps = {
   clip: Clip;
@@ -89,7 +89,7 @@ export function ClipWords({ clip, actions, isOpen, onToggle }: ClipWordsProps) {
           {isLong && !isOpen ? fold(caption) : caption}
           {isLong && !isOpen && (
             <Text type="footnote" color="ink2">
-              … more
+              …{'\u00a0'}more
             </Text>
           )}
         </Text>
@@ -112,8 +112,8 @@ export function ClipWords({ clip, actions, isOpen, onToggle }: ClipWordsProps) {
 }
 
 function fold(caption: string): string {
-  const cut = caption.slice(0, FOLDED_LENGTH - 6);
-  return cut.slice(0, cut.lastIndexOf(' '));
+  const cut = caption.slice(0, FOLDED_LENGTH - 8);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s.,;:!?]+$/, '');
 }
 
 const styles = StyleSheet.create({

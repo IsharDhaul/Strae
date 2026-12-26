@@ -170,6 +170,8 @@ function Surface({ visible, onClose, onClosed, title, closeButton = false, child
 type SheetRowProps = {
   title: string;
   subtitle?: string;
+  /** After the subtitle, and never cut off */
+  detail?: string;
   /** A picture or an icon */
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -185,6 +187,7 @@ type SheetRowProps = {
 export function SheetRow({
   title,
   subtitle,
+  detail,
   leading,
   trailing,
   destructive = false,
@@ -201,9 +204,16 @@ export function SheetRow({
           {title}
         </Text>
         {subtitle !== undefined && (
-          <Text type="subhead" color="ink2" numberOfLines={1}>
-            {subtitle}
-          </Text>
+          <View style={styles.subtitle}>
+            <Text type="subhead" color="ink2" numberOfLines={1} style={styles.shrinks}>
+              {subtitle}
+            </Text>
+            {detail !== undefined && (
+              <Text type="subhead" color="ink2" style={styles.keepsWidth}>
+                {`\u00a0· ${detail}`}
+              </Text>
+            )}
+          </View>
         )}
       </View>
       {chevron && <CaretRight size={size.chevron} color={colors.ink2} weight="bold" />}
@@ -215,7 +225,7 @@ export function SheetRow({
       {onPress ? (
         <PressScale
           accessibilityRole={opensLink ? 'link' : 'button'}
-          accessibilityLabel={subtitle === undefined ? title : `${title}, ${subtitle}`}
+          accessibilityLabel={[title, subtitle, detail].filter(Boolean).join(', ')}
           disabled={disabled}
           onPress={onPress}
           style={styles.rowBody}>
@@ -315,6 +325,16 @@ const styles = StyleSheet.create({
   },
   words: {
     flex: 1,
+  },
+  subtitle: {
+    flexDirection: 'row',
+  },
+  keepsWidth: {
+    flexShrink: 0,
+  },
+  shrinks: {
+    // The detail keeps its full width, so only this one is cut.
+    flexShrink: 1,
   },
   group: {
     paddingHorizontal: space.s16,

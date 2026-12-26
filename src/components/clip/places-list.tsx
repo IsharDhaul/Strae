@@ -57,7 +57,8 @@ export function PlacesList({ clip, onOpen }: PlacesListProps) {
             <SheetRow
               key={place.id}
               title={place.name}
-              subtitle={`${describe(place)} · ${formatSecond(atSecond)}`}
+              subtitle={describe(place)}
+              detail={formatSecond(atSecond)}
               leading={<Thumbnail photo={place.photo} />}
               onPress={() => onOpen(place)}
               trailing={
