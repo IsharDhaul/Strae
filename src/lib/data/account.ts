@@ -1,134 +1,294 @@
-// Sign-in, the user's own account, their data, and reports. Sample data until B1 makes it real.
+// Sign-in, the user's own account, their data, and reports. Real, except the three functions at the
+// end, which say what each one waits for.
 // Home is not here: it stays on the phone (PRD rule 20).
 
-import type {
-  Account,
-  AccountChanges,
-  CodeAddress,
-  ConsentDocument,
-  DataSummary,
-  Day,
-  ReportReason,
-  ReportTarget,
-  SignInResult,
-  SignupResult,
-} from '../shapes';
-import { sampleAccount } from '../sample/people';
-import { currentAccount, state } from '../sample/state';
-import { dayFromNow, respond } from '../sample/tools';
+import type { Session } from '@supabase/supabase-js';
 
-/** Null when signed out. */
+import type { Database } from '../database-types';
+import { ask, askAuth, authError, myId } from '../request';
+import {
+  DataError,
+  type Account,
+  type AccountChanges,
+  type CodeAddress,
+  type ConsentDocument,
+  type DataSummary,
+  type Day,
+  type ReportReason,
+  type ReportTarget,
+  type SignInResult,
+  type SignupResult,
+} from '../shapes';
+import { supabase } from '../supabase';
+
+type UserRow = Database['public']['Tables']['users']['Row'];
+type UserChanges = Database['public']['Tables']['users']['Update'];
+
+/** Null when signed out, and for someone who proved an email or phone but never finished signing up. */
 export async function getAccount(): Promise<Account | null> {
-  return respond(state.account);
+  const { session } = await askAuth(supabase.auth.getSession());
+  return session ? readAccount(session) : null;
 }
 
-/** Sends a six-digit code. Phone numbers are US only for now. */
+/**
+ * Sends a six-digit code. Phone numbers are US only for now. Someone with an account gets it to add
+ * or change that address, and everyone else to sign in.
+ */
 export async function sendCode(to: CodeAddress): Promise<void> {
-  return respond(undefined);
+  const address = to.kind === 'phone' ? { phone: to.phone } : { email: to.email };
+  if (await getAccount()) {
+    await askAuth(supabase.auth.updateUser(address));
+  } else {
+    await askAuth(supabase.auth.signInWithOtp(address));
+  }
 }
 
 export async function signInWithCode(to: CodeAddress, code: string): Promise<SignInResult> {
-  return respond({ kind: 'new', suggestedName: null });
+  return signedIn(
+    await askAuth(
+      supabase.auth.verifyOtp(
+        to.kind === 'phone'
+          ? { phone: to.phone, token: code, type: 'sms' }
+          : { email: to.email, token: code, type: 'email' },
+      ),
+    ),
+  );
 }
 
 export async function signInWithProvider(provider: 'apple' | 'google', identityToken: string): Promise<SignInResult> {
-  return respond({ kind: 'new', suggestedName: 'Your Sample' });
+  return signedIn(await askAuth(supabase.auth.signInWithIdToken({ provider, token: identityToken })));
 }
 
 /** Checks the age and stores the accepted terms. Under 16, nothing is kept. */
 export async function completeSignup(birthDate: Day, termsVersion: string): Promise<SignupResult> {
-  const age = yearsSince(birthDate);
-  if (age < 16) return respond({ kind: 'not-eligible' });
-  const isUnder18 = age < 18;
-  state.account = {
-    ...sampleAccount,
-    birthDate,
-    isUnder18,
-    joinedOn: dayFromNow(0),
-    phone: null,
-    connectedAccounts: [],
-    phoneVerified: false,
-    findableByPhone: !isUnder18,
-    uploadTier: 'viewer',
-    postingLockedBy: isUnder18 ? 'under-18' : 'no-verified-phone',
-    visibility: 'only-me',
-    onboardingStep: 'name',
-  };
-  return respond({ kind: 'created', account: state.account });
+  const answer = await ask(
+    supabase.rpc('complete_signup', { birth_date: birthDate, terms_version: termsVersion }),
+  );
+  if (answer !== 'created') {
+    // The server has already deleted the sign-in. This takes it off the phone.
+    await signOut();
+    return { kind: 'not-eligible' };
+  }
+  return { kind: 'created', account: await myAccount() };
 }
 
+/** On this phone only. Other phones stay signed in. */
 export async function signOut(): Promise<void> {
-  state.account = null;
-  return respond(undefined);
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (error) throw authError(error);
 }
 
 export async function isUsernameFree(username: string): Promise<boolean> {
-  return respond(!username.startsWith('sample_'));
+  return ask(supabase.rpc('is_username_free', { username }));
 }
 
+/** A username someone else took in the meantime fails with `not-allowed`. */
 export async function updateAccount(changes: AccountChanges): Promise<Account> {
-  state.account = { ...currentAccount(), ...changes };
-  return respond(state.account);
-}
-
-/** Takes a file on the phone, from the system photo picker. */
-export async function setProfilePhoto(uri: string): Promise<Account> {
-  state.account = { ...currentAccount(), photo: { url: uri, credit: null } };
-  return respond(state.account);
+  const id = await myId();
+  const row: UserChanges = {
+    name: changes.name,
+    username: changes.username,
+    visibility: changes.visibility,
+    onboarding_step: changes.onboardingStep,
+    allows_ai_planning: changes.allowsAiPlanning,
+    findable_by_phone: changes.findableByPhone,
+  };
+  if (changes.travelStyle) {
+    const { travelsFor, travelsWith, pace, dailyBudget } = changes.travelStyle;
+    row.travels_for = travelsFor;
+    row.travels_with = travelsWith;
+    row.pace = pace;
+    row.daily_budget_amount = dailyBudget?.amount ?? null;
+    row.daily_budget_currency = dailyBudget?.currency ?? null;
+  }
+  // Fields left undefined are not sent. With none at all there is nothing to save.
+  if (Object.values(row).some((value) => value !== undefined)) {
+    await ask(supabase.from('users').update(row).eq('id', id).select('id').single());
+  }
+  if (changes.allowsAiPlanning === false) {
+    await ask(
+      supabase
+        .from('consents')
+        .update({ withdrawn_at: new Date().toISOString() })
+        .eq('user_id', id)
+        .eq('document', 'ai-planning')
+        .is('withdrawn_at', null),
+    );
+  }
+  return myAccount();
 }
 
 /** For an account that signed up another way and wants to post. Call `sendCode` first. */
 export async function verifyPhone(phone: string, code: string): Promise<Account> {
-  state.account = { ...currentAccount(), phone, phoneVerified: true };
-  return respond(state.account);
+  await askAuth(supabase.auth.verifyOtp({ phone, token: code, type: 'phone_change' }));
+  return myAccount();
 }
 
 /** "Add an email" in Settings. Call `sendCode` first. */
 export async function verifyEmail(email: string, code: string): Promise<Account> {
-  state.account = { ...currentAccount(), email };
-  return respond(state.account);
-}
-
-/** The page to open for a document, such as the community rules, and the version to accept. */
-export async function getDocument(document: ConsentDocument): Promise<{ url: string; version: string }> {
-  return respond({ url: `https://example.com/sample-${document}`, version: 'sample-1' });
+  await askAuth(supabase.auth.verifyOtp({ email, token: code, type: 'email_change' }));
+  const account = await myAccount();
+  if (account.email?.toLowerCase() !== email.toLowerCase()) {
+    // Replacing an email, unlike adding a first one, also needs the code sent to the old address.
+    throw new DataError('failed', 'The old address has to confirm too');
+  }
+  return account;
 }
 
 /** Every acceptance is stored with its version and time (R26). */
 export async function acceptDocument(document: ConsentDocument, version: string): Promise<void> {
-  return respond(undefined);
+  const id = await myId();
+  await ask(supabase.from('consents').insert({ user_id: id, document, version }));
 }
 
 export async function getDataSummary(): Promise<DataSummary> {
-  return respond({
-    pastTrips: state.pastTrips.length,
-    cities: new Set(state.pastTrips.flatMap((trip) => trip.stops.map((stop) => stop.city.id))).size,
-    trips: state.trips.length,
-    rankings: state.ranked.length,
-    likes: state.clips.filter((clip) => clip.isLiked).length,
-    clips: state.uploads.length,
-    friends: state.friends.friends.length,
-  });
+  const id = await myId();
+  const [counts, pastTrips, trips, rankings, likes, clips, friends] = await Promise.all([
+    ask(supabase.rpc('get_globe_counts', { person_id: id })),
+    count(supabase.from('past_trips').select('*', { count: 'exact', head: true })),
+    count(supabase.from('trips').select('*', { count: 'exact', head: true })),
+    count(supabase.from('rankings').select('*', { count: 'exact', head: true })),
+    count(supabase.from('interactions').select('*', { count: 'exact', head: true }).not('liked_at', 'is', null)),
+    // Everyone can read live clips, so this one has to say whose.
+    count(supabase.from('clips').select('*', { count: 'exact', head: true }).eq('uploader_id', id)),
+    count(supabase.from('friendships').select('*', { count: 'exact', head: true }).eq('status', 'accepted')),
+  ]);
+  return { pastTrips, cities: counts[0]?.cities ?? 0, trips, rankings, likes, clips, friends };
 }
 
 /** "Download a copy" under Your data: everything we hold about them. The screen saves it as a file. */
 export async function getDataCopy(): Promise<Record<string, unknown>> {
-  return respond({ made_at: new Date().toISOString(), account: { name: currentAccount().name } });
-}
-
-export async function deleteAccount(): Promise<void> {
-  state.account = null;
-  return respond(undefined);
+  // The database function always answers with an object. Its type only says "some JSON".
+  return (await ask(supabase.rpc('export_my_data'))) as Record<string, unknown>;
 }
 
 export async function report(target: ReportTarget, reason: ReportReason, note: string | null): Promise<void> {
-  return respond(undefined);
+  const id = await myId();
+  await ask(
+    supabase.from('reports').insert({
+      reporter_id: id,
+      clip_id: target.kind === 'clip' ? target.clipId : null,
+      person_id: target.kind === 'person' ? target.personId : null,
+      message_id: target.kind === 'message' ? target.messageId : null,
+      reason,
+      note,
+    }),
+  );
 }
 
-function yearsSince(birthDate: Day): number {
-  const [year, month, day] = birthDate.split('-').map(Number);
-  const today = new Date();
-  const hadBirthday =
-    today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
-  return today.getFullYear() - year - (hadBirthday ? 0 : 1);
+// ---------- Not real yet ----------
+
+/**
+ * The page to open for a document, such as the community rules, and the version to accept. Sample
+ * until the website is published (B12): the pages have no address, and three are not written.
+ */
+export async function getDocument(document: ConsentDocument): Promise<{ url: string; version: string }> {
+  return { url: `https://example.com/sample-${document}`, version: 'sample-1' };
+}
+
+/** Takes a file on the phone, from the system photo picker. Waits for somewhere to keep photos (B1). */
+export async function setProfilePhoto(uri: string): Promise<Account> {
+  throw new DataError('failed', 'Profile photos are not built yet');
+}
+
+/** Waits for clip hosting (C3), because the person's clips have to be deleted with them. */
+export async function deleteAccount(): Promise<void> {
+  throw new DataError('failed', 'Deleting an account is not built yet');
+}
+
+// ---------- Helpers ----------
+
+async function signedIn({ session }: { session: Session | null }): Promise<SignInResult> {
+  if (!session) throw new DataError('failed');
+  const account = await readAccount(session);
+  if (account) return { kind: 'signed-in', account };
+  const { full_name: fullName, name } = session.user.user_metadata;
+  return { kind: 'new', suggestedName: fullName || name || null };
+}
+
+async function myAccount(): Promise<Account> {
+  const account = await getAccount();
+  if (!account) throw new DataError('signed-out');
+  return account;
+}
+
+async function readAccount(session: Session): Promise<Account | null> {
+  const { id, email, phone, app_metadata: login } = session.user;
+  const [row, uploadTerms, creator] = await Promise.all([
+    ask(supabase.from('users').select().eq('id', id).maybeSingle()) as Promise<UserRow | null>,
+    getDocument('upload-terms').then(({ version }) =>
+      count(
+        supabase
+          .from('consents')
+          .select('*', { count: 'exact', head: true })
+          .eq('document', 'upload-terms')
+          .eq('version', version)
+          .is('withdrawn_at', null),
+      ),
+    ),
+    count(supabase.from('creators').select('*', { count: 'exact', head: true }).eq('user_id', id)),
+  ]);
+  if (!row) return null;
+
+  const isUnder18 = !hasTurned18(row.birth_date);
+  const phoneVerified = row.phone_verified_at !== null;
+  return {
+    id,
+    // Null in the database only until the name step of onboarding.
+    name: row.name ?? '',
+    username: row.username ?? '',
+    photo: null,
+    birthDate: row.birth_date,
+    isUnder18,
+    joinedOn: localDay(row.created_at),
+    // Supabase keeps numbers without the plus sign.
+    phone: phone ? `+${phone}` : null,
+    email: email || null,
+    connectedAccounts: (['apple', 'google'] as const).filter((provider) => login.providers?.includes(provider)),
+    phoneVerified,
+    findableByPhone: row.findable_by_phone,
+    uploadTier: row.upload_tier,
+    // `strikes` joins this list once we decide how many strikes end posting (PRD section 6.7).
+    postingLockedBy: isUnder18
+      ? 'under-18'
+      : !phoneVerified && creator === 0
+        ? 'no-verified-phone'
+        : uploadTerms === 0
+          ? 'terms-not-accepted'
+          : null,
+    visibility: row.visibility,
+    travelStyle: {
+      travelsFor: row.travels_for,
+      travelsWith: row.travels_with,
+      pace: row.pace,
+      dailyBudget:
+        row.daily_budget_amount === null || row.daily_budget_currency === null
+          ? null
+          : { amount: row.daily_budget_amount, currency: row.daily_budget_currency },
+    },
+    onboardingStep: row.onboarding_step,
+    allowsAiPlanning: row.allows_ai_planning,
+  };
+}
+
+type CountRequest = PromiseLike<{
+  count: number | null;
+  error: { message: string; code: string } | null;
+  status: number;
+}>;
+
+async function count(request: CountRequest): Promise<number> {
+  return ask(request.then(({ count: total, error, status }) => ({ data: total ?? 0, error, status })));
+}
+
+/** In UTC, like the database's own check, so the two never disagree on a birthday. */
+function hasTurned18(birthDate: Day): boolean {
+  const [year, monthAndDay] = [Number(birthDate.slice(0, 4)), birthDate.slice(4)];
+  return `${year + 18}${monthAndDay}` <= new Date().toISOString().slice(0, 10);
+}
+
+function localDay(timestamp: string): Day {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;
 }
