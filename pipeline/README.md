@@ -22,3 +22,22 @@ An area is a box on the map plus a few landmarks, spelled the way Overture spell
 Overture has no opening hours and no prices.
 
 `npm run cities` rebuilds the city list the app uses to name photos. The steps are at the top of `places/build-cities.ts`.
+
+## Shorts
+
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far `shorts/` has its two starting pieces, and nothing here makes a video yet:
+
+- **`schema.ts`, the shot list format.** A shot list is the file that says what each shot shows and says. Claude writes it, and the builder checks it before downloading anything.
+- **`fixtures/`, saved answers for tests.** A test reads these files instead of calling a paid service, so it needs no key.
+
+| File in `shorts/fixtures/` | Stands in for |
+|---|---|
+| `places.json` | Our places table, until it exists. Four real Lisbon places, in the shape `npm run places` saves |
+| `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
+| `pexels-search.json` | A footage search. The first clip is too short to use |
+| `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip |
+| `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
+
+**The answers are written by hand from each service's documentation, not recorded.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
+
+`placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.

@@ -764,7 +764,7 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 ## 11. Strae shorts builder (R25)
 
-**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there. Nothing is built yet.
+**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there. The shot list format and saved API answers are built; no stage is yet.
 
 **What "fully automated" means here.** Nobody picks topics, searches for footage, edits or uploads. The one thing a person does is watch the finished short and press approve or reject (rule 9 in section 3).
 
@@ -875,7 +875,7 @@ pipeline/
 
 **One setup change first.** The app's type check reads every TypeScript file in the repo, so a pipeline file that uses its own packages would fail everyone's checks. In the same pull request that creates `pipeline/package.json`, add `pipeline` to `exclude` in the root `tsconfig.json`, and add a separate job to `checks.yml` that installs, type-checks and tests `pipeline/`.
 
-**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and `SUPABASE_SECRET_KEY` are already in `.env.example`. Add `PEXELS_API_KEY` and `INWORLD_API_KEY`.
+**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PEXELS_API_KEY`, `INWORLD_API_KEY` and `SUPABASE_SECRET_KEY` are in `.env.example`.
 
 ### Build order
 

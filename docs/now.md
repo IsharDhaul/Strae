@@ -16,8 +16,8 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishaan: Instagram, clips and AI
 
-- **Doing now:** accepting the repo invite and running the starter app on my iPhone
-- **Next:** create the Supabase project, set up the Instagram and Meta accounts, then test about 20 creator accounts
+- **Doing now:** F5 (`pipeline/` setup). The shot list format and saved API answers are built, which finishes it
+- **Next:** C2 (the shorts builder, quick clips). Also set up the Instagram and Meta accounts, then test about 20 creator accounts
 - **Blocked by:** nothing
 
 ## Alex: shared backend
