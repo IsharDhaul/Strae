@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -22,11 +22,11 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Alex: shared backend
 
-- **Doing now:** F2 (every Phase 1 table) is finished. The tables and access rules are in the real Supabase project, still empty. They match the private copy we tested, and signed-out visitors are refused. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
-- **Also open:** B2 (places). The city list and the places import are built, the ten launch cities are imported and their famous sights checked. The script that loads them is written and tested on a private copy only. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
+- **Doing now:** F2 (every Phase 1 table) is finished. The tables and access rules are in the real Supabase project. They match the private copy we tested, and signed-out visitors are refused. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
+- **Also open:** B2 (places). The city list and the places import are built, the ten launch cities are imported and their famous sights checked. The city list (137,607 cities) and the first three launch areas (172,432 places) are in the real Supabase project, and their landmarks show there. Hours and costs are missing, because the open data has none. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
 - **Also open:** B12 (safety pages). The pages, both removal forms and the function that saves them are written and tested on a private copy, not published
 - **B12 needs from all three of us:** a domain (D9), a legal name and street address to show, and someone to read the upload terms
-- **Next:** load the cities and places into the real Supabase project
+- **Next:** load the other seven launch areas, and find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing
 
