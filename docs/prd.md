@@ -932,7 +932,7 @@ npm test                                  # uses fixtures, needs no keys
 | Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
-| Hours and ticket prices | Read from venues' own websites by our pipeline: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
+| Hours and ticket prices | Hours from OpenStreetMap first, kept in their own table because of its license. Then venues' own websites, for the hours it lacks and for ticket prices: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. If the two disagree, the venue's own site wins. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
 | Travel times | Self-hosted OSRM, cached in `travel_times` |
 | Tours and prices | Viator and GetYourGuide partner APIs |
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
@@ -944,7 +944,7 @@ npm test                                  # uses fixtures, needs no keys
 
 **A development build, not Expo Go.** Expo Go can only run the native code it ships with, and Mapbox isn't in it, so we use our own development build from the first day (decided December 24, 2026). It needs the Apple Developer account. Adding a package with native code means a new build on all three phones, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package. Whether Apple purchases through `expo-iap` need anything more is still to confirm.
 
-Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
+Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map and wherever we show hours that came from it, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
 
 ## 13. Data model
 
@@ -1066,7 +1066,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Takedown and license-end check | Daily; intimate-image requests alert a person at once |
 | Strae shorts builder | Nightly, on our own machine rather than Supabase (section 11) |
 | Place embeddings | Nightly |
-| Opening hours refresh | Weekly for places with a readable website, and again for trips starting within 14 days |
+| Opening hours refresh | Weekly for places with OpenStreetMap hours or a readable website, and again for trips starting within 14 days |
 | Post-trip ranking prompt | The day after a trip ends |
 
 **Realtime:** chat and poll channels are private and use the trip membership rule.
@@ -1219,7 +1219,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Miles are city to city | No need to follow anyone's route |
 | TypeScript everywhere, no Python | One language and shared types across the app, server and scripts, and no extra server to run |
 | Own places database | Open data can be stored, searched and embedded |
-| Hours come from venues' own websites, for places people will see | Open data has none, and Mapbox and Google don't let us store theirs |
+| Hours come from OpenStreetMap first, then venues' own websites, for places people will see | OpenStreetMap is free but covers under a tenth of our places. Mapbox and Google don't let us store theirs |
 | Rank comes from cities visited | Rank should come from traveling. Photos may break ties later, once trip photos are stored |
 | Every feature stays free | Design packs change looks, never what the app can do |
 | Inworld for voice, Pixabay for shorts music | Clear licenses and word timings for captions |
@@ -1253,7 +1253,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
-16. Closed: hours and ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
+16. Closed: hours come from OpenStreetMap first, then venues' own websites. Ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
 
 ## 20. Changing this file
 
@@ -1291,7 +1291,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
-| 2026-12-26 | Opening hours and ticket prices come from venues' own websites, as the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
+| 2026-12-26 | Opening hours come from OpenStreetMap first, then venues' own websites. Reading hours and ticket prices there is the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
 | 2026-12-25 | Budget is a slider, and each trip has one budget per person for the whole trip, the same for everyone in the group |
 | 2026-12-25 | A block changes nothing in the chat of a trip two people share |
 | 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
