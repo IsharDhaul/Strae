@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 24, 2026 · **Status:** in development
+**Last updated:** December 26, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -77,13 +77,13 @@ These are product promises, legal limits or platform rules. Changing one needs a
 
 1. **Ranking is blind to money.** Commission, booking revenue, creator earnings, payout size, purchases of extras and "can this be booked" are never inputs to the feed, search, plans, Want to suggestions or leaderboards. A test fails the build if a banned field becomes readable (section 9).
 2. **The app never handles booking money.** No checkout, deposits or transfers. Bookings happen on the partner's site. Optional extras (R34) are separate: they go through Apple's in-app purchase.
-3. **Every price shows when it was checked.** Prices come from partner APIs or feeds, never from a model.
+3. **Every price shows when it was checked.** Prices come from partner APIs or feeds, or from the venue's own page with a link. A model may copy a price off that page, but never supply one.
 4. **Paid content is always labeled** (labels in section 6.8).
 
 **Content**
 
 5. **Every live clip has a license record.** No exceptions, including Strae's own shorts.
-6. **No scraping, downloading or re-hosting** content without a license.
+6. **No scraping, downloading or re-hosting** content without a license. One exception: our pipeline may read opening hours and ticket prices from a venue's own public website. It follows the site's robots.txt and terms, never logs in or gets past a block, never uses listing sites such as Google or Tripadvisor, and saves only the facts, the link and the date.
 7. **One native player for every clip.** No embedded YouTube, TikTok or Instagram players.
 8. **No bot ever sends a DM** or logs in to Instagram or TikTok.
 9. **No AI-generated video.** Strae shorts use licensed or team-filmed footage, and a person approves every one.
@@ -153,7 +153,7 @@ Safety, consent, onboarding and age rules (R18, R19, R26, R31, R37) are part of 
 
 **Later, so don't build yet:** background tracking and the global country ranking.
 
-**Out of scope:** minute-by-minute route tracking, daily journals and 3D route replays · family trips · open messaging · scraping · in-app checkout for bookings · Android and web apps.
+**Out of scope:** minute-by-minute route tracking, daily journals and 3D route replays · family trips · open messaging · scraping, apart from the exception in rule 6 · in-app checkout for bookings · Android and web apps.
 
 **Areas.** The app covers a fixed list of cities, called launch areas. Read the list from config; never hard-code a city, a country or a school.
 
@@ -257,13 +257,14 @@ Creators who sign in with their license email get the badge automatically; if th
 - **New trip:** three fields. A trip can start from a place you saved, from a clip, or from nothing. "Build the plan" asks Strae to turn the group's liked clips into days; "Start empty" skips that.
 - **The plan** is a sheet over a real map, with three heights: low (the map has the screen), half (the default) and full (the whole day, with real walking times between stops and the day's cost at the bottom). The day's stops are numbered on both.
 - **A stop** says why it is in the plan in the group's own terms: whose clip, who liked it, how the vote went. Moving a stop to another time or day is free. Removing one starts a vote in a group trip.
-- **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days.
+- **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days. A link stops early if the person who made it leaves, and all of a trip's links stop when someone is removed.
 - **Add to trip** on a reel: choose a trip. A solo trip adds the place at once; a group trip starts a vote and tells everyone. If the clip shows several places, all of them go to the vote and the group can take any. A new trip can also start from the clip.
 - **Vote rule:** a vote passes as soon as more than half of all members say yes. Otherwise, after 48 hours, the majority of votes cast decides. A tie leaves it out.
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
-- **Trip settings:** name, dates, where it starts from, and whether Strae may suggest places. Only the person who started the trip can change its dates. Each member chooses their own vote notifications and offline copy.
+- **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy.
+- **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
@@ -286,7 +287,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
 - **Miles** are the straight-line distance from the last city to a new one. The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
-- Miles count from the day the user joins. Older trips are on the globe but never add to miles.
+- Miles count from the day the user joins. Older trips are on the globe but never add to miles. A trip added later says only its month, so it counts from the month after joining.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
 
 **Past trips (R33).** Two ways to add one, both in onboarding and later in Settings:
@@ -427,7 +428,8 @@ Section 11 covers how Strae shorts are made.
 
 - What you travel for: one to three of food, culture, nightlife, budget trips, slow travel and overland
 - Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
-- A day's budget, asked in Settings under Travel style, not at sign-up
+- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates
+- A trip has one budget: what each person spends over the whole trip, the same for the whole group, also set with a slider
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
 - Later: switchable per trip
 
@@ -444,6 +446,7 @@ Section 11 covers how Strae shorts are made.
 - Builds a timed plan for a destination and dates from likes, shares, watch time, rankings, traveler type, budget and pace (and every member's likes for group trips)
 - Picks only real places from a checked candidate pool
 - Validates hours, travel time and budget before showing the plan
+- Never picks a place with unknown hours by itself. One the user or a group member liked or saved can still appear, marked "Hours not confirmed"
 - Shows the plan through the reveal (R38), with the full plan ready in under 20 seconds
 - Gives each stop a reason tied to the clip behind it
 - Asks permission the first time, saying exactly what is sent (the places liked and saved for the trip, the dates and the travel style) and what never is (photos and location)
@@ -460,6 +463,7 @@ Section 11 covers how Strae shorts are made.
 - Members send messages and share clips; votes and Strae's suggestions are cards in the thread
 - A message or vote that didn't send says so and offers the retry in place
 - Block, report and owner removal
+- The owner can hand the trip to another member, or make members contributors (section 6.3)
 - No one outside the trip can message members
 
 ### R15 · Home globe · *Phase 1, completed later*
@@ -734,20 +738,22 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 **Planning steps**
 
-1. **Brief.** Destination, dates and where the trip starts from, taken from the new-trip form, plus budget and pace from Travel style. Later: must-dos, and an 8-clip taste quiz when there are fewer than 10 likes for the destination.
+1. **Brief.** Destination, dates and where the trip starts from, taken from the new-trip form, plus the trip's budget, and pace from Travel style. Later: must-dos, and an 8-clip taste quiz when there are fewer than 10 likes for the destination.
 2. **Candidate pool.** SQL returns 60–150 places from liked clips, taste, similar travelers, tours and events. Drop anything closed, over budget, disliked before, or not allowed under 18.
 3. **Score.** Affinity, group overlap, quality, fit, freshness; a penalty for too many of one kind. Weights live in a config table.
 4. **Skeleton.** Code groups places by neighborhood, sets timed stops first, adds meals, and caps stops by pace: relaxed 3, balanced 4–5, packed 6–7. Leave 20–30% of each day free.
 5. **Model pass.** At most 12 tool calls: `get_place_details`, `get_hours`, `travel_time`, `check_availability_and_price`, `find_events`, and add, remove, move or swap a stop. Output must match the schema and use only known place IDs.
-6. **Validate.** Every stop exists, is open, is reachable in time and fits the budget; no repeats; pace and under-18 rules hold. Failures go back to the model with reasons, up to two retries, then fall back to the skeleton minus the failing stops.
+6. **Validate.** Every stop exists, is open or is marked "Hours not confirmed", is reachable in time and fits the budget; no repeats; pace and under-18 rules hold. Failures go back to the model with reasons, up to two retries, then fall back to the skeleton minus the failing stops.
 7. **Show.** The reveal (R38), then the plan: timeline, map, walking times, daily cost and reasons. Later: booking links and one backup per day.
 8. **Edit.** Move a stop freely; remove one by vote in a group trip. Validate again after every change. Later: lock, swap (three alternatives) or type a change, replanning only unlocked stops on affected days.
 
-**Costs in Phase 1.** There are no partner prices yet. A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Rule 3 still holds: never from a model.
+**Hours are open, closed or unknown.** Closed at the planned time: the validator rejects the stop. Unknown: only a place the user or a group member liked or saved may stay, marked "Hours not confirmed". Places that never close, such as a bridge or a viewpoint, are stored as always open, not unknown.
+
+**Costs in Phase 1.** There are no partner prices yet. A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Ticket prices come from the venue's own page. Meals use a typical price for the city, set by hand. Rule 3 still holds: a model never supplies a price.
 
 **Signal weight:** share > save > like > long watch. Recent signals count more. Every edit is also a signal.
 
-**Groups (the fairness rules come later; Phase 1 scores a place higher the more members liked it):** every member gets at least one of their top picks each day. Places only one person liked become optional, or a split block in groups of four or more. Votes override scores. The daily budget is the lowest member's unless the group sets one. Show who liked each stop.
+**Groups (the fairness rules come later; Phase 1 scores a place higher the more members liked it):** every member gets at least one of their top picks each day. Places only one person liked become optional, or a split block in groups of four or more. Votes override scores. The budget is the one on the trip, for each person over the whole trip. If nobody has set it, use the lowest member's daily budget. Show who liked each stop.
 
 **Safety:** late-night stops for solo travelers stay near where they're staying.
 
@@ -764,7 +770,7 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 ## 11. Strae shorts builder (R25)
 
-**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there. Nothing is built yet.
+**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there. The shot list format and saved API answers are built; no stage is yet.
 
 **What "fully automated" means here.** Nobody picks topics, searches for footage, edits or uploads. The one thing a person does is watch the finished short and press approve or reject (rule 9 in section 3).
 
@@ -875,7 +881,7 @@ pipeline/
 
 **One setup change first.** The app's type check reads every TypeScript file in the repo, so a pipeline file that uses its own packages would fail everyone's checks. In the same pull request that creates `pipeline/package.json`, add `pipeline` to `exclude` in the root `tsconfig.json`, and add a separate job to `checks.yml` that installs, type-checks and tests `pipeline/`.
 
-**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and `SUPABASE_SECRET_KEY` are already in `.env.example`. Add `PEXELS_API_KEY` and `INWORLD_API_KEY`.
+**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PEXELS_API_KEY`, `INWORLD_API_KEY` and `SUPABASE_SECRET_KEY` are in `.env.example`.
 
 ### Build order
 
@@ -926,6 +932,7 @@ npm test                                  # uses fixtures, needs no keys
 | Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
+| Hours and ticket prices | Hours from OpenStreetMap first, kept in their own table because of its license. Then venues' own websites, for the hours it lacks and for ticket prices: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. If the two disagree, the venue's own site wins. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
 | Travel times | Self-hosted OSRM, cached in `travel_times` |
 | Tours and prices | Viator and GetYourGuide partner APIs |
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
@@ -937,9 +944,11 @@ npm test                                  # uses fixtures, needs no keys
 
 **A development build, not Expo Go.** Expo Go can only run the native code it ships with, and Mapbox isn't in it, so we use our own development build from the first day (decided December 24, 2026). It needs the Apple Developer account. Adding a package with native code means a new build on all three phones, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package. Whether Apple purchases through `expo-iap` need anything more is still to confirm.
 
-Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors" on every map, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
+Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map and wherever we show hours that came from it, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
 
 ## 13. Data model
+
+The Phase 1 tables as built are in [tables.md](tables.md), with what differs from this section and why.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -949,10 +958,10 @@ Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors"
 | `strae_shorts` | clip, shot list, fact sources, stock clip IDs and authors, voice ID, music track ID, reviewer, approved_at | Proof of rights and facts for every team-made short |
 | `consents` | user or creator, document, version, accepted_at, withdrawn_at | Terms, privacy policy, AI data sharing, marketing messages |
 | `creators` | platform handles, connected accounts, verified flag, local badge, license signed, country | Local badge requires ID and residence check |
-| `places` | Foursquare or Overture ID, OpenStreetMap ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
+| `places` | Foursquare or Overture ID, OpenStreetMap ID, Mapbox ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
 | `interactions` | user, clip, like, save, share, watch seconds, skip | Ranking input |
-| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. Only the owner changes dates |
+| `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates and budget |
 | `trip_chats` | trip, members, roles, invite token and when it expires | Realtime channel per chat; messages and clip shares stored in chat_messages. Invite links last seven days |
 | `trip_items` | trip, place, day, start and end time, price snapshot and when checked, booking link, votes, reason, source clip, locked by user | The itinerary itself |
 | `plan_runs` | trip, trigger (new, edit), brief snapshot, candidate pool size, model and prompt version, tool calls, validation errors, retries, latency, cost | Debugging and the test set for the planning agent |
@@ -967,13 +976,14 @@ Show the required credits: Foursquare, Overture, "© OpenStreetMap contributors"
 | `want_to` | user, place or destination, added by (user or AI), reason (a clip, a search, a friend), source clip | Want to go. Also a taste signal for the planner |
 | `friendships` | requester, addressee, status (requested, accepted), accepted at | Friends are approved, never automatic |
 | `follows` | user, creator | Feeds Following |
-| `blocks` | blocker, blocked | Applied to the feed, search, chats and boards |
+| `blocks` | blocker, blocked | Applied to the feed, search, profiles and boards. Two people who share a trip still see each other's messages in its chat |
 | `notifications` | user, kind, what it opens, read at | The list behind the bell; push uses the same rows |
 | `story_cards` | user, trip, style, which numbers show, made at | The Cards tab on the profile. The image itself is made on the phone |
 | `trip_photos` | user, trip or past place, city, file, screening status | Later, with the trip book. In Phase 1 photos stay on the phone |
 | `code_requests` | phone number (hashed), device, country, time, cost, result | Enforces the code limits |
 | `schools` | name, email domains, members, cup score | Campus boards and the Spring Break Cup |
 | `reports` | reporter, target, reason, status | Impersonation, scams, wrong tags, content |
+| `removal_requests` | reference, kind (copyright, intimate image), signature, contact details, where the clip is, due and handled times, outcome | From the website's two forms, with no account. Due 48 hours after it arrives. Never goes to an AI model |
 
 Also needed: `trip_chat_members`, `chat_messages`, `travel_times` (cached by place pair and mode) and `payouts`.
 
@@ -1001,7 +1011,7 @@ Create tables in this order, since later ones point to earlier ones:
 | Trips, chats, polls | Trip members | Trip members |
 | Trip photos (later) | The user and friends | The user |
 | Trip books | Trip members, plus anyone with a live link through the server | Trip members |
-| Licenses, code requests, earnings, reports | Server | Server |
+| Licenses, code requests, earnings, reports, removal requests | Server | Server |
 
 Every pull request runs a test that signs in as two strangers and confirms neither can see the other's trips, chats, birth date, visits or scores. A second pair, who are friends, checks that "Only you" still hides everything.
 
@@ -1009,18 +1019,19 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 
 | Function | Does |
 | --- | --- |
-| `complete-signup` | Checks age, saves accepted terms, creates the profile |
+| `complete_signup` | Checks age, saves accepted terms, creates the profile. A database function, so all of it happens or none of it does |
 | `create-upload` | Returns a one-time upload link |
 | `video-webhook` | Starts checks and tagging when a clip is ready |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
-| `cast-vote` | Records votes and adds or removes the stop when a poll passes |
-| `join-trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member |
-| `match-contacts` | Finds friends from hashed phone numbers sent by the phone; stores none of them |
+| `cast_vote` | Records votes and adds or removes the stop when a poll passes. A database function, like `complete_signup` |
+| `join_trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member. A database function, like `complete_signup` |
+| `match_contacts` | Finds friends from hashed phone numbers sent by the phone; stores none of them. A database function, like `complete_signup` |
 | `export-data` | Builds the copy offered under Your data |
 | `sign-license` | Stores the license and turns on the Creator badge |
 | `trip-book` | Drafts a book, and returns its content for a valid link |
 | `verify-purchase` | Checks a design pack purchase with Apple, then unlocks it |
+| `removal-request` | Saves a request from the website's copyright or intimate-image form, with no account needed |
 | `send-push` | Sends notifications |
 | `delete-account` | Removes a user's data, and revokes Apple's sign-in token (confirm) |
 
@@ -1031,7 +1042,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 - **No video or image processing.** Libraries that need several threads, such as `sharp`, don't run there.
 - **Run `get-feed` and `build-plan` in the database's region.** By default functions run near the user, which makes every database call slower.
 
-**Vote counting:** `cast-vote` saves the vote and settles the poll in one database transaction, so two votes at the same moment can't add a place twice.
+**Vote counting:** `cast_vote` saves the vote and settles the poll in one database transaction, so two votes at the same moment can't add a place twice.
 
 **When a service is down**
 
@@ -1055,7 +1066,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Takedown and license-end check | Daily; intimate-image requests alert a person at once |
 | Strae shorts builder | Nightly, on our own machine rather than Supabase (section 11) |
 | Place embeddings | Nightly |
-| Opening hours refresh | Weekly, and again for trips starting within 14 days |
+| Opening hours refresh | Weekly for places with OpenStreetMap hours or a readable website, and again for trips starting within 14 days |
 | Post-trip ranking prompt | The day after a trip ends |
 
 **Realtime:** chat and poll channels are private and use the trip membership rule.
@@ -1072,6 +1083,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `supabase/migrations/` | Table changes and access rules, in SQL | Shared |
 | `supabase/functions/` | Edge functions; plain logic goes in `_shared/` | Shared |
 | `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/` | Ishaan |
+| `site/` | The website: policy pages and removal forms, as plain static pages | Alex |
 | `docs/` | This file, decisions, current work | Shared |
 
 - **Shared shapes.** Define them once with Zod. Early on, check that a deployed edge function can import the shapes file from `src/lib/`. If it can't, move the file to `supabase/functions/_shared/` and import it from there in the app.
@@ -1207,6 +1219,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Miles are city to city | No need to follow anyone's route |
 | TypeScript everywhere, no Python | One language and shared types across the app, server and scripts, and no extra server to run |
 | Own places database | Open data can be stored, searched and embedded |
+| Hours come from OpenStreetMap first, then venues' own websites, for places people will see | OpenStreetMap is free but covers under a tenth of our places. Mapbox and Google don't let us store theirs |
 | Rank comes from cities visited | Rank should come from traveling. Photos may break ties later, once trip photos are stored |
 | Every feature stays free | Design packs change looks, never what the app can do |
 | Inworld for voice, Pixabay for shorts music | Clear licenses and word timings for captions |
@@ -1240,6 +1253,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
+16. Closed: hours come from OpenStreetMap first, then venues' own websites. Ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
 
 ## 20. Changing this file
 
@@ -1277,6 +1291,10 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | Opening hours come from OpenStreetMap first, then venues' own websites. Reading hours and ticket prices there is the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
+| 2026-12-25 | Budget is a slider, and each trip has one budget per person for the whole trip, the same for everyone in the group |
+| 2026-12-25 | A block changes nothing in the chat of a trip two people share |
+| 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |

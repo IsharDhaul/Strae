@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -17,14 +17,29 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishaan: Instagram, clips and AI
 
-- **Doing now:** accepting the repo invite and running the starter app on my iPhone
-- **Next:** create the Supabase project, set up the Instagram and Meta accounts, then test about 20 creator accounts
+- **Doing now:** F5 (`pipeline/` setup) is finished and merged. Agreeing the plan for opening hours with Ishar and Alex
+- **Next:** C2 (the shorts builder, quick clips), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts, then test about 20 creator accounts
 - **Blocked by:** nothing
 
 ## Alex: shared backend
 
-- **Doing now:** accepting the repo invite and running the starter app on my iPhone
-- **Next:** to be agreed
+- **Doing now:** F2 (every Phase 1 table) is finished. The tables and access rules are in the real Supabase project. They match the private copy we tested, and signed-out visitors are refused. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
+- **Also open:** B2 (places). The city list and the places import are built, the ten launch cities' famous sights are checked. The city list (137,607 cities) and all ten launch areas (441,929 places) are in the real Supabase project, and their landmarks show there. Misplaced copies of famous sights are cleaned out, though a few with unusual names may be left. Hours and costs are missing, because the open data has none. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
+- **Also open:** B12 (safety pages). The pages, both removal forms and the function that saves them are written and tested on a private copy, not published
+- **B12 needs from all three of us:** a domain (D9), a legal name and street address to show, and someone to read the upload terms
+- **Also open:** a place can now hold its Mapbox ID in the code (`places.mapbox_id`). It is not in the real Supabase project until Alex says yes, and nothing fills it in yet: that comes with live lookups, which need a Mapbox token
+- **Also open:** B1 (sign-up). The database side is written and tested: the age check, the stored terms, usernames and confirmed phones. The three sign-in packages are in, and a sign-in is now kept in the phone's secure storage, untested on an iPhone. The rest waits for F3 (`account.ts`), and Twilio, Apple and Google
+- **Also open:** B5 (trips). The database side of invite links, joining, and adding places to a trip with one person is written and tested. `trips.ts` waits for F3
+- **Also open:** B3 (the globe). The database side of past trips, miles and finished trips is written and tested. `globe.ts` and `cards.ts` wait for F3
+- **Also open:** B6 (chat and votes). The votes are written and tested in the database. Live updates are switched on in the database, untested between two phones. `chat.ts` waits for F3
+- **Also open:** B11 (search). Finding places, people and clips, and "did you mean", are written and tested in the database. `search.ts` waits for F3
+- **Also open:** B4 (friends). Contact matching and the counts friends see are written and tested in the database. `friends.ts` waits for F3. **All three of us:** should people be able to turn off being found by their number?
+- **Also open:** B7 (rankings). Ranking, scores and the boards are written and tested in the database. `rankings.ts` waits for F3
+- **Also open:** B8 (notifications). The list behind the bell writes itself in the database, tested. `notifications.ts` waits for F3, and pushes to a phone wait for F4
+- **Also open:** B9 (safety). Downloading a copy of your data, and the report queue, are written and tested in the database. Deleting an account waits for C3, because clip files have to go too. **All three of us:** how many strikes end upload rights?
+- **None of the migrations from `20261226040000` on are in the real Supabase project yet.** They wait for Alex's yes
+- **Next:** find a source for hours and costs
+- **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing
 
 ## Shared: backend

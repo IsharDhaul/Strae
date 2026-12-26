@@ -42,7 +42,10 @@ npm install
 cp .env.example .env
 ```
 
-Then fill in `.env` as described in step 5.
+The app still opens with `.env` empty, but the map needs the Mapbox token from step 5. Anything that talks to Supabase needs two lines filled in. In the Supabase dashboard, open the "strae" project and press "Connect" to find both:
+
+- `EXPO_PUBLIC_SUPABASE_URL`: the project URL
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key, which starts with `sb_publishable_`. Never use a secret key here, because anything named `EXPO_PUBLIC_` ships inside the app
 
 ### 5. Get the accounts
 
@@ -146,6 +149,7 @@ If someone else changed `package.json`, run `npm install` after `git pull`.
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | Database changes and backend code | Shared |
 | `pipeline/` | Getting clips in, tagging, taste scoring | Ishaan |
+| `site/` | The website: policies and removal forms | Alex |
 | `docs/` | Decisions, tasks and the Phase 0 checklist | Shared |
 
 Anyone can edit anything. The names show who to ask first.

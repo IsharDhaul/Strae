@@ -1,0 +1,189 @@
+# Tables
+
+**Status:** merged at Alex's call before Ishar and Ishaan had gone through the list. The guesses below can still change, but a change is now a new migration, never an edit.
+
+Every Phase 1 table, in plain words. The exact fields and rules are in [the migrations](../supabase/migrations/). "Server" means only our backend code can touch it, never the app directly.
+
+## People
+
+| Table | Holds | Read by | Changed by |
+|---|---|---|---|
+| `users` | Name, username, birth date, travel style, who can see, upload tier | You | You, except birth date, tier and confirmed phone |
+| `taste_profiles` | Your taste as numbers, for the feed | Server | Server |
+| `consents` | Each document you accepted, its version and when | You | You |
+| `strikes` | Strikes and warnings on uploads | You | Server |
+| `creators` | One row turns on the Creator badge; where they live and a short bio | Anyone who can see that person | Server |
+| `friendships` | Requests and friends | Both people | Both people |
+| `follows` | Who follows which creator | Both people | The follower |
+| `blocks` | Who blocked whom | Only the person who blocked | The person who blocked |
+| `board_hides` | Friends you don't want on your own boards | You | You |
+| `contact_lookups` | How many contacts someone looked up today, never which | Server | Server |
+
+## Places and clips
+
+| Table | Holds | Read by | Changed by |
+|---|---|---|---|
+| `cities` | The app's own city list, by GeoNames ID, with a region and a photo | Anyone signed in | Server |
+| `places` | Our places: kind, location, neighborhood, a short description, hours and cost where known, and its Mapbox ID once someone has looked it up | Anyone signed in. Nightlife is hidden under 18 | Server |
+| `place_signals` | Similarity numbers and quality per place | Server | Server |
+| `travel_times` | Saved travel times between two places | Server | Server |
+| `clips` | Caption, city, status, video ID, like count | Anyone signed in, once live. The uploader always | Server |
+| `clip_signals` | Tags, similarity numbers and quality per clip | Server | Server |
+| `clip_places` | Places in a clip and the second each appears | Anyone who can see the clip | Server |
+| `clip_place_flags` | "This isn't that place" | The person who flagged it | The person who flagged it |
+| `licenses` | The right to show each clip | Server | Server |
+| `strae_shorts` | Shot list, facts and footage credits for our shorts | Server | Server |
+| `interactions` | One row per person per clip: like, share, watch, skip, not interested | You | You |
+| `search_misses` | Searches that found nothing, without who searched | Server | Server |
+
+## Trips
+
+| Table | Holds | Read by | Changed by |
+|---|---|---|---|
+| `trips` | Name, destination, dates, where it starts from, the group's budget | Members | Members. Dates and budget: the owner and contributors. Deleting and handing over: the owner |
+| `trip_members` | Who is on it, who is a contributor, and each person's own settings | Members | Your own settings, and leaving. The owner can remove people and choose contributors |
+| `trip_invites` | Invite links, stored scrambled, for seven days | Server | Server |
+| `trip_items` | The stops of the plan | Members | Server |
+| `trip_legs` | The journeys the reveal shows, such as the train in: its name, stops, distance, fare and line on the map | Members | Server |
+| `trip_ideas` | Places with no day yet | Members | Server |
+| `trip_polls`, `poll_votes` | Votes, and each person's answer | Members | Server |
+| `chat_messages` | Messages, shared clips, vote cards, Strae's suggestions | Members | Members, for messages and clips |
+| `suggestion_places` | The places on one of Strae's suggestions, each with its own vote | Members | Server |
+| `plan_runs` | A log of each time the planner ran | Server | Server |
+
+## Been, and the rest
+
+| Table | Holds | Read by | Changed by |
+|---|---|---|---|
+| `past_trips` | A finished trip: name, month, how it was added | You | You |
+| `visits` | Each city been to: days, order, miles | You. Friends see cities only | You |
+| `rankings` | Your order and score for countries, cities and trips | You. Friends see countries and cities | Server, because a score is never typed. You can remove one |
+| `comparisons` | Each this-or-that answer | You | Server |
+| `want_to` | Want to go | You | You |
+| `story_cards` | Cards you made | You | You |
+| `notifications` | The list behind the bell | You | Server. You mark them read |
+| `notification_settings` | One switch per kind. Only votes start on | You | You |
+| `push_tokens` | Which phone to notify | You | Server |
+| `reports` | Reports of clips, people and messages | Server | Anyone signed in can send one |
+| `code_requests` | Limits on phone codes | Server | Server |
+| `config` | Weights and limits we tune, kept out of the repo | Server | Server |
+
+**What friends see** comes through three views, not the tables: `people` (name, username, photo, badge), `shared_visits` (cities only) and `shared_rankings`. They leave out months, dates, days and any place someone may still be.
+
+## The shape of `places.hours`
+
+A draft for C11, agreed before the first row is saved. Empty means unknown. Times are local to the place.
+
+- `always`: true for a place that never closes, such as a bridge
+- `weekly`: for each day, a list of opening and closing times. An empty list means closed. Two entries mean a midday break. A closing time earlier than its opening time is the next morning
+- `seasons`: for hours that change through the year, such as April to October. Each has a first and last day, without a year, and its own `weekly`. Outside every season, the main `weekly` applies
+- `exceptions`: dates with different hours, such as holidays. They win over `weekly` and `seasons`
+- `lastEntry`: minutes before closing, where a venue gives it
+
+`hours_source` holds the link to the page, and `hours_checked_on` the date we read it.
+
+Hours from OpenStreetMap use the same shape but never go in this column. C11 adds a separate table for them, because of its license. If both have hours for a place, `places.hours` wins.
+
+## Sign-up
+
+Two functions the app calls once Supabase knows who someone is:
+
+- **`complete_signup`** checks the birth date, then makes the account and stores the accepted terms, privacy policy and community rules in one step. Under 16, it deletes the sign-in and keeps nothing.
+- **`is_username_free`** answers yes or no for one exact username.
+
+A confirmed phone number is copied to `users` by itself, whenever it is added, changed or removed.
+
+## Friends
+
+- **`get_globe_counts`** gives a person's cities, countries and days away, only to those they let see. It leaves out anywhere they may still be, and miles, which are personal.
+- **`match_contacts`** finds people whose confirmed number is in your contacts. The phone scrambles the numbers first and we keep none, only how many were looked up. A daily limit stops anyone trying every number there is. It is 5,000 unless `contact_lookups_per_day` in `config` says otherwise.
+
+## Trips
+
+Five functions, because the app can't write these tables itself:
+
+- **`create_trip_invite`** gives any member a link's secret part, once. It lasts seven days.
+- **`get_trip_invite`** is the card someone sees before joining: the trip's name, city, dates, number of members and who invited them.
+- **`join_trip`** adds the person and says so in the chat. It refuses an old link and a thirteenth person.
+- **`add_trip_ideas`** and **`remove_trip_idea`** work at once, only on a trip with one person. Adding stops once the trip has a plan, because the planner has to find a time. A group votes (B6).
+
+When someone leaves, the links they made stop working. When someone is removed, every open link to the trip stops, so they can't come straight back.
+
+## Votes
+
+- **`propose_places`** opens one vote for each place, with the person's own yes and a card in the chat. **`propose_removal`** does the same to drop a stop, and **`propose_suggestion`** puts one of Strae's suggestions to the vote.
+- **`cast_vote`** saves an answer, which can change until the vote closes. More than half of everyone on the trip passes it at once.
+- **After 48 hours** a timer in the database, checked every minute, settles it by the majority of votes cast. A tie leaves things as they are.
+- When someone leaves the trip, their answer stops counting and open votes are checked again.
+- **A passed place goes to the trip's ideas,** not into the plan. Giving it a day waits for the planner (C8), because no plan is shown until our code has checked it. Swaps wait for the same reason.
+
+## Rankings and boards
+
+- **`save_ranking`** ranks a city, country or past trip you have been to, or ranks it again. The phone asks the this-or-that questions, then sends the reaction, where it belongs and the answers. **`move_ranking`** is dragging a row.
+- **Scores** come only from the order, spread evenly inside Loved (6.7 to 10), Fine (3.4 to 6.6) and Not for me (0 to 3.3). Taking a city off your globe takes its ranking with it.
+- **`get_board`** gives one measure at a time: cities, countries, days away or flights. Friends counts everything they let you see. Everyone counts only trips since each person joined, lists only people who chose Everyone, and is locked under 18. People with the same number share a place.
+- A score for a place someone may still be in is hidden from friends, and so is the gap it would leave.
+- **A flight** is any leg marked as by plane. That is a guess until the PRD's open question 9 is answered.
+
+## Notifications and live chat
+
+- **The database writes every line itself** when a vote opens, the group drops a stop, the dates change, someone sends a message or a clip, Strae suggests something, or a friend request arrives. Nobody gets a line for what they did themselves.
+- **Lines never name a place,** because a member under 18 may not see it, and never repeat what a message said. `poll_id` leads to the vote, so the screen can put open votes first.
+- Each trip has one unread chat line, which moves up with every message. Leaving a trip removes its lines. Taking back a friend request removes that one.
+- **The switches are for pushes only.** The list always has everything. Sending a push (`send-push`) waits for the development build (F4).
+- **`save_push_token`** remembers a phone. If someone else signs in on it, it moves to them.
+- **Live updates** are on for messages, votes, answers and notifications. Supabase sends a change only to people whose access rules let them read it.
+
+## Your data and reports
+
+- **`export_my_data`** is Settings, download a copy. It returns everything we hold about the person asking. Other people appear only by username. A test fails when a new table about people is added, until someone decides whether the copy needs it.
+- **`private.report_queue`** is every open report, oldest first, with what it is about and how many strikes that person has. The app can't reach it. We read it in the Supabase dashboard.
+- **`private.handle_report`** closes a report, and every other one about the same thing. It can take a clip down and give a strike or a warning. The person sees what we wrote as the reason.
+- **Not built:** ending upload rights after repeat strikes, which needs a number from us and the upload code (C3), and deleting an account, which has to remove clip files (C3).
+
+## Search
+
+- **`search_places`** finds cities and places by any part of the name, whatever the accents or capitals. Exact names come first. Under 18 never finds nightlife.
+- **`search_people`** finds people you have a link to by part of their name. Anyone else is found only by their whole username, so nobody can page through strangers (rule 23).
+- **`search_clips`** finds live clips by caption, city or a place in them.
+- **`search_missed`** is for a search that found nothing. It offers the name it was probably meant to be, or counts the miss, without who searched. Emails and phone numbers are never kept. **Ishaan:** a missed search can still be someone's name, so the shorts topic picker must not send these to an AI model as they are (rule 17).
+
+The two search indexes take about 43 MB with every city and place we have now.
+
+## Past trips and miles
+
+- **`add_past_trips`** and **`replace_past_trip`** save a trip with all its cities, or nothing. They take only what may leave the phone: a name, a month, cities and days.
+- **`add_finished_trips`** puts your Strae trips that have ended on your globe, once each. The app calls it when it opens the globe. One you remove does not come back.
+- **Miles** between cities are worked out here, in a straight line, from the city list. Home is never involved. A Strae trip records only its destination city for now, not each city its plan passed through.
+- **When friends see a past trip:** we only know its month, so it waits until that month has ended and its number of days has gone by (rule 15). With a month but no number of days it waits another 31 days. One added with no month shows at once.
+- **What counts for miles:** a trip from a month after you joined. The month you joined in counts as before.
+
+## Where this differs from PRD section 13
+
+- **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
+- **New tables** the screens or rules need: `cities`, `past_trips`, `trip_legs`, `poll_votes`, `suggestion_places`, `board_hides`, `clip_place_flags`, `strikes`, `notification_settings`, `push_tokens`, `search_misses` and `config`.
+- **Similarity numbers and quality scores** sit in their own tables, so they are never sent to a phone.
+- **The server writes stops, ideas and votes,** where the PRD says trip members. Otherwise the app could skip the vote or our plan check.
+- **Someone you block is not told.** The PRD lets both people read a block.
+- **Anyone signed in can send a report.** The PRD says server only. Nobody can read one back.
+- **Left out until they are designed:** `trip_books`, `trip_photos`, `purchases`, `schools`, `booking_clicks`, `earnings` and `payouts`, plus booking fields on places and stops.
+
+## Guesses to check
+
+1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates and the budget. **Ishar confirmed the handover and contributors,** and who gets the trip when the owner leaves is still for the three of us.
+2. Usernames are 3 to 30 lowercase letters, numbers, dots or underscores. Trip names are up to 80 characters, messages up to 2,000.
+3. Blocking someone changes nothing in a trip you share: you both still see each other's messages there. It works everywhere else. **Alex chose this.**
+4. Anyone signed in can see the name and photo of a person with a live clip.
+5. A trip has both dates or neither.
+6. Similarity numbers have 768 values. **Ishaan:** this has to match the model you pick for tagging.
+
+## From Ishar's check against the mock
+
+Ishar's comment on pull request 13 lists what the mock shows and the contract doesn't carry. Where that needs storing, it is in these tables: city photos and regions, place descriptions and neighborhoods, details of each journey, walking distance and line, suggestions with several places, who did a notification, a creator's bio, how each miles leg was travelled, a clip's cover frame, hiding a friend from the boards, the "filmed without agreeing" report reason, and the community rules.
+
+Counts, scores, join dates and "who liked it" can be worked out from what is stored. Still open:
+
+1. **Best months** for a city (screen 3.4). Nobody has said where they come from, so there is no field.
+2. **Where a ranking notification opens.** It has no kind yet.
+
+**Budget is settled by Alex:** a slider, and one budget on each trip: what each person spends over the whole trip, the same for everyone. Someone's own budget in Settings stays a private amount per day. The mock's three ranges (screen 7.13) need redrawing.

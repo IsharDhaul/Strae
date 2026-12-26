@@ -9,6 +9,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.strae.app.dev",
+      "usesAppleSignIn": true,
       "icon": "./assets/expo.icon"
     },
     "android": {
@@ -39,7 +40,10 @@
         {
           "RNMapboxMapsVersion": "11.33.0"
         }
-      ]
+      ],
+      "expo-apple-authentication",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
