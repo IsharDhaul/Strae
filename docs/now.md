@@ -31,6 +31,8 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** B5 (trips). The database side of invite links, joining, and adding places to a trip with one person is written and tested. `trips.ts` waits for F3
 - **Also open:** B3 (the globe). The database side of past trips, miles and finished trips is written and tested. `globe.ts` and `cards.ts` wait for F3
 - **Also open:** B6 (chat and votes). The votes are written and tested in the database. `chat.ts`, live updates and notifications are not started
+- **Also open:** B11 (search). Finding places, people and clips, and "did you mean", are written and tested in the database. `search.ts` waits for F3
+- **None of the migrations from `20261226040000` on are in the real Supabase project yet.** They wait for Alex's yes
 - **Next:** find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing

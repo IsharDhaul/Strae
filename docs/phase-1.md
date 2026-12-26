@@ -163,7 +163,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B8 | M2 | The notifications list and push, with one switch per kind | `src/lib/data/notifications.ts`, `supabase/functions/send-push/` | F4 | An open vote reaches a locked iPhone |
 | B9 | M3 | Safety: the queue for reports, the strike log, download a copy, delete account | `supabase/functions/delete-account/`, `supabase/functions/export-data/` | C3 for removing clip files | Deleting a test account removes its rows and its clips |
 | B10 | M3 | Release: privacy policy and terms pages, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | F4, and everything in M1 | A friend installs Strae from TestFlight |
-| B11 | M2 | Search across places, people and clips, with typo tolerance | `src/lib/data/search.ts` | Nothing more | "Lisbom" offers Lisbon on an iPhone |
+| B11 | M2 | Search across places, people and clips, with typo tolerance | `src/lib/data/search.ts`, the search functions in `supabase/migrations/` | Nothing more | "Lisbom" offers Lisbon on an iPhone |
 | B12 | M1 | Upload safety pages on our domain: the upload terms, the public copyright page with its takedown form, the intimate-image removal form that works without an account, and the child-safety reporting process | The static site for policy pages | D9. Needs neither F2 nor F3 | A test removal request sent from each form reaches us |
 
 **What Alex can run side by side**
