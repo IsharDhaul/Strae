@@ -8,11 +8,12 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishar: frontend and design
 
-- **Doing now:** F1 (app shell), F3 (the contract: everything we agreed on the call is in, ready to merge once I have checked it) and F4 (the development build), each in its own worktree
+- **Doing now:** F4 (the development build). The code for F1 (app shell), F3 (the contract) and F4's setup is merged
 - **F1 so far:** the fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Not tested on an iPhone yet, so F1 is not done
-- **F4 so far:** Mapbox, the cloud build settings and a map test screen, opened with `strae://map-test`, are set up. **The cloud simulator build passed on 26 December**, so the app compiles with Mapbox. Nobody has opened that build, so the map itself is untested. Both packages have native code, so all three of us need the first iPhone build. Setup steps are in the README
+- **F4 so far:** Mapbox, the cloud build settings and a map test screen, opened with `strae://map-test`, are set up. **The cloud simulator build passed on 26 December**, so the app compiles with Mapbox. Nobody has opened that build, so the map itself is untested. Setup steps are in the README
+- **Native packages:** the other eight Phase 1 needs are now installed, with their permission messages in `app.json`: video, photo picker, photo library, location, notifications, contacts, and two for story cards. They were added after that cloud build, so they have not been compiled yet. **Ishaan and Alex:** run `npm install` after pulling. All three of us need the first iPhone build
 - **How I'm testing:** I'm not using Xcode or the iPhone simulator. Until the Apple Developer account is active I check screens in a browser. After that, Expo builds the app in the cloud and I test on my iPhone
-- **Next:** once F3 merges, S5 (Reels), S6 (Trips) and S11 (Post a clip). When Apple approves the developer account, the first build on our iPhones
+- **Next:** S5 (Reels), S6 (Trips) and S11 (Post a clip). Another cloud simulator build to check the new packages compile. When Apple approves the developer account, the first build on our iPhones
 - **Blocked by:** Apple approving the developer account, for anything on a phone. It is paid for and pending
 
 ## Ishaan: Instagram, clips and AI
