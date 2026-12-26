@@ -6,7 +6,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import type { Database } from '../database-types';
 import { localDay } from '../dates';
-import { ask, askAuth, authError, myId } from '../request';
+import { ask, askAuth, askCount, authError, myId } from '../request';
 import {
   DataError,
   type Account,
@@ -146,13 +146,13 @@ export async function getDataSummary(): Promise<DataSummary> {
   const id = await myId();
   const [counts, pastTrips, trips, rankings, likes, clips, friends] = await Promise.all([
     ask(supabase.rpc('get_globe_counts', { person_id: id })),
-    count(supabase.from('past_trips').select('*', { count: 'exact', head: true })),
-    count(supabase.from('trips').select('*', { count: 'exact', head: true })),
-    count(supabase.from('rankings').select('*', { count: 'exact', head: true })),
-    count(supabase.from('interactions').select('*', { count: 'exact', head: true }).not('liked_at', 'is', null)),
+    askCount(supabase.from('past_trips').select('*', { count: 'exact', head: true })),
+    askCount(supabase.from('trips').select('*', { count: 'exact', head: true })),
+    askCount(supabase.from('rankings').select('*', { count: 'exact', head: true })),
+    askCount(supabase.from('interactions').select('*', { count: 'exact', head: true }).not('liked_at', 'is', null)),
     // Everyone can read live clips, so this one has to say whose.
-    count(supabase.from('clips').select('*', { count: 'exact', head: true }).eq('uploader_id', id)),
-    count(supabase.from('friendships').select('*', { count: 'exact', head: true }).eq('status', 'accepted')),
+    askCount(supabase.from('clips').select('*', { count: 'exact', head: true }).eq('uploader_id', id)),
+    askCount(supabase.from('friendships').select('*', { count: 'exact', head: true }).eq('status', 'accepted')),
   ]);
   return { pastTrips, cities: counts[0]?.cities ?? 0, trips, rankings, likes, clips, friends };
 }
@@ -218,7 +218,7 @@ async function readAccount(session: Session): Promise<Account | null> {
   const [row, uploadTerms, creator] = await Promise.all([
     ask(supabase.from('users').select().eq('id', id).maybeSingle()) as Promise<UserRow | null>,
     getDocument('upload-terms').then(({ version }) =>
-      count(
+      askCount(
         supabase
           .from('consents')
           .select('*', { count: 'exact', head: true })
@@ -227,7 +227,7 @@ async function readAccount(session: Session): Promise<Account | null> {
           .is('withdrawn_at', null),
       ),
     ),
-    count(supabase.from('creators').select('*', { count: 'exact', head: true }).eq('user_id', id)),
+    askCount(supabase.from('creators').select('*', { count: 'exact', head: true }).eq('user_id', id)),
   ]);
   if (!row) return null;
 
@@ -270,16 +270,6 @@ async function readAccount(session: Session): Promise<Account | null> {
     onboardingStep: row.onboarding_step,
     allowsAiPlanning: row.allows_ai_planning,
   };
-}
-
-type CountRequest = PromiseLike<{
-  count: number | null;
-  error: { message: string; code: string } | null;
-  status: number;
-}>;
-
-async function count(request: CountRequest): Promise<number> {
-  return ask(request.then(({ count: total, error, status }) => ({ data: total ?? 0, error, status })));
 }
 
 /** In UTC, like the database's own check, so the two never disagree on a birthday. */
