@@ -98,6 +98,7 @@ If someone else changed `package.json`, run `npm install` after `git pull`.
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | Database changes and backend code | Shared |
 | `pipeline/` | Getting clips in, tagging, taste scoring | Ishaan |
+| `site/` | The website: policies and removal forms | Alex |
 | `docs/` | Decisions, tasks and the Phase 0 checklist | Shared |
 
 Anyone can edit anything. The names show who to ask first.

@@ -1,0 +1,67 @@
+<h1>Copyright</h1>
+<p>If a clip on Strae uses your work without permission, send the form below. A complete request is handled within 48 hours. You don't need an account.</p>
+<p>Your work might be used lawfully without your permission, for example as fair use. A person who knowingly makes a false claim can be liable for the damage it causes. If you are unsure, ask a lawyer first.</p>
+
+<h2>Ask for a clip to be removed</h2>
+<form data-endpoint="{{SITE_REMOVAL_ENDPOINT}}" data-email="{{SITE_AGENT_EMAIL}}">
+  <input type="hidden" name="kind" value="copyright" />
+  <label>Your original work
+    <span class="hint">Say what it is, with a link to it if there is one.</span>
+    <textarea name="original_work" maxlength="2000" required></textarea>
+  </label>
+  <label>Where the clip is on Strae
+    <span class="hint">Paste the clip's link. In the app it is under More, then Copy link. Without a link, give the username and describe the clip.</span>
+    <textarea name="clip_location" maxlength="2000" required></textarea>
+  </label>
+  <label>Who owns the work, if it isn't you (optional)
+    <input name="on_behalf_of" maxlength="200" />
+  </label>
+  <label>Your email address
+    <input name="email" type="email" maxlength="320" autocomplete="email" required />
+  </label>
+  <label>Your phone number (optional)
+    <input name="phone" type="tel" maxlength="50" autocomplete="tel" />
+  </label>
+  <label>Your postal address (optional)
+    <input name="address" maxlength="500" autocomplete="street-address" />
+  </label>
+  <label class="tick"><input type="checkbox" name="good_faith" value="yes" required />
+    <span>I believe in good faith that this use is not authorized by the copyright owner, its agent or the law.</span>
+  </label>
+  <label class="tick"><input type="checkbox" name="accurate" value="yes" required />
+    <span>The information in this notice is accurate. Under penalty of perjury, I am the owner or am authorized to act for the owner.</span>
+  </label>
+  <label>Your full name
+    <span class="hint">Typing it here counts as your signature.</span>
+    <input name="signature" maxlength="200" autocomplete="name" required />
+  </label>
+  <p class="hint">The person who posted the clip can be sent this claim, including your name and email address, so that they can answer it.</p>
+  <button>Send request</button>
+  <div class="failed" role="alert" tabindex="-1" hidden></div>
+  <noscript><p class="failed">This form needs JavaScript. Email the same details to {{SITE_AGENT_EMAIL}} instead.</p></noscript>
+</form>
+<section class="sent note" tabindex="-1" hidden>
+  <h2>Request received</h2>
+  <p class="reference"></p>
+  <p>Keep this reference. A person reads the request and answers by email within 48 hours. To add something, write to <a href="mailto:{{SITE_AGENT_EMAIL}}">{{SITE_AGENT_EMAIL}}</a> with the reference.</p>
+</section>
+<script type="module" src="form.js"></script>
+
+<h2>Copyright agent</h2>
+<p>You can also send a notice by email or post. It needs everything the form asks for.</p>
+<p>{{SITE_AGENT_NAME}}<br />{{SITE_AGENT_ADDRESS}}<br />{{SITE_AGENT_PHONE}}<br /><a href="mailto:{{SITE_AGENT_EMAIL}}">{{SITE_AGENT_EMAIL}}</a></p>
+<p>Strae is run by {{SITE_OPERATOR_NAME}}, {{SITE_OPERATOR_ADDRESS}}.</p>
+
+<h2 id="counter-notice">If your clip was removed by mistake</h2>
+<p>You can answer the claim with a counter-notice. Email the copyright agent with:</p>
+<ul>
+  <li>which clip was removed, and where it was</li>
+  <li>this statement: "I swear, under penalty of perjury, that I have a good faith belief the clip was removed because of a mistake or misidentification"</li>
+  <li>your name, address and phone number</li>
+  <li>this statement: "I consent to the jurisdiction of the federal district court for my address, or, if I live outside the United States, any district where Strae may be found, and I will accept service of process from the person who sent the claim or their agent"</li>
+  <li>your full name, typed as your signature</li>
+</ul>
+<p>Strae sends the counter-notice to the person who made the claim. The clip goes back 10 to 14 business days later, unless that person says they have gone to court.</p>
+
+<h2>Repeat problems</h2>
+<p>Each upheld copyright claim is a strike. Repeat strikes end the right to post.</p>

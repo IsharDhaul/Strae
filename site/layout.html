@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0c0e" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src {{endpointOrigin}}; form-action 'none'; base-uri 'none'"
+    />
+    <title>{{title}} · Strae</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><a class="wordmark" href="index.html" aria-label="Strae, all policies">stræ</a></header>
+    <main>
+      {{draft}} {{body}}
+    </main>
+    <footer>
+      <a href="upload-terms.html">Upload terms</a>
+      <a href="copyright.html">Copyright</a>
+      <a href="intimate-images.html">Remove an intimate image</a>
+      <a href="child-safety.html">Child safety</a>
+    </footer>
+  </body>
+</html>
