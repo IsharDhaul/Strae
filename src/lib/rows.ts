@@ -1,6 +1,7 @@
 // Turns the database rows that several files in src/lib/data/ read into the shapes screens get.
-import type { BoardRow, ClipCredit, City, Day, Money, OpeningHours, Person, Place, PlaceKind, Price } from './shapes';
+import type { BoardRow, ClipCredit, City, Day, Money, OpeningHours, Person, Photo, Place, PlaceKind, Price } from './shapes';
 import type { Json } from './database-types';
+import { supabase } from './supabase';
 
 /** The columns `toCity` needs. Written once, so no request forgets one. */
 export const CITY = 'id, name, country_code, country, region, latitude, longitude, photo_url, photo_credit';
@@ -31,19 +32,27 @@ export function toCity(row: CityRow): City {
 }
 
 /** The columns `toPerson` needs, from the `people` view. */
+/** Where profile photos are kept. */
+export const PROFILE_PHOTOS = 'profile-photos';
+
 export const PERSON = 'id, name, username, photo_path';
 
-type PersonRow = { id: string | null; name: string | null; username: string | null };
+type PersonRow = { id: string | null; name: string | null; username: string | null; photo_path: string | null };
 
 /** The view answers with nothing for someone who deleted their account or is no longer linked to the reader. */
 export function toPersonOrNull(row: PersonRow | null): Person | null {
   return row && toPerson(row);
 }
 
-/** `photo` stays null until there is somewhere to keep profile photos (B1). */
 export function toPerson(row: PersonRow): Person {
   // Views may say null for any column. The name and username are empty only until onboarding.
-  return { id: row.id ?? '', name: row.name ?? '', username: row.username ?? '', photo: null };
+  return { id: row.id ?? '', name: row.name ?? '', username: row.username ?? '', photo: toProfilePhoto(row.photo_path) };
+}
+
+export function toProfilePhoto(path: string | null): Photo | null {
+  if (path === null) return null;
+  // Works the address out on the phone, without a request.
+  return { url: supabase.storage.from(PROFILE_PHOTOS).getPublicUrl(path).data.publicUrl, credit: null };
 }
 
 /** For a row of the `get_board` function. */
@@ -52,13 +61,14 @@ export function toBoardRow(row: {
   user_id: string;
   name: string;
   username: string;
+  photo_path: string | null;
   value: number;
   countries: number;
   days_away: number | null;
 }): BoardRow {
   return {
     position: row.place,
-    person: toPerson({ id: row.user_id, name: row.name, username: row.username }),
+    person: toPerson({ ...row, id: row.user_id }),
     value: row.value,
     countries: row.countries,
     daysAway: row.days_away,

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { PhotoFill } from '@/components/trips/photo';
 import { avatars } from '@/components/trips/sizes';
 import { initials } from '@/components/trips/words';
 import { Text } from '@/components/ui/text';
@@ -15,22 +16,26 @@ export function Avatars({ people, size }: { people: Person[]; size: 'large' | 's
   const shown = people.slice(0, avatars.shown);
   const rest = people.length - shown.length;
   const labels = [
-    ...shown.map((person) => ({ key: person.id, text: initials(person) })),
-    ...(rest > 0 ? [{ key: 'rest', text: `+${rest}` }] : []),
+    ...shown.map((person) => ({ key: person.id, text: initials(person), photo: person.photo })),
+    ...(rest > 0 ? [{ key: 'rest', text: `+${rest}`, photo: null }] : []),
   ];
 
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.row}>
-      {labels.map(({ key, text }, index) => (
+      {labels.map(({ key, text, photo }, index) => (
         <View
           key={key}
           style={[
             styles.avatar,
             { width: outer, height: outer, marginLeft: index === 0 ? -avatars.ring : step - outer },
           ]}>
-          <Text type="dockLabel" allowFontScaling={false}>
-            {text}
-          </Text>
+          {photo ? (
+            <PhotoFill photo={photo} />
+          ) : (
+            <Text type="dockLabel" allowFontScaling={false}>
+              {text}
+            </Text>
+          )}
         </View>
       ))}
     </View>
@@ -45,6 +50,7 @@ const styles = StyleSheet.create({
   avatar: {
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     borderRadius: radius.capsule,
     borderWidth: avatars.ring,
     borderColor: colors.bg,

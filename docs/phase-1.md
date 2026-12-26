@@ -6,6 +6,7 @@ Phase 1 is every screen in the mock, working on an iPhone with real data behind 
 
 - **What to build** is in [the PRD](prd.md), sections 4 to 7. **How it looks** is in [`DESIGN.md`](../DESIGN.md) and the mock. This file only says who builds what, in what order, and what each piece needs first.
 - Screen numbers such as 4.10 are page numbers in the mock's PDFs. `R` numbers are PRD requirements.
+- Screens 11.1 to 11.22 are in `Strae 11 Added screens.pdf`, in the same Drive folder. They were drawn after the mock, for rules the PRD had and the mock didn't, and each one names the screen it extends. Build the 11 version where a piece below lists one.
 - Work starts when [Phase 0](phase-0.md) is done. There is no outside deadline.
 
 ## Three choices that shape this plan
@@ -120,19 +121,19 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | ID | Milestone | Builds (mock screens) | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
 | S1 | M1 | The globe: night lights, dawn edge, lights and rings, routes, the plane, turning with the finger. Starts by testing whether Mapbox can draw it (PRD open question 12) | `src/components/globe/` | F4 | The sample globe turns smoothly on an iPhone 12 and passes VoiceOver |
-| S2 | M1 | Onboarding 1.1–1.26, including the photo import that runs on the phone | `src/app/(onboarding)/`, `src/lib/photo-import/` | S1 | A new person goes from welcome to a full globe on your iPhone, by each of the three photo answers |
+| S2 | M1 | Onboarding 1.1–1.26, including the photo import that runs on the phone. "Who can see it" is built from 11.19 and 11.20 | `src/app/(onboarding)/`, `src/lib/photo-import/` | S1 | A new person goes from welcome to a full globe on your iPhone, by each of the three photo answers |
 | S3 | M1 | Home 2.1–2.9: globe, counts, scroll, a place, a past trip, miles | `src/app/(tabs)/home/` | S1 | Home matches the mock in both states: first day and with trips |
 | S4 | M2 | Search 3.1–3.4 and the place page | `src/app/(tabs)/search/`, `src/app/place/` | Nothing more | You can search, miss, and open a place |
 | S5 | M1 | Reels 5.1–5.10: the player, like, add to trip, places in a clip, More, report, share, a creator. Also the "From Strae" badge and its credits sheet, which Ishar designs first because the mock doesn't draw them (PRD open question 15) | `src/app/(tabs)/reels/`, `src/app/creator/`, `src/components/clip/` | Nothing more | Sample clips swipe with no black frame, one sound plays at a time, and a sample short shows its badge and credits |
-| S6 | M1 | Trips 4.1–4.3, new trip 4.14, Want to go 4.27 | `src/app/(tabs)/trips/` (not `[trip]/`) | Nothing more | You can start a trip three ways and see it in the list and the calendar |
-| S7 | M1 | A trip 4.4–4.9 and 4.28: the plan sheet over the real map, a stop, the menu, people, settings, offline copy | `src/app/(tabs)/trips/[trip]/` (not `chat`), `src/components/map/` | F4 | The sheet rests at three heights over a map of the sample trip |
-| S8 | M2 | Trip chat and votes 4.10–4.13, and the notification ask 8.1–8.2 | `src/app/(tabs)/trips/[trip]/chat/` | Nothing more | A sample vote passes and the card closes itself |
+| S6 | M1 | Trips 4.1–4.3, new trip 4.14 with the budget slider from 11.1–11.5, Want to go 4.27 | `src/app/(tabs)/trips/` (not `[trip]/`) | Nothing more | You can start a trip three ways and see it in the list and the calendar |
+| S7 | M1 | A trip 4.4–4.9 and 4.28: the plan sheet over the real map, a stop, the menu, people, settings, offline copy. Also from section 11: the budget slider in trip settings (11.6, 11.7), an 18+ stop and its pin (11.10, 11.11), and leaving a trip you own (11.14–11.18) | `src/app/(tabs)/trips/[trip]/` (not `chat`), `src/components/map/` | F4 | The sheet rests at three heights over a map of the sample trip |
+| S8 | M2 | Trip chat and votes 4.10–4.13, and the notification ask 8.1–8.2. An 18+ idea and vote are built from 11.12 and 11.13 | `src/app/(tabs)/trips/[trip]/chat/` | Nothing more | A sample vote passes and the card closes itself |
 | S9 | M1 | First plan and the reveal 4.15–4.19 | `src/components/reveal/` | S1, S7 | The sample trip is revealed by train, boat and on foot, and a tap skips it |
 | S10 | M3 | Been, boards and ranking 4.20–4.26 | `src/app/been/` | Nothing more | You can rank a city in three steps and drag it to overrule |
 | S11 | M1 | Post a clip 6.1–6.6, for anyone 18 or older with a confirmed phone number and for signed creators. Under 18 it is locked with the reason | `src/app/post/` | Nothing more | You can pick, trim and describe a clip; an under-18 account sees it locked |
 | S12 | M3 | Story cards 6.7–6.11: pass, receipt, route, preview and share | `src/app/cards/`, `src/components/cards/` | S1 for the route card | The pass and receipt open in Instagram's story editor from your iPhone |
 | S13 | M2 | Profile and friends 7.1–7.6 | `src/app/profile/`, `src/app/friends/` | S1 | You can send, accept and open a friend on sample data |
-| S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
+| S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign. Travel style is built from 11.8 and 11.9, and Privacy from 11.21 and 11.22 | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
 | S15 | M3 | States pass: every empty, loading, failed, offline, under-18 and large-text state in section 9 of the mock | Small fixes inside each area's folder | The area being checked | Each state in the mock has been seen on an iPhone |
 
 **What Ishar can run side by side**
