@@ -21,6 +21,10 @@ npm run db -- stop
 
 Sign in as a sample person with `me@example.com` and `sample-password`. The others are at the top of `seed.sql`.
 
+In the app there are no passwords. Point `.env` at the private copy, using the address and the publishable key that `npm run db -- start` prints, and restart the dev server. Then sign in with a sample person's email or a new one. No email is really sent: the six-digit code shows up in the test inbox, whose link is printed too. This works in the simulator. A real iPhone can't reach your Mac at `127.0.0.1`, so use the Mac's own network address there.
+
+`templates/code.html` is the email with the code. The real project has its own copy of it, under Authentication, Emails in the dashboard, and that one still has to be changed from a link to a code.
+
 ## Adding a table
 
 A new table starts closed: the app can't read or change it. In the same migration, turn on row-level security, then add a `grant` and a policy for exactly what the app needs. A new function starts open to everyone, so write `revoke execute on function ... from public, anon` under it.
