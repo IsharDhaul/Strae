@@ -18,6 +18,7 @@ export type City = {
   longitude: number;
 };
 
+type Point = { latitude: number; longitude: number };
 type ListedCity = City & { radiusKm: number };
 
 /** Farther than this from every city's edge, a point has no city. */
@@ -25,6 +26,7 @@ const MAX_KM_FROM_EDGE = 50;
 /** The largest radius in the list. Must match build-cities.ts. */
 const MAX_RADIUS_KM = 35;
 const KM_PER_DEGREE = 111.2;
+const KM_PER_MILE = 1.609344;
 
 const cells: Record<string, string | undefined> = data.cells;
 const countries: Record<string, string | undefined> = data.countries;
@@ -54,6 +56,31 @@ export function findCity(latitude: number, longitude: number): City | null {
 
   const found = inside ?? nearest;
   return found && withoutRadius(found);
+}
+
+/** By GeoNames ID. Reads the list as text, because taking all of it apart is slow on a phone. */
+export function cityById(id: number): City | null {
+  const start = `${id}\t`;
+  for (const key of Object.keys(cells)) {
+    const text = cells[key];
+    if (text?.startsWith(start) || text?.includes(`\n${start}`)) {
+      const city = readCell(key).find((listed) => listed.id === id);
+      return city ? withoutRadius(city) : null;
+    }
+  }
+  return null;
+}
+
+/** Every city whose center is within this many miles, up to 50. */
+export function citiesWithin(miles: number, { latitude, longitude }: Point): City[] {
+  return [...citiesAround(latitude, longitude)]
+    .filter((city) => milesBetween(city, { latitude, longitude }) <= miles)
+    .map(withoutRadius);
+}
+
+/** In a straight line, not rounded. */
+export function milesBetween(a: Point, b: Point): number {
+  return kmBetween(a.latitude, a.longitude, b.latitude, b.longitude) / KM_PER_MILE;
 }
 
 /** Every city in the list. The pipeline copies these into the database; the app has no need to. */

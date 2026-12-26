@@ -127,7 +127,8 @@ When someone leaves, the links they made stop working. When someone is removed, 
 
 - **`save_ranking`** ranks a city, country or past trip you have been to, or ranks it again. The phone asks the this-or-that questions, then sends the reaction, where it belongs and the answers. **`move_ranking`** is dragging a row.
 - **Scores** come only from the order, spread evenly inside Loved (6.7 to 10), Fine (3.4 to 6.6) and Not for me (0 to 3.3). Taking a city off your globe takes its ranking with it.
-- **`get_board`** gives one measure at a time: cities, countries, days away or flights. Friends counts everything they let you see. Everyone counts only trips since each person joined, lists only people who chose Everyone, and is locked under 18. People with the same number share a place.
+- **`get_board`** gives one measure at a time: cities, countries, days away or flights. Friends counts everything they let you see. Everyone counts only trips since each person joined, lists only people who chose Everyone, and is locked under 18. People with the same number share a place. Each row also has its countries and days away, and your own says how many people are behind you.
+- **`get_friend_activity`** is the last 20 things friends did: a finished Strae trip, or a city ranked for the first time. It never sends a date, and leaves out places someone may still be in.
 - A score for a place someone may still be in is hidden from friends, and so is the gap it would leave.
 - **A flight** is any leg marked as by plane. That is a guess until the PRD's open question 9 is answered.
 
@@ -198,9 +199,7 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 | Needed | For | Owner |
 |---|---|---|
 | Search inside one city | "Search Venice" | Alex: B11 |
-| How many people are on a board, "ahead of 71%", and each row's second line | Boards | Alex: B7 |
 | Month joined for other people, "Knows Maya and Tess", follower counts, and how many saved a place | Friends, creators, place pages | Alex: B4, B11 |
-| An order for friends' recent activity, without showing dates | Home scroll | Alex: B3 |
 | Miles for a city the app was opened in | Automatic miles | Alex: B3 |
 | Somewhere to upload a profile photo | Edit profile | Alex: B1 |
 | State or region for each city, here and in the phone's own list | Telling two Bostons apart | Alex: B2 |

@@ -30,7 +30,7 @@ npm run load -- --cities-only     # just the city list
 
 Overture has no opening hours and no prices.
 
-`npm run cities` rebuilds the city list the app uses to name photos. The steps are at the top of `places/build-cities.ts`.
+`npm run cities` rebuilds the city list the app uses to name photos. The steps are at the top of `places/build-cities.ts`. `npm run metros` then rebuilds how many people live around each big city, which the app uses to pick someone's main city.
 
 ## Shorts
 
