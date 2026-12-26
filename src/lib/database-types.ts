@@ -2634,30 +2634,12 @@ export type Database = {
           city_id: number | null;
           country_code: string | null;
           kind: Database["public"]["Enums"]["rank_kind"];
-          position: number;
+          position: number | null;
           reaction: Database["public"]["Enums"]["reaction"];
           score: number;
           user_id: string;
         };
         ComputedFields: never;
-        Insert: {
-          city_id?: number | null;
-          country_code?: string | null;
-          kind?: Database["public"]["Enums"]["rank_kind"] | null;
-          position?: number | null;
-          reaction?: Database["public"]["Enums"]["reaction"] | null;
-          score?: number | null;
-          user_id?: string | null;
-        };
-        Update: {
-          city_id?: number | null;
-          country_code?: string | null;
-          kind?: Database["public"]["Enums"]["rank_kind"] | null;
-          position?: number | null;
-          reaction?: Database["public"]["Enums"]["reaction"] | null;
-          score?: number | null;
-          user_id?: string | null;
-        };
         Relationships: [
           {
             foreignKeyName: "rankings_city_id_fkey";
