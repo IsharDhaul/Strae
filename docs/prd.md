@@ -258,12 +258,12 @@ Creators who sign in with their license email get the badge automatically; if th
 - **The plan** is a sheet over a real map, with three heights: low (the map has the screen), half (the default) and full (the whole day, with real walking times between stops and the day's cost at the bottom). The day's stops are numbered on both.
 - **A stop** says why it is in the plan in the group's own terms: whose clip, who liked it, how the vote went. Moving a stop to another time or day is free. Removing one starts a vote in a group trip.
 - **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days. A link stops early if the person who made it leaves, and all of a trip's links stop when someone is removed.
-- **Add to trip** on a reel: choose a trip. A solo trip adds the place at once; a group trip starts a vote and tells everyone. If the clip shows several places, all of them go to the vote and the group can take any. A new trip can also start from the clip.
+- **Add to trip** on a reel: choose a trip. A solo trip adds the place at once; a group trip starts a vote and tells everyone. A trip with no dates yet keeps its places in an ideas list, and building the plan draws on that list first. If the clip shows several places, all of them go to the vote and the group can take any. A new trip can also start from the clip.
 - **Vote rule:** a vote passes as soon as more than half of all members say yes. Otherwise, after 48 hours, the majority of votes cast decides. A tie leaves it out.
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
-- **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy.
+- **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy. The screen says that votes close after 48 hours, as a fact and not a choice.
 - **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
@@ -285,7 +285,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
-- **Miles** are the straight-line distance from the last city to a new one. The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
+- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
 - Miles count from the day the user joins. Older trips are on the globe but never add to miles. A trip added later says only its month, so it counts from the month after joining.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
@@ -303,12 +303,13 @@ Past trips can be ranked and posted as a story card. They count for the globe, B
 
 | Card | Shows |
 | --- | --- |
-| Boarding pass | A paper pass with the route, dates and miles |
+| Boarding pass | A paper pass with the route, dates and miles. The route starts at the trip's first city, unless the user shows their starting city |
 | Receipt | The trip as a till receipt: days in each city, your scores, counts and a total of days away |
-| Route | The only card that moves: the route draws itself from home across the globe in about six seconds |
+| Route | The only card that moves: the route draws itself across the globe in about six seconds, from the trip's first city, or from the starting city if the user shows it |
 
 - **Flow:** pick the trip, pick the style, preview at the true 9:16 over a blurred photo from the trip, then share to an Instagram story, save it, or use the share sheet. Made cards appear under Cards on the profile.
 - The user ticks which numbers appear on a card (days, cities, photos).
+- **Show my starting city** is a switch on every card, for all ages. It is off until the user turns it on, because a posted card is public and would say roughly where they live. While it is off, the card's miles leave out the way there and back too.
 - Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, and no booking or ticket numbers. The boarding pass has a barcode that holds only the route.
 - Under 18, posting a clip is locked but story cards still work.
 - Needs a Meta app ID and `instagram-stories` in `LSApplicationQueriesSchemes`.
@@ -391,6 +392,7 @@ Section 11 covers how Strae shorts are made.
 - Every clip plays in one native player, from files the app hosts
 - A clip takes the whole screen; who made it, what it says and where it is sit small at the bottom left, and the actions sit on the right
 - Swipe up for the next clip, hold to pause, double tap to like
+- Every clip shows its like count
 
 ### R3 · Post a clip · *Phase 1, completed later*
 
@@ -572,12 +574,13 @@ Section 11 covers how Strae shorts are made.
 - In a group trip it starts a vote and tells all members; a clip with several places puts all of them to the vote
 - Passes once more than half of members say yes, or by the majority of votes cast after 48 hours, with ties left out
 - Solo trips add at once
+- With no dates yet, places go to the trip's ideas list instead of a day
 - The agent places the stop, and its own suggestions go through the same vote
 - Removing a stop from a group plan is also a vote
 
 ### R29 · Miles and location · *Phase 1, completed later*
 
-- City-to-city distance, explained leg by leg on the miles sheet
+- City-to-city distance, starting and ending at the user's main city and never at home; the main city is worked out on the phone and stays there; explained leg by leg on the miles sheet
 - Location is asked for only at the first tap on miles, and then checked while the app is open
 - Later: automatic background tracking, off by default, for users 18 or older, and turned on in Profile
 - Stores cities, never coordinates or routes
@@ -657,6 +660,7 @@ Section 11 covers how Strae shorts are made.
 - A friend's page shows their globe and counts, as far as they allow, with the overlap between the two people pulled out
 - Follow a creator from a clip or their page; their clips appear under Following
 - A creator's page shows where they live, how long they have posted and everything they have filmed
+- There is no list of people your friends know in Phase 1 (rule 23)
 - No messages outside trip chats (rule 13)
 
 ### R37 · Privacy and who can see · *Phase 1*
@@ -927,7 +931,7 @@ npm test                                  # uses fixtures, needs no keys
 | Backend | Supabase: Postgres, Auth, Storage, Realtime, Edge Functions (TypeScript), Cron, Queues |
 | Postgres extensions | `postgis`, `vector`, `pg_trgm`, `pg_cron`, `pgmq` |
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
-| Shared schemas | Zod, used by both app and backend |
+| Shared schemas | Zod for data that comes from outside, such as an AI model's plan or a shot list. Plain TypeScript types for everything else |
 | Video | Mux, signed links, direct uploads from the phone. Keep playback behind one small module, so the host can change later |
 | Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
@@ -960,7 +964,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `creators` | platform handles, connected accounts, verified flag, local badge, license signed, country | Local badge requires ID and residence check |
 | `places` | Foursquare or Overture ID, OpenStreetMap ID, Mapbox ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
-| `interactions` | user, clip, like, save, share, watch seconds, skip | Ranking input |
+| `interactions` | user, clip, like, share, watch seconds, skip | Ranking input |
 | `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates and budget |
 | `trip_chats` | trip, members, roles, invite token and when it expires | Realtime channel per chat; messages and clip shares stored in chat_messages. Invite links last seven days |
 | `trip_items` | trip, place, day, start and end time, price snapshot and when checked, booking link, votes, reason, source clip, locked by user | The itinerary itself |
@@ -972,13 +976,14 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `visits` | user, city, country, month and number of days (or the trip's dates, for a trip planned in Strae), order within the trip, miles from the previous city, by air or not, source (added by hand, from photos, app open, background), before joining, verified, trip | Feeds the globe, miles and days away; every board is a view over it; kept apart from earnings |
 | `trip_books` | trip, design, page order and titles, status, link token (hashed), link on or off, created by | One book per trip; pages read from visits, rankings and trip_photos, so a removed photo disappears from the book too |
 | `purchases` | user, design pack, Apple transaction ID, bought at, refunded at | Design packs; written only by the server after Apple confirms, and hidden from the ranking service |
-| `trip_polls` | trip, place, kind (add or remove), source clip, proposed by (member or agent), votes, status, closes at | A passed poll creates or removes the trip item |
+| `trip_ideas` | trip, place, source clip, added by (member or agent) | Places on a trip with no dates or plan yet |
+| `trip_polls` | trip, place, kind (add, remove or swap), the stop a swap replaces, source clip, proposed by (member or agent), votes, status, closes at | A passed poll creates, removes or swaps the trip item, or adds an idea when the trip has no dates |
 | `want_to` | user, place or destination, added by (user or AI), reason (a clip, a search, a friend), source clip | Want to go. Also a taste signal for the planner |
 | `friendships` | requester, addressee, status (requested, accepted), accepted at | Friends are approved, never automatic |
 | `follows` | user, creator | Feeds Following |
 | `blocks` | blocker, blocked | Applied to the feed, search, profiles and boards. Two people who share a trip still see each other's messages in its chat |
 | `notifications` | user, kind, what it opens, read at | The list behind the bell; push uses the same rows |
-| `story_cards` | user, trip, style, which numbers show, made at | The Cards tab on the profile. The image itself is made on the phone |
+| `story_cards` | user, trip, style, which numbers show, whether the starting city shows (never which city), made at | The Cards tab on the profile. The image itself is made on the phone |
 | `trip_photos` | user, trip or past place, city, file, screening status | Later, with the trip book. In Phase 1 photos stay on the phone |
 | `code_requests` | phone number (hashed), device, country, time, cost, result | Enforces the code limits |
 | `schools` | name, email domains, members, cup score | Campus boards and the Spring Break Cup |
@@ -991,7 +996,7 @@ Create tables in this order, since later ones point to earlier ones:
 
 1. users, friendships, follows, blocks, schools, creators
 2. places, clips, clip_places, interactions
-3. trips, trip_chats, trip_chat_members, chat_messages, trip_items, trip_polls, plan_runs
+3. trips, trip_chats, trip_chat_members, chat_messages, trip_items, trip_ideas, trip_polls, plan_runs
 4. visits, rankings, comparisons, want_to, story_cards, notifications, trip_photos, trip_books
 5. licenses, code_requests, reports, booking_clicks, consents, strae_shorts
 6. purchases, earnings and payouts, in the `finance` schema
@@ -1012,6 +1017,8 @@ Create tables in this order, since later ones point to earlier ones:
 | Trip photos (later) | The user and friends | The user |
 | Trip books | Trip members, plus anyone with a live link through the server | Trip members |
 | Licenses, code requests, earnings, reports, removal requests | Server | Server |
+
+Friends never read the `visits` table itself, because it holds the month of each trip. They read a view with the month, the dates and the number of days per trip left out (rule 21).
 
 Every pull request runs a test that signs in as two strangers and confirms neither can see the other's trips, chats, birth date, visits or scores. A second pair, who are friends, checks that "Only you" still hides everything.
 
@@ -1086,7 +1093,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `site/` | The website: policy pages and removal forms, as plain static pages | Alex |
 | `docs/` | This file, decisions, current work | Shared |
 
-- **Shared shapes.** Define them once with Zod. Early on, check that a deployed edge function can import the shapes file from `src/lib/`. If it can't, move the file to `supabase/functions/_shared/` and import it from there in the app.
+- **Shared shapes.** Define them once, in `src/lib/shapes.ts`, as TypeScript types. Use Zod only where data comes from outside, such as the plan an AI model returns. Early on, check that a deployed edge function can import the shapes file from `src/lib/`. If it can't, move the file to `supabase/functions/_shared/` and import it from there in the app.
 - **Table types** are generated from the Supabase schema and never edited by hand.
 - **Branches:** `ishaan/short-name`, from `main`. Every change goes through a pull request, squashed into `main` once checks pass.
 - **Nothing deploys by itself today.** Merging to `main` only updates the code. Keep it that way for the real database and the App Store: a person starts those.
@@ -1291,10 +1298,12 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | From checking the mock against the rules: no list of people your friends know in Phase 1, and trip settings state the 48 hours for votes instead of offering a choice |
 | 2026-12-26 | Opening hours come from OpenStreetMap first, then venues' own websites. Reading hours and ticket prices there is the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
 | 2026-12-25 | Budget is a slider, and each trip has one budget per person for the whole trip, the same for everyone in the group |
 | 2026-12-25 | A block changes nothing in the chat of a trip two people share |
 | 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
+| 2026-12-24 | Agreed with the F3 contract: an ideas list for trips with no dates, miles counted from the user's main city and never from home, a switch to show your starting city on a story card, swap votes, like counts on clips, Zod only for outside data, no save on a clip, and friends never read the month of a visit |
 | 2026-12-24 | Decisions settled: Mux for video, the Black scheme with dark only in Phase 1, and posting open to adult testers again alongside signed creators |
 | 2026-12-24 | Strae shorts from the automated builder are now the main source of clips in Phase 1, with all builder steps but the first in scope and none made by hand. Posting is for signed creators only in Phase 1. A development build replaces Expo Go from day one |
 | 2026-12-24 | Matched to the redesign mock: new dock, onboarding with photo import, Trips as a plan over the map, the reveal, three story cards, friends, privacy and settings (R36–R40, rules 20–23). "Starter" and "Full" are now "Phase 1" and "Later"; features the mock doesn't draw are Later. Build order moved to `docs/phase-1.md` |
