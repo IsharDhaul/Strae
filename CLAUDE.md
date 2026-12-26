@@ -54,6 +54,7 @@ Clips come mainly from Strae shorts, made by our own automated builder (PRD sect
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
 | `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import | Ishaan |
+| `site/` | The website: upload terms, copyright, safety pages and removal forms | Alex |
 | `docs/` | Decisions, current work, product notes | Shared |
 
 Ishar does frontend and design. Ishaan does the shorts builder, clips and AI. Ishar, Ishaan and Alex all build the backend. If you don't know which of them you are working with, check `git config user.name`, then ask.
@@ -74,7 +75,7 @@ npm run db -- test db    # the database tests, against that copy
 npm run db:types         # after changing a table
 ```
 
-`pipeline/` has its own packages and commands, listed in `pipeline/README.md`.
+`pipeline/` and `site/` have their own packages and commands, listed in the `README.md` of each.
 
 The app has no test command yet. Add it here when it exists. `supabase/README.md` explains the private copy.
 

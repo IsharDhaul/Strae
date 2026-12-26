@@ -1393,6 +1393,61 @@ export type Database = {
           },
         ];
       };
+      removal_requests: {
+        Row: {
+          address: string | null;
+          clip_location: string;
+          details: string | null;
+          due_at: string;
+          email: string;
+          handled_at: string | null;
+          kind: Database["public"]["Enums"]["removal_request_kind"];
+          on_behalf_of: string | null;
+          original_work: string | null;
+          outcome: string | null;
+          phone: string | null;
+          received_at: string;
+          reference: string;
+          shows_minor: boolean;
+          signature: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          clip_location: string;
+          details?: string | null;
+          due_at?: string;
+          email: string;
+          handled_at?: string | null;
+          kind: Database["public"]["Enums"]["removal_request_kind"];
+          on_behalf_of?: string | null;
+          original_work?: string | null;
+          outcome?: string | null;
+          phone?: string | null;
+          received_at?: string;
+          reference: string;
+          shows_minor?: boolean;
+          signature: string;
+        };
+        Update: {
+          address?: string | null;
+          clip_location?: string;
+          details?: string | null;
+          due_at?: string;
+          email?: string;
+          handled_at?: string | null;
+          kind?: Database["public"]["Enums"]["removal_request_kind"];
+          on_behalf_of?: string | null;
+          original_work?: string | null;
+          outcome?: string | null;
+          phone?: string | null;
+          received_at?: string;
+          reference?: string;
+          shows_minor?: boolean;
+          signature?: string;
+        };
+        Relationships: [];
+      };
       reports: {
         Row: {
           clip_id: string | null;
@@ -2674,6 +2729,7 @@ export type Database = {
       poll_status: "open" | "passed" | "failed";
       rank_kind: "country" | "city" | "trip";
       reaction: "loved" | "fine" | "not-for-me";
+      removal_request_kind: "copyright" | "intimate-image";
       report_reason:
         | "wrong-place"
         | "impersonation"
@@ -2867,6 +2923,7 @@ export const Constants = {
       poll_status: ["open", "passed", "failed"],
       rank_kind: ["country", "city", "trip"],
       reaction: ["loved", "fine", "not-for-me"],
+      removal_request_kind: ["copyright", "intimate-image"],
       report_reason: [
         "wrong-place",
         "impersonation",

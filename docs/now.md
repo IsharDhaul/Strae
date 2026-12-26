@@ -23,7 +23,9 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 ## Alex: shared backend
 
 - **Doing now:** F2 (every Phase 1 table). The tables, access rules, sample data, types and the two-strangers test are on `main`, tested on a private copy only. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
-- **Also:** B2 (places). The city list and the places import are built, the ten launch cities are imported and their famous sights checked. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
+- **Also open:** B2 (places). The city list and the places import are built, the ten launch cities are imported and their famous sights checked. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
+- **Also open:** B12 (safety pages). The pages, both removal forms and the function that saves them are written and tested on a private copy, not published
+- **B12 needs from all three of us:** a domain (D9), a legal name and street address to show, and someone to read the upload terms
 - **Next:** put the tables in the real Supabase project, then load the cities and places
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet. It has no tables yet
 - **Blocked by:** nothing
