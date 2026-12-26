@@ -2204,6 +2204,7 @@ export type Database = {
           id: string;
           is_from_strae: boolean;
           kind: Database["public"]["Enums"]["poll_kind"];
+          nudged_at: string | null;
           opened_at: string;
           place_id: string;
           proposed_by: string | null;
@@ -2223,6 +2224,7 @@ export type Database = {
           id?: string;
           is_from_strae?: boolean;
           kind: Database["public"]["Enums"]["poll_kind"];
+          nudged_at?: string | null;
           opened_at?: string;
           place_id: string;
           proposed_by?: string | null;
@@ -2241,6 +2243,7 @@ export type Database = {
           id?: string;
           is_from_strae?: boolean;
           kind?: Database["public"]["Enums"]["poll_kind"];
+          nudged_at?: string | null;
           opened_at?: string;
           place_id?: string;
           proposed_by?: string | null;
@@ -2386,6 +2389,7 @@ export type Database = {
           created_at: string;
           daily_budget_amount: number | null;
           daily_budget_currency: string | null;
+          findable_by_phone: boolean;
           id: string;
           name: string | null;
           onboarding_step: Database["public"]["Enums"]["onboarding_step"];
@@ -2406,6 +2410,7 @@ export type Database = {
           created_at?: string;
           daily_budget_amount?: number | null;
           daily_budget_currency?: string | null;
+          findable_by_phone: boolean;
           id: string;
           name?: string | null;
           onboarding_step?: Database["public"]["Enums"]["onboarding_step"];
@@ -2425,6 +2430,7 @@ export type Database = {
           created_at?: string;
           daily_budget_amount?: number | null;
           daily_budget_currency?: string | null;
+          findable_by_phone?: boolean;
           id?: string;
           name?: string | null;
           onboarding_step?: Database["public"]["Enums"]["onboarding_step"];
@@ -2751,8 +2757,16 @@ export type Database = {
           trip_name: string;
         }[];
       };
+      get_trip_likes: {
+        Args: { trip_id: string };
+        Returns: {
+          clip_id: string;
+          user_id: string;
+        }[];
+      };
       is_username_free: { Args: { username: string }; Returns: boolean };
       join_trip: { Args: { token: string }; Returns: string };
+      leave_trip: { Args: { next_owner_id?: string; trip_id: string }; Returns: undefined };
       match_contacts: {
         Args: { phone_hashes: string[] };
         Returns: {
@@ -2763,6 +2777,7 @@ export type Database = {
         }[];
       };
       move_ranking: { Args: { place: number; ranking_id: string }; Returns: undefined };
+      nudge_voters: { Args: { trip_id: string }; Returns: undefined };
       propose_places: {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: string[];
