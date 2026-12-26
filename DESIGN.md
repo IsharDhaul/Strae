@@ -184,7 +184,7 @@ These came out of the privacy research for the redesign. `docs/prd.md` section 3
    miles of home is counted or shown.
 2. The photo import reads the date and place of each photo, on the phone. Photos are never opened or uploaded. Places are
    named from a city list stored in the app.
-3. Nothing is visible to anyone by default. Friends see cities and counts only when the owner turns that on. Under 18,
+3. Nothing is visible to anyone by default. Friends see cities, counts and scores only when the owner turns that on. Under 18,
    "Everyone" is not offered.
 4. Nobody's current location is shown. Friends see a trip after it ends, unless they are in its group.
 5. Clips have their location data stripped before upload; the place is whatever the creator types.
