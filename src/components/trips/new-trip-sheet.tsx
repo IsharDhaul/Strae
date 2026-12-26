@@ -47,7 +47,7 @@ export function NewTripSheet({ start, onClose, onSaved }: NewTripSheetProps) {
   if (start && (start.from !== shown?.from || start.id !== shown.id)) setShown(start);
 
   return (
-    <Sheet visible={start !== null} title="New trip" onClose={onClose}>
+    <Sheet visible={start !== null} title="New trip" edgeToEdge onClose={onClose}>
       {shown && <NewTripForm key={`${shown.from} ${shown.id}`} start={shown} onSaved={onSaved} />}
     </Sheet>
   );

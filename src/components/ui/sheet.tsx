@@ -28,6 +28,8 @@ export type SheetProps = {
   visible: boolean;
   onClose: () => void;
   title: string;
+  /** For a tall sheet that is a page of its own, such as New trip. Every other sheet floats */
+  edgeToEdge?: boolean;
   children: ReactNode;
 };
 
@@ -60,6 +62,7 @@ function SheetSurface({
   onClose,
   onClosed,
   title,
+  edgeToEdge = false,
   children,
 }: SheetProps & { onClosed: () => void }) {
   const reducedMotion = useReducedMotion();
@@ -69,7 +72,7 @@ function SheetSurface({
   // 0 hidden, 1 shown. Only Reduce Motion fades; otherwise it flips once measured.
   const shown = useSharedValue(0);
   const throwSpeed = useSharedValue(0);
-  const travel = height + size.sheetInset;
+  const travel = height + (edgeToEdge ? 0 : size.sheetInset);
   const measured = height > 0;
 
   useEffect(() => {
@@ -151,8 +154,11 @@ function SheetSurface({
         <Animated.View
           accessibilityViewIsModal
           onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-          style={[styles.place, sheetStyle]}>
-          <Glass kind="raised" radius={radius.floatingSheet} style={styles.sheet}>
+          style={[styles.place, edgeToEdge && styles.edgePlace, sheetStyle]}>
+          <Glass
+            kind="raised"
+            radius={edgeToEdge ? radius.screen : radius.floatingSheet}
+            style={[styles.sheet, edgeToEdge && styles.edgeSheet]}>
             <View style={styles.grabber} />
             <View style={styles.header}>
               <Text type="title2" accessibilityRole="header" style={styles.title}>
@@ -188,10 +194,19 @@ const styles = StyleSheet.create({
     right: size.sheetInset,
     bottom: size.sheetInset,
   },
+  // Its rounded foot hangs below the screen, so only the top corners show.
+  edgePlace: {
+    left: 0,
+    right: 0,
+    bottom: -radius.screen,
+  },
   sheet: {
     paddingTop: sheet.paddingTop,
     paddingHorizontal: sheet.paddingX,
     paddingBottom: sheet.paddingBottom,
+  },
+  edgeSheet: {
+    paddingBottom: sheet.paddingBottom + size.sheetInset + radius.screen,
   },
   grabber: {
     position: 'absolute',
