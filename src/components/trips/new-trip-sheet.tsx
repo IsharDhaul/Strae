@@ -37,17 +37,19 @@ type NewTripSheetProps = {
   /** Null keeps it closed */
   start: Start | null;
   onClose: () => void;
+  /** The sheet has left the screen */
+  onClosed?: () => void;
   /** `opensTrip` after "Build the plan" */
   onSaved: (tripId: string, opensTrip: boolean) => void;
 };
 
-export function NewTripSheet({ start, onClose, onSaved }: NewTripSheetProps) {
+export function NewTripSheet({ start, onClose, onClosed, onSaved }: NewTripSheetProps) {
   // Kept while the sheet slides away, so it doesn't empty on the way out.
   const [shown, setShown] = useState(start);
   if (start && (start.from !== shown?.from || start.id !== shown.id)) setShown(start);
 
   return (
-    <Sheet visible={start !== null} title="New trip" edgeToEdge onClose={onClose}>
+    <Sheet visible={start !== null} title="New trip" edgeToEdge onClose={onClose} onClosed={onClosed}>
       {shown && <NewTripForm key={`${shown.from} ${shown.id}`} start={shown} onSaved={onSaved} />}
     </Sheet>
   );
