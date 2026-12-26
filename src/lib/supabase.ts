@@ -3,6 +3,8 @@
 // what protect the data, so the secret key must never be used in src/.
 import { createClient } from '@supabase/supabase-js';
 
+import type { Database } from './database-types';
+
 // Expo swaps these two names for their values when it bundles the app, and only when they are
 // written out in full like this.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -14,7 +16,7 @@ if (!url || !publishableKey) {
   );
 }
 
-export const supabase = createClient(url, publishableKey, {
+export const supabase = createClient<Database>(url, publishableKey, {
   auth: {
     // Nothing on the phone stores a sign-in yet, so it would be lost when the app closes. Sign-up
     // (B1) adds secure storage and turns this on.

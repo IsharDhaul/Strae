@@ -42,7 +42,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db": "npx --yes supabase@3.8.0",
+    "db:types": "npm run --silent db -- gen types typescript --schema public > src/lib/database-types.ts && npx --yes oxfmt@0.84.0 src/lib/database-types.ts"
   },
   "private": true,
   "engines": {

@@ -41,6 +41,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run db -- db start
+      - run: npm run db -- test db
+      - name: The generated types match the tables
+        run: npm run db:types && git diff --exit-code src/lib/database-types.ts
+
   site:
     name: Website type check and tests
     runs-on: ubuntu-latest
