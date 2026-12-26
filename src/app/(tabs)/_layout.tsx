@@ -1,4 +1,4 @@
-import { useSegments } from 'expo-router';
+import { usePathname, useSegments } from 'expo-router';
 import {
   defaultTabsSlotRender,
   TabList,
@@ -15,6 +15,7 @@ import { Dock, dockTabs } from '@/components/ui/dock';
 import { PlusSheet } from '@/components/ui/plus-sheet';
 import { colors } from '@/constants/colors';
 import { timings } from '@/constants/motion';
+import { getTrips } from '@/lib/data/trips';
 
 type RenderTab = typeof defaultTabsSlotRender;
 
@@ -30,6 +31,7 @@ const renderFadingTab: RenderTab = (descriptor, options: TabsSlotRenderOptions) 
 export default function TabsLayout() {
   const [plusOpen, setPlusOpen] = useState(false);
   const segments: string[] = useSegments();
+  const openVotes = useOpenVotes();
   const selected = dockTabs.find((tab) => tab.name === segments[1])?.name ?? 'home';
   // An open trip is a map with its own sheet at the bottom, so the dock steps aside.
   const onTrip = segments[2] === '[trip]';
@@ -43,11 +45,33 @@ export default function TabsLayout() {
           <TabTrigger key={name} name={name} href={href} />
         ))}
       </TabList>
-      {/* No votes and no accounts exist yet, so there is no badge and nobody is locked out. */}
-      {!onTrip && <Dock selected={selected} openVotes={0} onPlus={() => setPlusOpen(true)} />}
+      {/* No screen signs anyone in yet, so nobody is locked out of posting. */}
+      {!onTrip && <Dock selected={selected} openVotes={openVotes} onPlus={() => setPlusOpen(true)} />}
       <PlusSheet visible={plusOpen} postingLocked={false} onClose={() => setPlusOpen(false)} />
     </Tabs>
   );
+}
+
+/** Open votes across every trip ahead, counted again on each move between screens. */
+function useOpenVotes(): number {
+  const pathname = usePathname();
+  const [openVotes, setOpenVotes] = useState(0);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getTrips().then(
+      (trips) => {
+        if (isCurrent) setOpenVotes(trips.reduce((sum, trip) => sum + trip.openVotes, 0));
+      },
+      // Signed out or offline. The badge stays as it was, and Trips itself says what went wrong.
+      () => {},
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [pathname]);
+
+  return openVotes;
 }
 
 function FadeIn({ visible, children }: { visible: boolean; children: ReactNode }) {

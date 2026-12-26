@@ -40,11 +40,14 @@ function Message({ title, message, action, secondAction }: MessageProps) {
   );
 }
 
-/** Nothing here yet, and what to do about it. Fills the screen, a third of the way down. */
-export function EmptyState(props: MessageProps) {
+/**
+ * Nothing here yet, and what to do about it. Fills the screen, a third of the way down, or close
+ * under the large title with `belowTitle`, as 9.2 and 9.3 draw it.
+ */
+export function EmptyState({ belowTitle = false, ...props }: MessageProps & { belowTitle?: boolean }) {
   return (
-    <View style={styles.page}>
-      <View style={styles.aboveEmpty} />
+    <View style={[styles.page, belowTitle && styles.belowTitle]}>
+      {!belowTitle && <View style={styles.aboveEmpty} />}
       <View style={styles.empty}>
         <Message {...props} />
       </View>
@@ -114,6 +117,11 @@ const styles = StyleSheet.create({
   page: {
     flex: 1,
     paddingHorizontal: screenMargin,
+  },
+  // Measured from the mock, where it is set in a little from the title above it.
+  belowTitle: {
+    paddingTop: space.s56 + space.s12,
+    paddingHorizontal: screenMargin + space.s8,
   },
   aboveEmpty: {
     flex: 1,
