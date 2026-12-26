@@ -582,6 +582,40 @@ export type Database = {
           },
         ];
       };
+      contact_lookups: {
+        Row: {
+          day: string;
+          numbers: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day?: string;
+          numbers: number;
+          user_id: string;
+        };
+        Update: {
+          day?: string;
+          numbers?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contact_lookups_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contact_lookups_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       creators: {
         Row: {
           bio: string | null;
@@ -2698,6 +2732,14 @@ export type Database = {
           token: string;
         }[];
       };
+      get_globe_counts: {
+        Args: { person_id: string };
+        Returns: {
+          cities: number;
+          countries: number;
+          days_away: number;
+        }[];
+      };
       get_trip_invite: {
         Args: { token: string };
         Returns: {
@@ -2716,6 +2758,15 @@ export type Database = {
       };
       is_username_free: { Args: { username: string }; Returns: boolean };
       join_trip: { Args: { token: string }; Returns: string };
+      match_contacts: {
+        Args: { phone_hashes: string[] };
+        Returns: {
+          id: string;
+          name: string;
+          photo_path: string;
+          username: string;
+        }[];
+      };
       propose_places: {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: string[];
