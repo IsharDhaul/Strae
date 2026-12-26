@@ -69,6 +69,15 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 **What friends see** comes through three views, not the tables: `people` (name, username, photo, badge), `shared_visits` (cities only) and `shared_rankings`. They leave out months, dates, days and any place someone may still be.
 
+## Sign-up
+
+Two functions the app calls once Supabase knows who someone is:
+
+- **`complete_signup`** checks the birth date, then makes the account and stores the accepted terms, privacy policy and community rules in one step. Under 16, it deletes the sign-in and keeps nothing.
+- **`is_username_free`** answers yes or no for one exact username.
+
+A confirmed phone number is copied to `users` by itself, whenever it is added, changed or removed.
+
 ## Where this differs from PRD section 13
 
 - **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
