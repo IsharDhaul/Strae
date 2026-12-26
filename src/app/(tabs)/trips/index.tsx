@@ -106,6 +106,7 @@ export default function TripsScreen() {
             Trips
           </Text>
           <EmptyState
+        belowTitle
             title="No trips yet"
             message="A trip starts from a clip you like, a place you search, or a friend’s invite."
             action={{ label: 'New trip', onPress: () => openNewTrip({ from: 'nothing', id: '' }) }}

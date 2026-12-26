@@ -52,6 +52,7 @@ export default function WantToGoScreen() {
   } else if (data.wants.length === 0) {
     content = (
       <EmptyState
+        belowTitle
         title="Nothing saved"
         message="Tap the bookmark on any place or clip and it lands here."
         secondAction={{ label: 'Search places', onPress: openSearch }}

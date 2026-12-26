@@ -33,7 +33,7 @@ On the real project a new table is closed to our own server code too, but a priv
 
 ## The real project
 
-Every migration up to `20261226130000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
+Every migration up to `20261226190000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
 
 ## Switching on phone sign-in
 
@@ -49,4 +49,4 @@ Every migration up to `20261226130000` is in it. After adding one there, check t
 
 ## Google sign-in
 
-Google's client ID and secret are in Supabase, under Authentication, Providers. Under Authentication, URL Configuration, the redirect addresses must include `strae://sign-in`, or Google's page sends people to a website instead of back to the app. While the Google project is in testing, only its listed test users can sign in.
+Google's client ID and secret are in Supabase, under Authentication, Providers. Under Authentication, URL Configuration, the redirect addresses include `strae://sign-in`. Keep it there, or Google's page sends people to a website instead of back to the app. While the Google project is in testing, only its listed test users can sign in.
