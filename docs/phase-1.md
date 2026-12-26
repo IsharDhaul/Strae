@@ -1,6 +1,6 @@
 # Phase 1 plan
 
-**Last updated:** December 24, 2026
+**Last updated:** December 26, 2026
 
 Phase 1 is every screen in the mock, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
 
@@ -20,7 +20,7 @@ About 40 pieces of work, in three milestones. Each milestone is a usable app by 
 
 | Milestone | A tester can | Pieces |
 |---|---|---|
-| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, B12, C2–C8 |
+| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, B12, C2–C8, C11 |
 | **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
@@ -154,7 +154,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | ID | Milestone | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
 | B1 | M1 | Sign-up by Apple, Google, email and phone; the age check; stored acceptance of terms; usernames; who can see | `src/lib/data/account.ts`, `complete_signup` in `supabase/migrations/` | Nothing more. Alex sets up Twilio for the phone codes | A new account on an iPhone survives closing the app, and an under-16 birth date leaves nothing behind |
-| B2 | M1 | Places for the launch areas from Foursquare and Overture, with hours and a cost where known; the city list the app carries for naming photos. **Do this first:** Ishaan's shorts take their facts from it | `pipeline/places/`, `src/lib/cities/` | F5 | A known landmark in each area shows in the dashboard, and the city list names a test photo's place |
+| B2 | M1 | Places for the launch areas from Foursquare and Overture; the city list the app carries for naming photos. **Do this first:** Ishaan's shorts take their facts from it | `pipeline/places/`, `src/lib/cities/` | F5 | A known landmark in each area shows in the dashboard, and the city list names a test photo's place |
 | B3 | M1 | Visits, past trips, counts, miles, the Home scroll, story card records | `src/lib/data/globe.ts`, `src/lib/data/cards.ts` | Nothing more | Trips imported on one iPhone are still on its globe after signing in again |
 | B4 | M2 | Friend requests, find friends, contact matching, follows, blocks, and who-can-see enforced in the database | `src/lib/data/friends.ts`, `supabase/functions/match-contacts/` | Nothing more | Two test accounts become friends, and "Only you" hides one from the other |
 | B5 | M1 | Trips, members, invite links that last seven days, trip settings, Want to go, the calendar | `src/lib/data/trips.ts`, `supabase/functions/join-trip/` | Nothing more | A second iPhone joins a trip from a link |
@@ -189,9 +189,10 @@ The shorts builder comes first. It reads places from a small saved file and writ
 | C5 | M1 | Tagging, embeddings, the travel filter, and matching each clip to places | `pipeline/tagging/` | F2, C3 | Every live clip shows its tags and places in the dashboard |
 | C6 | M1 | The feed: watch events, taste, ranking, Following, the place feed, the cap on shorts as a share of the feed, and the banned-field test | `src/lib/data/feed.ts`, `supabase/functions/get-feed/` | F2, F3 | After liking five food clips on an iPhone, the next clips lean towards food |
 | C7 | M1 | Who can post: the rule that an uploader is 18 or older with a confirmed phone number and has accepted the upload terms; for creators, the license page, `sign-license` and the Creator badge | `supabase/functions/sign-license/` | C3 | An adult with a confirmed number can post and a 17-year-old cannot; a creator who accepts the license gets the badge; every clip waits in the review queue |
-| C8 | M1 | The trip agent: the validator and its tests first, then the pool, scoring, one model call, the fallback, placing a voted stop, and suggestions for free hours | `supabase/functions/build-plan/`, `supabase/functions/_shared/planner/` | F2, F3 | "Build the plan" on an iPhone returns a plan that passed the validator, and a plan with a closed venue is rejected |
+| C8 | M1 | The trip agent: the validator and its tests first, then the pool, scoring, one model call, the fallback, placing a voted stop, and suggestions for free hours | `supabase/functions/build-plan/`, `supabase/functions/_shared/planner/` | F2, F3 | "Build the plan" on an iPhone returns a plan that passed the validator, a plan with a closed venue is rejected, and a place with unknown hours appears only if someone liked or saved it |
 | C9 | M2 | Shorts builder, lists and guides: the voice stage, word-by-word captions and the research stage (build steps 4 and 5) | The voice and research stages in `pipeline/shorts/stages/` | C2 | Captions stay in time with the voice for a whole list, and every fact in a guide opens to a page that says it |
 | C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7) | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, and a server (D8) | It runs for a week with nobody touching anything but the review queue |
+| C11 | M1 | Opening hours, ticket prices and typical meal prices, for places people will see. First the shared hours format and 50 places in one city by hand, then a reader for venues' own websites, its checks, a list of failures for a person, and the refresh (PRD rule 6 and section 12) | `pipeline/hours/` | B2. The reader also needs the rule 6 exception merged | 50 places in one city have hours with a link and a date, and a site that is closed, blocked or unclear lands on the list for a person |
 
 C5, C6 and C8 start against a small file of sample places and clips in the same shape as the real tables, so they do not wait for B2.
 
@@ -202,11 +203,11 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 | When | Worktrees that can be open together | Why they don't collide |
 |---|---|---|
 | During the foundation | F5, then C2 straight after it | C2 needs nothing from the app or the database |
-| First round, M1 | C2, C3, C6 and C8 all at once, as soon as F2 and F3 merge | The builder, the video host, the feed and the planner are four separate folders |
+| First round, M1 | C2, C3, C6, C8 and C11, as soon as F2 and F3 merge | The builder, the video host, the feed, the planner and the hours reader are separate folders. C11 needs no F3, so it can start earlier |
 | Second round, M1 | C4, C5 and C7 together, once C3 has merged. C4 also needs C2 | Review, tagging and the license function are separate folders |
 | M2 | C9 and C10 together | They add different stages to the builder. Agree any change to `run.ts` first, because both touch it |
 
-If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C5, C7. That gets real shorts into a real feed first.
+If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C11, C5, C7. Fill the first 50 places of C11 by hand before C8's last check. That gets real shorts into a real feed first.
 
 ## What each of us needs from the others
 
@@ -232,6 +233,7 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X16 | Searches that found nothing | Alex: B11 | Ishaan: C10's topic picker | Soft | Pick topics from the areas with the fewest clips |
 | X17 | A confirmed phone number on the account | Alex: B1 | Ishaan: C7's check on who can post | Soft | The field exists from F2; use seed people with and without it |
 | X18 | The upload terms and both removal forms | Alex: B12 | Ishaan: turning uploads on for testers, after C4 and C7 | Hard for turning uploads on, soft for building them | Build and test uploads between the three of us |
+| X19 | The "Hours not confirmed" mark on a stop: a field in the contract, and how it looks | Ishar: F3, S9 | Ishaan: C8 | Soft | C8 returns it, and the screen ignores it until S9 shows it |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 

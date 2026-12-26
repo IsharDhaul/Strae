@@ -78,6 +78,17 @@ Two functions the app calls once Supabase knows who someone is:
 
 A confirmed phone number is copied to `users` by itself, whenever it is added, changed or removed.
 
+## The shape of `places.hours`
+
+A draft for C11, agreed before the first row is saved. Empty means unknown. Times are local to the place.
+
+- `always`: true for a place that never closes, such as a bridge
+- `weekly`: for each day, a list of opening and closing times. An empty list means closed. Two entries mean a midday break. A closing time earlier than its opening time is the next morning
+- `exceptions`: dates with different hours, such as holidays
+- `lastEntry`: minutes before closing, where a venue gives it
+
+`hours_source` holds the link to the page, and `hours_checked_on` the date we read it.
+
 ## Where this differs from PRD section 13
 
 - **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
