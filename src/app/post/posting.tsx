@@ -1,12 +1,23 @@
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePosting } from '@/components/post/posting';
 import { PostingBar } from '@/components/post/posting-bar';
 import { EmptyState } from '@/components/ui/states';
 import { BackButton, TopBar } from '@/components/ui/top-bar';
 import { size } from '@/constants/layout';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const checked = 'A person checks every clip before anyone else sees it.';
+
+const words = {
+  posting: { title: 'Carry on, this keeps going', message: checked },
+  posted: { title: 'Waiting for a check', message: checked },
+  failed: {
+    title: 'Posting stopped',
+    message: 'Your clips are kept until you close Strae. Try again from the bar above.',
+  },
+} as const;
 
 /**
  * Mock 6.6. The mock floats this bar over whatever comes next, which needs a line in the app's root
@@ -24,8 +35,7 @@ export default function PostingScreen() {
         <PostingBar />
       </View>
       <EmptyState
-        title={kind === 'posted' ? 'Waiting for a check' : 'Carry on, this keeps going'}
-        message="A person checks every clip before anyone else sees it."
+        {...words[kind]}
         action={{ label: 'Done', onPress: () => router.dismissTo('/home') }}
       />
     </View>

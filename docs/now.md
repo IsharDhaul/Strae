@@ -12,8 +12,9 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **F1 so far:** the fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Not tested on an iPhone yet, so F1 is not done
 - **F4 so far:** Mapbox, the cloud build settings and a map test screen, opened with `strae://map-test`, are set up. **The cloud simulator build passed on 26 December**, so the app compiles with Mapbox. Nobody has opened that build, so the map itself is untested. Setup steps are in the README
 - **Native packages:** the other eight Phase 1 needs are now installed, with their permission messages in `app.json`: video, photo picker, photo library, location, notifications, contacts, and two for story cards. They were added after that cloud build, so they have not been compiled yet. **Ishaan and Alex:** run `npm install` after pulling. All three of us need the first iPhone build
+- **S11 so far:** Post a clip (6.2 to 6.6) is built in `src/app/post/` and `src/components/post/`: pick, trim, cover, details and posting, with the locked, signed-out and failed states. Checked in a browser with made-up accounts, not on an iPhone. Nothing is uploaded until C3. Still to connect, both outside S11's folder: `(tabs)/_layout.tsx` has to tell the Plus sheet when posting is locked, and the root layout has to show the posting bar over every screen
 - **How I'm testing:** I'm not using Xcode or the iPhone simulator. Until the Apple Developer account is active I check screens in a browser. After that, Expo builds the app in the cloud and I test on my iPhone
-- **Next:** S5 (Reels), S6 (Trips) and S11 (Post a clip). Another cloud simulator build to check the new packages compile. When Apple approves the developer account, the first build on our iPhones
+- **Next:** S5 (Reels) and S6 (Trips). Another cloud simulator build to check the new packages compile. When Apple approves the developer account, the first build on our iPhones
 - **Blocked by:** Apple approving the developer account, for anything on a phone. It is paid for and pending
 
 ## Ishaan: Instagram, clips and AI
