@@ -37,7 +37,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** B7 (rankings). Ranking, scores and the boards are written and tested in the database. `rankings.ts` waits for F3
 - **Also open:** B8 (notifications). The list behind the bell writes itself in the database, tested. `notifications.ts` waits for F3, and pushes to a phone wait for F4
 - **Also open:** B9 (safety). Downloading a copy of your data, and the report queue, are written and tested in the database. Deleting an account waits for C3, because clip files have to go too. **All three of us:** how many strikes end upload rights?
-- **Also open:** the database code now has what we agreed on the call about trips and friends: $0 budgets, being found by phone number, dropping an idea, picking the next owner, what a group liked, and vote reminders. It is not in the real Supabase project yet. Next are search inside one city, the rest of the boards, and what friends' pages need
+- **Also open:** the database code now has what we agreed on the call about trips and friends: $0 budgets, being found by phone number, dropping an idea, picking the next owner, what a group liked, and vote reminders. The boards' second lines and friends' recent activity are in too. Neither is in the real Supabase project yet. Next are search inside one city, and what friends' pages need
 - **Every migration up to `20261226130000` is in the real Supabase project,** added with Alex's yes on 26 December and checked against the tested private copy. No one has signed in to it yet
 - **Next:** find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
