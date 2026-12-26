@@ -153,7 +153,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 
 | ID | Milestone | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
-| B1 | M1 | Sign-up by Apple, Google, email and phone; the age check; stored acceptance of terms; usernames; who can see | `src/lib/data/account.ts`, `supabase/functions/complete-signup/` | Nothing more. Alex sets up Twilio for the phone codes | A new account on an iPhone survives closing the app, and an under-16 birth date leaves nothing behind |
+| B1 | M1 | Sign-up by Apple, Google, email and phone; the age check; stored acceptance of terms; usernames; who can see | `src/lib/data/account.ts`, `complete_signup` in `supabase/migrations/` | Nothing more. Alex sets up Twilio for the phone codes | A new account on an iPhone survives closing the app, and an under-16 birth date leaves nothing behind |
 | B2 | M1 | Places for the launch areas from Foursquare and Overture, with hours and a cost where known; the city list the app carries for naming photos. **Do this first:** Ishaan's shorts take their facts from it | `pipeline/places/`, `src/lib/cities/` | F5 | A known landmark in each area shows in the dashboard, and the city list names a test photo's place |
 | B3 | M1 | Visits, past trips, counts, miles, the Home scroll, story card records | `src/lib/data/globe.ts`, `src/lib/data/cards.ts` | Nothing more | Trips imported on one iPhone are still on its globe after signing in again |
 | B4 | M2 | Friend requests, find friends, contact matching, follows, blocks, and who-can-see enforced in the database | `src/lib/data/friends.ts`, `supabase/functions/match-contacts/` | Nothing more | Two test accounts become friends, and "Only you" hides one from the other |

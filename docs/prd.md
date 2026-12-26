@@ -1015,7 +1015,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 
 | Function | Does |
 | --- | --- |
-| `complete-signup` | Checks age, saves accepted terms, creates the profile |
+| `complete_signup` | Checks age, saves accepted terms, creates the profile. A database function, so all of it happens or none of it does |
 | `create-upload` | Returns a one-time upload link |
 | `video-webhook` | Starts checks and tagging when a clip is ready |
 | `get-feed` | Returns ranked clips |

@@ -2674,7 +2674,8 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      complete_signup: { Args: { birth_date: string; terms_version: string }; Returns: string };
+      is_username_free: { Args: { username: string }; Returns: boolean };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";
