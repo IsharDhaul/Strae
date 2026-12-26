@@ -26,7 +26,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** B2 (places). The city list and the places import are built, the ten launch cities' famous sights are checked. The city list (137,607 cities) and all ten launch areas (441,929 places) are in the real Supabase project, and their landmarks show there. Misplaced copies of famous sights are cleaned out, though a few with unusual names may be left. Hours and costs are missing, because the open data has none. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
 - **Also open:** B12 (safety pages). The pages, both removal forms and the function that saves them are written and tested on a private copy, not published
 - **B12 needs from all three of us:** a domain (D9), a legal name and street address to show, and someone to read the upload terms
-- **Also open:** a place can now hold its Mapbox ID in the code (`places.mapbox_id`). It is not in the real Supabase project until Alex says yes, and nothing fills it in yet: that comes with live lookups, which need a Mapbox token
+- **Also open:** a place can now hold its Mapbox ID in the code (`places.mapbox_id`). Nothing fills it in yet: that comes with live lookups, which need a Mapbox token
 - **Also open:** B1 (sign-up). The database side is written and tested: the age check, the stored terms, usernames and confirmed phones. The three sign-in packages are in, and a sign-in is now kept in the phone's secure storage, untested on an iPhone. The rest waits for F3 (`account.ts`), and Twilio, Apple and Google
 - **Also open:** B5 (trips). The database side of invite links, joining, and adding places to a trip with one person is written and tested. `trips.ts` waits for F3
 - **Also open:** B3 (the globe). The database side of past trips, miles and finished trips is written and tested. `globe.ts` and `cards.ts` wait for F3
@@ -36,7 +36,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** B7 (rankings). Ranking, scores and the boards are written and tested in the database. `rankings.ts` waits for F3
 - **Also open:** B8 (notifications). The list behind the bell writes itself in the database, tested. `notifications.ts` waits for F3, and pushes to a phone wait for F4
 - **Also open:** B9 (safety). Downloading a copy of your data, and the report queue, are written and tested in the database. Deleting an account waits for C3, because clip files have to go too. **All three of us:** how many strikes end upload rights?
-- **None of the migrations from `20261226040000` on are in the real Supabase project yet.** They wait for Alex's yes
+- **Every migration up to `20261226130000` is in the real Supabase project,** added with Alex's yes on 26 December and checked against the tested private copy. No one has signed in to it yet
 - **Next:** find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing

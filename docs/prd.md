@@ -102,7 +102,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 16. **Store cities, never coordinates or routes.** A past trip keeps its month and number of days; its exact dates and photos stay on the phone, unless the user later picks photos for a trip book (R32). A trip planned in Strae keeps its dates. Never sell location data.
 17. **No names, emails, phone numbers or home addresses go to an AI model.** Ask permission before the first AI plan.
 20. **Home is never a place on the record.** It stays on the phone. Trips start and end at "Home", a word with no coordinates, and nothing within 50 miles of home is counted or shown.
-21. **Everything starts private.** Nobody else sees a globe or its counts until the owner turns that on. Friends then see cities and counts, never dates or photos.
+21. **Everything starts private.** Nobody else sees a globe or its counts until the owner turns that on. Friends then see cities, counts and scores, never dates or photos.
 22. **Photos are read on the phone.** The import reads each photo's date and place there. It never opens or uploads a photo.
 23. **Nobody can page through strangers.** No screen or endpoint lists people the user has no link to, apart from the Everyone board, which holds only people who chose to be on it.
 
@@ -666,7 +666,7 @@ Section 11 covers how Strae shorts are made.
 ### R37 · Privacy and who can see · *Phase 1*
 
 - Who can see your globe and counts: Only you, Friends you approve, or Everyone. It starts on Only you
-- Friends see cities and counts, never dates or photos
+- Friends see cities, counts and scores, never dates or photos
 - Everyone also puts the user on the Everyone board; it is not offered under 18
 - Home is an area, never a place: nothing within 50 miles of home is counted or shown
 - Trips are hidden from friends until they end, unless the friend is in the trip
