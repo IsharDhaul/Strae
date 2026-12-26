@@ -1,5 +1,5 @@
 // Turns the database rows that several files in src/lib/data/ read into the shapes screens get.
-import type { ClipCredit, City, OpeningHours, Person, Place, PlaceKind } from './shapes';
+import type { BoardRow, ClipCredit, City, Day, Money, OpeningHours, Person, Place, PlaceKind, Price } from './shapes';
 import type { Json } from './database-types';
 
 /** The columns `toCity` needs. Written once, so no request forgets one. */
@@ -44,6 +44,25 @@ export function toPersonOrNull(row: PersonRow | null): Person | null {
 export function toPerson(row: PersonRow): Person {
   // Views may say null for any column. The name and username are empty only until onboarding.
   return { id: row.id ?? '', name: row.name ?? '', username: row.username ?? '', photo: null };
+}
+
+/** For a row of the `get_board` function. */
+export function toBoardRow(row: {
+  place: number;
+  user_id: string;
+  name: string;
+  username: string;
+  value: number;
+  countries: number;
+  days_away: number | null;
+}): BoardRow {
+  return {
+    position: row.place,
+    person: toPerson({ id: row.user_id, name: row.name, username: row.username }),
+    value: row.value,
+    countries: row.countries,
+    daysAway: row.days_away,
+  };
 }
 
 export const PLACE = `id, name, kind, neighborhood, description, latitude, longitude, photo_url, photo_credit, hours, hours_source, hours_checked_on, city:cities(${CITY})` as const;
@@ -106,4 +125,13 @@ export const CREDIT = 'id, uploader:people!clips_uploader_id_fkey(username)';
 /** Null when there was no clip, or it has been taken down. */
 export function toCredit(row: { id: string; uploader: { username: string | null } | null } | null): ClipCredit | null {
   return row && { clipId: row.id, by: row.uploader?.username ?? null };
+}
+
+export function toMoney(amount: number | null, currency: string | null): Money | null {
+  return amount === null || currency === null ? null : { amount, currency };
+}
+
+export function toPrice(amount: number | null, currency: string | null, checkedOn: Day | null): Price | null {
+  const money = toMoney(amount, currency);
+  return money && checkedOn !== null ? { ...money, checkedOn } : null;
 }

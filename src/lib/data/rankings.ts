@@ -1,60 +1,75 @@
-// Been: the user's own order of countries, cities and trips, and the boards. Sample data until
-// B7 makes it real.
+// Been: the user's own order of countries, cities and trips, and the boards. The phone asks the
+// this-or-that questions, because it already has the list, then the database saves where the new one
+// belongs and works out every score.
 
-import type {
-  Been,
-  Board,
-  BoardAudience,
-  BoardMeasure,
-  ComparisonAnswer,
-  Ranked,
-  RankKind,
-  RankStep,
-  RankSubject,
-  Reaction,
+import { ask, myId } from '../request';
+import { CITY, toBoardRow, toCity } from '../rows';
+import {
+  DataError,
+  type Been,
+  type Board,
+  type BoardAudience,
+  type BoardMeasure,
+  type City,
+  type ComparisonAnswer,
+  type PastTrip,
+  type Ranked,
+  type RankKind,
+  type RankStep,
+  type RankSubject,
+  type Reaction,
 } from '../shapes';
-import { ana, ben, cleo, dev, me } from '../sample/people';
-import { currentAccount, state } from '../sample/state';
-import { found, newId, onePage, respond, samplePhoto } from '../sample/tools';
-import { visitsIn } from '../sample/visits';
+import { supabase } from '../supabase';
+import { getPastTrips } from './globe';
 
 export async function getBeen(kind: RankKind): Promise<Been> {
-  const ranked = rankedOf(kind);
+  const [rows, subjects] = await Promise.all([
+    ask(
+      supabase
+        .from('rankings')
+        .select('id, country_code, city_id, past_trip_id, reaction, position, score')
+        .eq('kind', kind)
+        .order('position'),
+    ),
+    subjectsOf(kind),
+  ]);
+  const ranked = rows.flatMap((row): Ranked[] => {
+    const key = `${kind}-${row.city_id ?? row.country_code ?? row.past_trip_id}`;
+    const subject = subjects.find((other) => keyOf(other) === key);
+    return subject ? [{ id: row.id, subject, reaction: row.reaction, position: row.position, score: row.score }] : [];
+  });
   const done = new Set(ranked.map((item) => keyOf(item.subject)));
-  return respond({ ranked, notRanked: subjectsOf(kind).filter((subject) => !done.has(keyOf(subject))) });
+  return { ranked, notRanked: subjects.filter((subject) => !done.has(keyOf(subject))) };
 }
 
 /** The first step. Comes straight back `done` when there is nothing alike to compare it with. */
 export async function startRanking(subject: RankSubject, reaction: Reaction): Promise<RankStep> {
-  const rankingId = newId('ranking');
-  const others = rankedOf(subject.kind).filter(
-    (item) => item.reaction === reaction && keyOf(item.subject) !== keyOf(subject),
-  );
-  const ranking: OpenRanking = { subject, reaction, others, low: 0, high: others.length, asked: 0 };
-  openRankings.set(rankingId, ranking);
-  return respond(nextStep(rankingId, ranking));
+  const { ranked } = await getBeen(subject.kind);
+  const others = ranked.filter((item) => item.reaction === reaction && keyOf(item.subject) !== keyOf(subject));
+  started += 1;
+  return nextStep(`ranking-${started}`, { subject, reaction, others, low: 0, high: others.length, asked: 0, answers: [] });
 }
 
 /** Two to four of these. `skip` and `too-close` settle it where it stands. */
 export async function answerComparison(rankingId: string, answer: ComparisonAnswer): Promise<RankStep> {
-  const ranking = found(openRankings.get(rankingId));
-  const middle = Math.floor((ranking.low + ranking.high) / 2);
+  const ranking = openRankings.get(rankingId);
+  if (!ranking) throw new DataError('not-found');
+  const middle = middleOf(ranking);
   const next = { ...ranking, asked: ranking.asked + 1 };
   if (answer === 'new-one') next.high = middle;
   else if (answer === 'other-one') next.low = middle + 1;
   else next.low = next.high = middle + 1;
-  openRankings.set(rankingId, next);
-  return respond(nextStep(rankingId, next));
+  if (answer !== 'skip') {
+    next.answers = [...ranking.answers, { ranking_id: ranking.others[middle].id, answer }];
+  }
+  return nextStep(rankingId, next);
 }
 
 /** Dragging a row to overrule its position. Returns the whole new order. */
 export async function moveRanked(rankedId: string, position: number): Promise<Ranked[]> {
-  const moved = found(state.ranked.find((item) => item.id === rankedId));
-  const list = rankedOf(moved.subject.kind).filter((item) => item.id !== rankedId);
-  // It takes the reaction of the row it lands beside, so the scores still run in order.
-  const neighbor = list[position - 1] ?? list[list.length - 1];
-  list.splice(position - 1, 0, { ...moved, reaction: neighbor?.reaction ?? moved.reaction });
-  return respond(saveOrder(moved.subject.kind, list));
+  await ask(supabase.rpc('move_ranking', { ranking_id: rankedId, place: position }));
+  const { kind } = await ask(supabase.from('rankings').select('kind').eq('id', rankedId).single());
+  return (await getBeen(kind)).ranked;
 }
 
 export async function getBoard(
@@ -62,28 +77,31 @@ export async function getBoard(
   audience: BoardAudience,
   cursor: string | null = null,
 ): Promise<Board> {
-  const account = currentAccount();
-  if (audience === 'everyone' && account.isUnder18) {
-    const [year, ...rest] = account.birthDate.split('-');
-    return respond({ kind: 'locked', opensOn: [Number(year) + 18, ...rest].join('-') });
+  if (audience === 'everyone') {
+    const me = await ask(supabase.from('users').select('birth_date').eq('id', await myId()).single());
+    const opensOn = eighteenthBirthday(me.birth_date);
+    if (opensOn > new Date().toISOString().slice(0, 10)) return { kind: 'locked', opensOn };
   }
-  const values = { cities: 8, countries: 6, 'days-away': 42, flights: 11 };
-  const others = audience === 'friends' ? [ana, ben, cleo] : [ana, dev, cleo];
-  const people = [others[0], me, others[1], others[2]].filter((person) => !state.hiddenFromBoards.includes(person.id));
-  const rows = people.map((person, index) => ({ position: index + 1, person, value: values[measure] - index, countries: 6 - index, daysAway: 42 - index }));
-  // The Everyone board holds only people who chose to be on it.
-  const isListed = audience === 'friends' || account.visibility === 'everyone';
-  const shown = rows.filter((row) => isListed || row.person !== me).map((row, index) => ({ ...row, position: index + 1 }));
-  const mine = shown.find((row) => row.person === me) ?? null;
-  const behind = mine ? shown.length - mine.position : 0;
-  return respond({
+  const after = Number(cursor ?? 0);
+  const rows = await ask(supabase.rpc('get_board', { measure, audience, after }));
+  const mine = rows.find((row) => row.is_me);
+  // The user's own row comes along with every page, wherever it stands.
+  const page = rows.filter((row) => row.line > after && row.line <= after + BOARD_PAGE);
+  const last = page[page.length - 1];
+  const peopleCount = rows[0]?.people_count ?? 0;
+  return {
     kind: 'open',
-    rows: onePage(shown),
-    me: mine,
-    peopleCount: shown.length,
-    aheadOfPercent: mine && shown.length > 1 ? Math.round((behind / (shown.length - 1)) * 100) : null,
-  });
+    rows: {
+      items: page.map(toBoardRow),
+      nextCursor: last && last.line < last.people_count ? String(last.line) : null,
+    },
+    me: mine ? toBoardRow(mine) : null,
+    peopleCount,
+    aheadOfPercent: mine && peopleCount > 1 ? Math.round((mine.behind / (peopleCount - 1)) * 100) : null,
+  };
 }
+
+// ---------- Ranking ----------
 
 type OpenRanking = {
   subject: RankSubject;
@@ -93,58 +111,87 @@ type OpenRanking = {
   low: number;
   high: number;
   asked: number;
+  answers: { ranking_id: string; answer: ComparisonAnswer }[];
 };
 
 const MOST_QUESTIONS = 4;
+/** How many rows `get_board` sends at a time. */
+const BOARD_PAGE = 50;
+/** Kept only while the questions are being asked. */
 const openRankings = new Map<string, OpenRanking>();
-const reactionOrder: Reaction[] = ['loved', 'fine', 'not-for-me'];
-/** Lowest and highest score for each reaction (PRD section 6.4). */
-const scoreRange: Record<Reaction, [number, number]> = { loved: [6.7, 10], fine: [3.4, 6.6], 'not-for-me': [0, 3.3] };
+let started = 0;
 
-function nextStep(rankingId: string, ranking: OpenRanking): RankStep {
-  const { subject, reaction, others, low, high, asked } = ranking;
+async function nextStep(rankingId: string, ranking: OpenRanking): Promise<RankStep> {
+  const { subject, reaction, others, low, high, asked, answers } = ranking;
   if (low < high && asked < MOST_QUESTIONS) {
-    return { kind: 'compare', rankingId, with: others[Math.floor((low + high) / 2)], question: asked + 1, atMost: MOST_QUESTIONS };
+    openRankings.set(rankingId, ranking);
+    return { kind: 'compare', rankingId, with: others[middleOf(ranking)], question: asked + 1, atMost: MOST_QUESTIONS };
   }
-  openRankings.delete(rankingId);
-  const item: Ranked = { id: newId('ranked'), subject, reaction, position: 0, score: 0 };
-  const list = rankedOf(subject.kind).filter((old) => keyOf(old.subject) !== keyOf(subject));
-  const sameReaction = [...others.slice(0, low), item, ...others.slice(low)];
-  const ordered = reactionOrder.flatMap((each) =>
-    each === reaction ? sameReaction : list.filter((old) => old.reaction === each),
+  // Out of questions with room left, it goes in the middle of what is left.
+  const place = middleOf(ranking) + 1;
+  const savedId = await ask(
+    supabase.rpc('save_ranking', {
+      reaction,
+      place,
+      answers,
+      ...(subject.kind === 'city' && { city_id: subject.city.id }),
+      ...(subject.kind === 'country' && { country_code: subject.countryCode }),
+      ...(subject.kind === 'trip' && { past_trip_id: subject.pastTripId }),
+    }),
   );
-  return { kind: 'done', result: found(saveOrder(subject.kind, ordered).find((saved) => saved.id === item.id)) };
+  // Only now, so a lost connection leaves the last question open to answer again.
+  openRankings.delete(rankingId);
+  const result = (await getBeen(subject.kind)).ranked.find((item) => item.id === savedId);
+  if (!result) throw new DataError('not-found');
+  return { kind: 'done', result };
 }
 
-/** Positions and scores both come from the order, never the other way round. */
-function saveOrder(kind: RankKind, ordered: Ranked[]): Ranked[] {
-  const saved = ordered.map((item, index) => {
-    const alike = ordered.filter((other) => other.reaction === item.reaction);
-    const [lowest, highest] = scoreRange[item.reaction];
-    const score = highest - ((highest - lowest) * (alike.indexOf(item) + 0.5)) / alike.length;
-    return { ...item, position: index + 1, score: Math.round(score * 10) / 10 };
-  });
-  state.ranked = [...state.ranked.filter((item) => item.subject.kind !== kind), ...saved];
-  return saved;
+function middleOf({ low, high }: OpenRanking): number {
+  return Math.floor((low + high) / 2);
 }
 
-function rankedOf(kind: RankKind): Ranked[] {
-  return state.ranked.filter((item) => item.subject.kind === kind).sort((a, b) => a.position - b.position);
-}
-
-function subjectsOf(kind: RankKind): RankSubject[] {
+/** Everything of one kind the user has been to. */
+async function subjectsOf(kind: RankKind): Promise<RankSubject[]> {
+  const trips = await getPastTrips();
   if (kind === 'trip') {
-    return state.pastTrips.map(({ id, name, stops }) => ({ kind, pastTripId: id, name, photo: stops[0]?.city.photo ?? null }));
+    return trips.map((trip) => ({ kind, pastTripId: trip.id, name: trip.name, photo: trip.stops[0]?.city.photo ?? null }));
   }
-  const cities = [...new Map(state.pastTrips.flatMap((trip) => trip.stops).map(({ city }) => [city.id, city])).values()];
-  if (kind === 'city') return cities.map((city) => ({ kind, city }));
-  return [...new Map(cities.map((city) => [city.countryCode, city.country]))].map(([countryCode, country]) => {
-    const { cities: visited, years } = visitsIn(countryCode);
-    return { kind, countryCode, country, photo: samplePhoto(country), cityCount: visited.length, years };
-  });
+  // Cities the app was opened in belong to no past trip.
+  const others = await ask(supabase.from('visits').select(`city:cities(${CITY})`).is('past_trip_id', null));
+  const cities = [...trips.flatMap((trip) => trip.stops.map((stop) => stop.city)), ...others.map(({ city }) => toCity(city))];
+  const byId = new Map(cities.map((city) => [city.id, city]));
+  if (kind === 'city') return [...byId.values()].map((city) => ({ kind, city }));
+
+  const byCountry = new Map<string, City[]>();
+  for (const city of byId.values()) {
+    byCountry.set(city.countryCode, [...(byCountry.get(city.countryCode) ?? []), city]);
+  }
+  return [...byCountry].map(([countryCode, visited]) => ({
+    kind,
+    countryCode,
+    country: visited[0].country,
+    // An agent and a person pick these later (C12).
+    photo: null,
+    cityCount: visited.length,
+    years: yearsIn(trips, countryCode),
+  }));
+}
+
+/** Newest first. */
+export function yearsIn(trips: PastTrip[], countryCode: string): number[] {
+  const years = trips
+    .filter((trip) => trip.stops.some((stop) => stop.city.countryCode === countryCode))
+    .flatMap((trip) => (trip.month === null ? [] : Number(trip.month.slice(0, 4))));
+  return [...new Set(years)].sort((a, b) => b - a);
 }
 
 function keyOf(subject: RankSubject): string {
   if (subject.kind === 'city') return `city-${subject.city.id}`;
   return subject.kind === 'country' ? `country-${subject.countryCode}` : `trip-${subject.pastTripId}`;
+}
+
+function eighteenthBirthday(birthDate: string): string {
+  const monthAndDay = birthDate.slice(4);
+  // No year 18 after a leap year is one, and the database counts from 1 March then.
+  return `${Number(birthDate.slice(0, 4)) + 18}${monthAndDay === '-02-29' ? '-03-01' : monthAndDay}`;
 }
