@@ -2674,8 +2674,37 @@ export type Database = {
       };
     };
     Functions: {
+      add_trip_ideas: {
+        Args: { clip_id?: string; place_ids: string[]; trip_id: string };
+        Returns: undefined;
+      };
       complete_signup: { Args: { birth_date: string; terms_version: string }; Returns: string };
+      create_trip_invite: {
+        Args: { trip_id: string };
+        Returns: {
+          expires_at: string;
+          token: string;
+        }[];
+      };
+      get_trip_invite: {
+        Args: { token: string };
+        Returns: {
+          city_id: number;
+          ends_on: string;
+          invited_by: string;
+          inviter_name: string;
+          inviter_photo_path: string;
+          inviter_username: string;
+          is_member: boolean;
+          member_count: number;
+          starts_on: string;
+          trip_id: string;
+          trip_name: string;
+        }[];
+      };
       is_username_free: { Args: { username: string }; Returns: boolean };
+      join_trip: { Args: { token: string }; Returns: string };
+      remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";
