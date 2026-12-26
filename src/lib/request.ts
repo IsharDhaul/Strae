@@ -15,6 +15,11 @@ export async function ask<T>(request: PromiseLike<DatabaseAnswer<T>>): Promise<N
   return data as NonNullable<T>;
 }
 
+/** For a request made with `{ count: 'exact', head: true }`, which answers with only a number. */
+export function askCount(request: PromiseLike<Omit<DatabaseAnswer<unknown>, 'data'> & { count: number | null }>): Promise<number> {
+  return ask(request.then(({ count, error, status }) => ({ data: count ?? 0, error, status })));
+}
+
 /** The same for Supabase's sign-in service. */
 export async function askAuth<A extends { data: unknown; error: unknown }>(
   request: Promise<A>,
