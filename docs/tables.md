@@ -2,7 +2,7 @@
 
 **Status:** merged at Alex's call before Ishar and Ishaan had gone through the list. The guesses below can still change, but a change is now a new migration, never an edit.
 
-Every Phase 1 table, in plain words. The exact fields and rules are in [the migration](../supabase/migrations/20261225050000_phase_1_tables.sql). "Server" means only our backend code can touch it, never the app directly.
+Every Phase 1 table, in plain words. The exact fields and rules are in [the migrations](../supabase/migrations/). "Server" means only our backend code can touch it, never the app directly.
 
 ## People
 
@@ -23,7 +23,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | Table | Holds | Read by | Changed by |
 |---|---|---|---|
 | `cities` | The app's own city list, by GeoNames ID, with a region and a photo | Anyone signed in | Server |
-| `places` | Our places: kind, location, neighborhood, a short description, and hours and cost where known | Anyone signed in. Nightlife is hidden under 18 | Server |
+| `places` | Our places: kind, location, neighborhood, a short description, hours and cost where known, and its Mapbox ID once someone has looked it up | Anyone signed in. Nightlife is hidden under 18 | Server |
 | `place_signals` | Similarity numbers and quality per place | Server | Server |
 | `travel_times` | Saved travel times between two places | Server | Server |
 | `clips` | Caption, city, status, video ID, like count | Anyone signed in, once live. The uploader always | Server |

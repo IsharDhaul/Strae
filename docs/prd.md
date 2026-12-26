@@ -954,7 +954,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `strae_shorts` | clip, shot list, fact sources, stock clip IDs and authors, voice ID, music track ID, reviewer, approved_at | Proof of rights and facts for every team-made short |
 | `consents` | user or creator, document, version, accepted_at, withdrawn_at | Terms, privacy policy, AI data sharing, marketing messages |
 | `creators` | platform handles, connected accounts, verified flag, local badge, license signed, country | Local badge requires ID and residence check |
-| `places` | Foursquare or Overture ID, OpenStreetMap ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
+| `places` | Foursquare or Overture ID, OpenStreetMap ID, Mapbox ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
 | `interactions` | user, clip, like, save, share, watch seconds, skip | Ranking input |
 | `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates and budget |
