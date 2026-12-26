@@ -1,4 +1,4 @@
-// Sign-in, the user's own account, their data, and reports. Real, except the three functions at the
+// Sign-in, the user's own account, their data, and reports. Real, except the two functions at the
 // end, which say what each one waits for.
 // Home is not here: it stays on the phone (PRD rule 20).
 
@@ -6,7 +6,9 @@ import type { Session } from '@supabase/supabase-js';
 
 import type { Database } from '../database-types';
 import { localDay } from '../dates';
-import { ask, askAuth, askCount, authError, myId } from '../request';
+import { removeHiddenDetails } from '../photo-privacy';
+import { ask, askAuth, askCount, askStorage, authError, myId } from '../request';
+import { PROFILE_PHOTOS, toProfilePhoto } from '../rows';
 import {
   DataError,
   type Account,
@@ -177,6 +179,29 @@ export async function report(target: ReportTarget, reason: ReportReason, note: s
   );
 }
 
+/**
+ * Takes a JPEG or PNG on the phone, from the system photo picker. Its place, date and other hidden
+ * details are taken out before it leaves the phone. Up to 5 MB: ask the picker for a square at a
+ * lower `quality`.
+ */
+export async function setProfilePhoto(uri: string): Promise<Account> {
+  const id = await myId();
+  const photo = removeHiddenDetails(new Uint8Array(await (await fetch(uri)).arrayBuffer()));
+  if (!photo) throw new DataError('failed', 'A profile photo has to be a JPEG or a PNG');
+
+  const photos = supabase.storage.from(PROFILE_PHOTOS);
+  // A new address each time, because phones keep the picture they already have for an address.
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2)}.${photo.type === 'image/png' ? 'png' : 'jpg'}`;
+  await askStorage(photos.upload(`${id}/${name}`, photo.bytes.buffer, { contentType: photo.type }));
+  await ask(supabase.from('users').update({ photo_path: `${id}/${name}` }).eq('id', id));
+
+  // The new photo is already in place, so a failure here is not theirs to fix. Next time gets the rest.
+  const { data: kept } = await photos.list(id);
+  const old = (kept ?? []).filter((file) => file.name !== name).map((file) => `${id}/${file.name}`);
+  if (old.length > 0) await photos.remove(old);
+  return myAccount();
+}
+
 // ---------- Not real yet ----------
 
 /**
@@ -185,11 +210,6 @@ export async function report(target: ReportTarget, reason: ReportReason, note: s
  */
 export async function getDocument(document: ConsentDocument): Promise<{ url: string; version: string }> {
   return { url: `https://example.com/sample-${document}`, version: 'sample-1' };
-}
-
-/** Takes a file on the phone, from the system photo picker. Waits for somewhere to keep photos (B1). */
-export async function setProfilePhoto(uri: string): Promise<Account> {
-  throw new DataError('failed', 'Profile photos are not built yet');
 }
 
 /** Waits for clip hosting (C3), because the person's clips have to be deleted with them. */
@@ -238,7 +258,7 @@ async function readAccount(session: Session): Promise<Account | null> {
     // Null in the database only until the name step of onboarding.
     name: row.name ?? '',
     username: row.username ?? '',
-    photo: null,
+    photo: toProfilePhoto(row.photo_path),
     birthDate: row.birth_date,
     isUnder18,
     joinedOn: localDay(row.created_at),

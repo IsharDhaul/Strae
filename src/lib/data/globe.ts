@@ -96,7 +96,7 @@ export async function getHomeScroll(): Promise<HomeScroll> {
     friendActivity: activity.flatMap((item) => {
       const city = cities.get(item.city_id);
       if (!city) return [];
-      const person = toPerson({ id: item.user_id, name: item.name, username: item.username });
+      const person = toPerson({ ...item, id: item.user_id });
       return [{ id: item.id, person, did: item.did as 'finished-trip' | 'ranked-city', city }];
     }),
   };

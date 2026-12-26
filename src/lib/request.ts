@@ -1,6 +1,6 @@
 // Turns what goes wrong on the way to the server into the reasons a screen can explain. Every
 // function in src/lib/data/ sends its requests through here.
-import { isAuthError } from '@supabase/supabase-js';
+import { isAuthError, StorageApiError } from '@supabase/supabase-js';
 
 import { DataError, type FailureReason } from './shapes';
 import { supabase } from './supabase';
@@ -26,6 +26,15 @@ export async function askAuth<A extends { data: unknown; error: unknown }>(
 ): Promise<Extract<A, { error: null }>['data']> {
   const { data, error } = await request;
   if (error) throw authError(error);
+  return data;
+}
+
+/** The same for Supabase's file storage. */
+export async function askStorage<A extends { data: unknown; error: unknown }>(
+  request: Promise<A>,
+): Promise<Extract<A, { error: null }>['data']> {
+  const { data, error } = await request;
+  if (error) throw new DataError(storageReason(error), error instanceof Error ? error.message : undefined);
   return data;
 }
 
@@ -88,4 +97,12 @@ function authReason(error: unknown): FailureReason {
     default:
       return 'failed';
   }
+}
+
+function storageReason(error: unknown): FailureReason {
+  // Anything else means no answer came back at all.
+  if (!(error instanceof StorageApiError)) return 'offline';
+  // The real status is here. Storage may answer 400 for all of them.
+  if (error.statusCode === '403') return 'not-allowed';
+  return error.statusCode === '404' ? 'not-found' : 'failed';
 }
