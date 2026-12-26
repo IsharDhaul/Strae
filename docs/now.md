@@ -26,6 +26,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** B2 (places). The city list and the places import are built, the ten launch cities' famous sights are checked. The city list (137,607 cities) and all ten launch areas (441,929 places) are in the real Supabase project, and their landmarks show there. Misplaced copies of famous sights are cleaned out, though a few with unusual names may be left. Hours and costs are missing, because the open data has none. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
 - **Also open:** B12 (safety pages). The pages, both removal forms and the function that saves them are written and tested on a private copy, not published
 - **B12 needs from all three of us:** a domain (D9), a legal name and street address to show, and someone to read the upload terms
+- **Also open:** a place can now hold its Mapbox ID in the code (`places.mapbox_id`). It is not in the real Supabase project until Alex says yes, and nothing fills it in yet: that comes with live lookups, which need a Mapbox token
 - **Next:** find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing

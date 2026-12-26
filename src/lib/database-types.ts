@@ -1089,6 +1089,7 @@ export type Database = {
           latitude: number;
           location: unknown;
           longitude: number;
+          mapbox_id: string | null;
           name: string;
           neighborhood: string | null;
           overture_id: string | null;
@@ -1120,6 +1121,7 @@ export type Database = {
           latitude: number;
           location?: never;
           longitude: number;
+          mapbox_id?: string | null;
           name: string;
           neighborhood?: string | null;
           overture_id?: string | null;
@@ -1150,6 +1152,7 @@ export type Database = {
           latitude?: number;
           location?: never;
           longitude?: number;
+          mapbox_id?: string | null;
           name?: string;
           neighborhood?: string | null;
           overture_id?: string | null;

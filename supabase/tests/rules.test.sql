@@ -4,7 +4,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(54);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 delete from auth.users;
@@ -222,6 +222,21 @@ select is((select owner_id from trips), '00000000-0000-4000-8000-000000000102'::
   'when the owner deletes their account, the trip passes to whoever joined first');
 delete from trip_members;
 select is_empty('select id from trips', 'and a trip with nobody left is deleted');
+
+-- ---------- Mapbox IDs ----------
+
+select lives_ok(
+  $$ update places set mapbox_id = 'test-mapbox' $$,
+  'the server can save a Mapbox ID, and two copies of one place can share it');
+select throws_ok(
+  $$ update places set mapbox_id = '' where overture_id = 'test-tower' $$,
+  '23514', null, 'but not an empty one');
+select pg_temp.sign_in('00000000-0000-4000-8000-000000000102');
+select is((select mapbox_id from places where name = 'Test Tower'), 'test-mapbox', 'someone signed in can read it');
+select throws_ok(
+  $$ update places set mapbox_id = 'other' where name = 'Test Tower' $$,
+  '42501', null, 'but not change it');
+reset role;
 
 -- ---------- Past trips and prices ----------
 
