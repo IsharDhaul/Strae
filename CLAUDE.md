@@ -33,9 +33,14 @@ Installed:
 - expo-dev-client and Mapbox (`@rnmapbox/maps`), set up and compiled in a cloud simulator build, but not yet run on a phone. Mapbox draws maps and is never a source of hours
 - `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
 - expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
+- The rest of Phase 1's native packages. No code uses them yet, and they have not been compiled or run on a phone. Their permission messages are in `app.json`; keep them true to the PRD:
+  - expo-video: the one player for every clip
+  - expo-image-picker (system picker) and expo-media-library (photo import, choosing clips to post, saving story cards)
+  - expo-location: only while the app is open. No background location
+  - expo-notifications and expo-contacts (Find friends only)
+  - react-native-view-shot and react-native-share, for story cards. Don't add react-native-share's config plugin: it needs a package we don't have, and `app.json` already has the Instagram entry
 
 Chosen, but not installed or connected yet:
-- expo-video: the one player for every clip
 - The rest of Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions. The real project exists
 - Mux: hosts user uploads and clips we hold a license for. Never Instagram video
 - Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites

@@ -12,7 +12,10 @@
       "usesAppleSignIn": true,
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": [
+          "instagram-stories"
+        ]
       }
     },
     "android": {
@@ -51,7 +54,46 @@
           "faceIDPermission": false
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Strae finds your past trips from each photo's date and place, on your iPhone. The import never uploads a photo. You can also see your own photos on past trips and pick clips to post.",
+          "savePhotosPermission": "Strae adds a story card to your photos when you save one.",
+          "preventAutomaticLimitedAccessAlert": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Strae checks which city you're in while the app is open, to count your miles. It keeps the city, never your exact location.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Strae uses the phone numbers in your contacts to find your friends on Strae. Numbers are scrambled on your iPhone first and never kept."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
