@@ -30,7 +30,7 @@ The PRD is the source of truth and wins over the other docs here. Its working co
 
 Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
-- expo-dev-client and Mapbox (`@rnmapbox/maps`), set up but not yet built or run on a phone. Mapbox draws maps and is never a source of hours
+- expo-dev-client and Mapbox (`@rnmapbox/maps`), set up and compiled in a cloud simulator build, but not yet run on a phone. Mapbox draws maps and is never a source of hours
 - `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
 - expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
 

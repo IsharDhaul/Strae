@@ -64,7 +64,7 @@ The app still opens with `.env` empty, but the map needs the Mapbox token from s
 
 We use our own development build, not Expo Go, because Expo Go can't run Mapbox. A development build is Strae with developer tools inside. You install it once, and it loads the latest code from your Mac.
 
-**No build has been made yet.** Installing on an iPhone waits for Ishar's Apple Developer account.
+**The cloud simulator build passed on 26 December 2026, so the app compiles with Mapbox.** No iPhone build has been made yet. Installing on an iPhone waits for Ishar's Apple Developer account.
 
 **a. Connect the project to Expo (Ishar, once).**
 
