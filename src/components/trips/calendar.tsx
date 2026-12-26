@@ -3,7 +3,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MonthGrid } from '@/components/trips/month-grid';
-import { rowPadding } from '@/components/trips/sizes';
+import { rowPadding, titleTop } from '@/components/trips/sizes';
 import { TripLine } from '@/components/trips/trip-rows';
 import { counted, datesInMonth, joined, laterMonthTitle, monthOf, monthTitle } from '@/components/trips/words';
 import { NavButton } from '@/components/ui/nav-button';
@@ -78,7 +78,7 @@ export function Calendar({ visible, trips, onClose, onOpenTrip }: CalendarProps)
           <View style={styles.list}>{listOf(first)}</View>
           {months.slice(1).map((month) => (
             <View key={month} style={styles.later}>
-              <Text type="title2" accessibilityRole="header">
+              <Text type="title2" accessibilityRole="header" style={styles.laterTitle}>
                 {laterMonthTitle(month, first)}
               </Text>
               {listOf(month)}
@@ -99,13 +99,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenMargin,
   },
   title: {
-    marginTop: space.s4,
-    marginBottom: space.s24,
+    marginTop: titleTop,
+    marginBottom: space.s20,
   },
   list: {
     marginTop: rowPadding,
   },
   later: {
-    marginTop: space.s12,
+    marginTop: space.s24,
+  },
+  laterTitle: {
+    marginBottom: space.s8,
   },
 });

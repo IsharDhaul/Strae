@@ -292,6 +292,8 @@ function Field({ label, value, empty = ' ', onPress, children }: FieldProps) {
   );
 }
 
+/** Search waits for a pause, so it asks once per word and not once per letter. */
+const TYPING_PAUSE_MS = 250;
 /** How many answers fit above the keyboard. */
 const MOST_RESULTS = 5;
 
@@ -329,18 +331,21 @@ function CityField(props: CityFieldProps) {
   useEffect(() => {
     if (wanted === '') return;
     let isCurrent = true;
-    search(wanted).then(
-      ({ places }) => {
-        if (!isCurrent) return;
-        setHasFailed(false);
-        setFound({ text: wanted, cities: places.flatMap(({ what }) => (what.kind === 'city' ? [what.city] : [])) });
-      },
-      () => {
-        if (isCurrent) setHasFailed(true);
-      },
-    );
+    const timer = setTimeout(() => {
+      search(wanted).then(
+        ({ places }) => {
+          if (!isCurrent) return;
+          setHasFailed(false);
+          setFound({ text: wanted, cities: places.flatMap(({ what }) => (what.kind === 'city' ? [what.city] : [])) });
+        },
+        () => {
+          if (isCurrent) setHasFailed(true);
+        },
+      );
+    }, TYPING_PAUSE_MS);
     return () => {
       isCurrent = false;
+      clearTimeout(timer);
     };
   }, [wanted]);
 
@@ -466,7 +471,7 @@ function Who({ people, onInvite, isWorking }: { people: Person[]; onInvite?: () 
       <View style={styles.people}>
         <Avatars people={people} size="large" />
         <Text type="subhead" color="ink2" style={styles.resultName}>
-          {onInvite ? line : `${line} once it’s started`}
+          {onInvite ? line : 'Just you. Invite friends once it’s started'}
         </Text>
       </View>
     </>
@@ -527,6 +532,7 @@ const styles = StyleSheet.create({
     padding: 0,
     color: colors.ink,
     // The caret is the sign of focus here, so the browser's own ring goes.
+    outlineStyle: 'solid',
     outlineWidth: 0,
   },
   result: {

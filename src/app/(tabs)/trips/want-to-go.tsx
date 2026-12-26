@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PhotoFill, Shade } from '@/components/trips/photo';
-import { wantPhoto } from '@/components/trips/sizes';
+import { titleTop, wantPhoto } from '@/components/trips/sizes';
 import { useLoad, whatHappened } from '@/components/trips/use-load';
 import { cityOf, counted, joined, nameOf, photoOf, wantLine } from '@/components/trips/words';
 import { NavButton } from '@/components/ui/nav-button';
@@ -127,11 +127,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   title: {
-    marginTop: space.s4,
+    marginTop: titleTop,
     paddingHorizontal: screenMargin,
   },
   content: {
-    paddingTop: space.s4,
+    paddingTop: space.s4 / 2,
     paddingHorizontal: screenMargin,
     paddingBottom: dock.bottom + dock.height + space.s24,
   },

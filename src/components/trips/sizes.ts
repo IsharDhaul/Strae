@@ -42,5 +42,7 @@ export const sheetTop = 3;
 
 /** How dark the foot of a photograph gets, so words on it can be read. */
 export const shadeOpacity = 0.72;
+/** From the round buttons to the large title. */
+export const titleTop = 10;
 /** How far you scroll before the large title gives way to the small one. */
 export const titleCollapse = 40;

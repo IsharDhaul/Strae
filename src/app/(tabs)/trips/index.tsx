@@ -9,7 +9,7 @@ import { Calendar } from '@/components/trips/calendar';
 import { IconButton } from '@/components/trips/icon-button';
 import { NewTripSheet, startKinds, type Start } from '@/components/trips/new-trip-sheet';
 import { PhotoFill, Shade } from '@/components/trips/photo';
-import { nextTrip, rowPadding, titleCollapse, tripThumbnail, wantCard } from '@/components/trips/sizes';
+import { nextTrip, rowPadding, titleCollapse, titleTop, tripThumbnail, wantCard } from '@/components/trips/sizes';
 import { NextTrip, TripLine, TripRow } from '@/components/trips/trip-rows';
 import { useLoad, whatHappened } from '@/components/trips/use-load';
 import { nameOf, pastLine, photoOf } from '@/components/trips/words';
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     paddingBottom: dock.bottom + dock.height + space.s24,
   },
   emptyTitle: {
-    marginTop: space.s4,
+    marginTop: titleTop,
     paddingHorizontal: screenMargin,
   },
   failed: {
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     minHeight: size.navButton,
-    marginTop: space.s8 + 2,
+    marginTop: titleTop,
     marginBottom: space.s16,
   },
   calendar: {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginTop: space.s4,
+    marginTop: space.s8 - 2,
     marginBottom: space.s12,
   },
   numberLabel: {

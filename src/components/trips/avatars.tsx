@@ -10,6 +10,8 @@ import type { Person } from '@/lib/shapes';
 /** Who is going, overlapping, with the rest as a number. The line beside it says the same in words. */
 export function Avatars({ people, size }: { people: Person[]; size: 'large' | 'small' }) {
   const { size: diameter, step } = avatars[size];
+  // The ring is drawn outside the circle, so the first one still lines up with the words.
+  const outer = diameter + avatars.ring * 2;
   const shown = people.slice(0, avatars.shown);
   const rest = people.length - shown.length;
   const labels = [
@@ -24,7 +26,7 @@ export function Avatars({ people, size }: { people: Person[]; size: 'large' | 's
           key={key}
           style={[
             styles.avatar,
-            { width: diameter, height: diameter, marginLeft: index === 0 ? 0 : step - diameter },
+            { width: outer, height: outer, marginLeft: index === 0 ? -avatars.ring : step - outer },
           ]}>
           <Text type="dockLabel" allowFontScaling={false}>
             {text}
@@ -38,6 +40,7 @@ export function Avatars({ people, size }: { people: Person[]; size: 'large' | 's
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
+    marginVertical: -avatars.ring,
   },
   avatar: {
     alignItems: 'center',
