@@ -97,6 +97,9 @@ A confirmed phone number is copied to `users` by itself, whenever it is added, c
 
 - **`get_globe_counts`** gives a person's cities, countries and days away, only to those they let see. It leaves out anywhere they may still be, and miles, which are personal.
 - **`match_contacts`** finds people whose confirmed number is in your contacts. The phone scrambles the numbers first and we keep none, only how many were looked up. A daily limit stops anyone trying every number there is. It is 5,000 unless `contact_lookups_per_day` in `config` says otherwise. It leaves out anyone whose `findable_by_phone` is off. That starts on for adults and off under 18, and stays as it is when someone turns 18.
+- **`get_person`** is the top of someone's page: name, username and the month they joined. It needs their ID, which only a link to them or their exact username gives.
+- **`get_friend_requests`** is who asked you, with the friends you share ("Knows Maya and Tess").
+- **`get_creator`** is a creator's page in numbers: clips, places and followers. Only signed creators have a bio and a city.
 
 ## Trips
 
@@ -153,6 +156,9 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - **`search_places`** finds cities and places by any part of the name, whatever the accents or capitals. Exact names come first. Under 18 never finds nightlife.
 - **`search_people`** finds people you have a link to by part of their name. Anyone else is found only by their whole username, so nobody can page through strangers (rule 23).
 - **`search_clips`** finds live clips by caption, city or a place in them.
+- Places and clips can be searched **inside one city** ("Search Venice").
+- **`get_saved_count`** and **`get_saved_this_week`** say how many people put something in Want to go, never who. The weekly list needs at least three people.
+- **`get_short_credits`** gives the credits on one of our own shorts. The shot list and facts stay on the server.
 - **`search_missed`** is for a search that found nothing. It offers the name it was probably meant to be, or counts the miss, without who searched. Emails and phone numbers are never kept. **Ishaan:** a missed search can still be someone's name, so the shorts topic picker must not send these to an AI model as they are (rule 17).
 
 The two search indexes take about 43 MB with every city and place we have now.
@@ -198,8 +204,6 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 
 | Needed | For | Owner |
 |---|---|---|
-| Search inside one city | "Search Venice" | Alex: B11 |
-| Month joined for other people, "Knows Maya and Tess", follower counts, and how many saved a place | Friends, creators, place pages | Alex: B4, B11 |
 | Miles for a city the app was opened in | Automatic miles | Alex: B3 |
 | Somewhere to upload a profile photo | Edit profile | Alex: B1 |
 | State or region for each city, here and in the phone's own list | Telling two Bostons apart | Alex: B2 |
