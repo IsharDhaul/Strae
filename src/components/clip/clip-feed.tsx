@@ -22,6 +22,7 @@ import { StraeCredits } from '@/components/clip/strae-badge';
 import type { ToastMessage } from '@/components/clip/toast';
 import { TripsList } from '@/components/clip/trips-list';
 import { failureWords } from '@/components/clip/words';
+import { NewTripSheet } from '@/components/trips/new-trip-sheet';
 import { colors } from '@/constants/colors';
 import { size } from '@/constants/layout';
 import { report } from '@/lib/data/account';
@@ -34,6 +35,9 @@ type OpenSheet = { kind: SheetKind; clip: Clip };
 
 /** Watches are sent a few at a time, and whatever is left when someone leaves the feed. */
 const WATCHES_PER_SEND = 5;
+
+/** iOS drops a sheet that opens in the same moment another one goes, and never tries again. */
+const SHEET_GAP_MS = 100;
 
 type ClipFeedProps = {
   /** Keep the same object between renders: a new one reads the feed again */
@@ -59,6 +63,9 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [sheetVisible, setSheetVisible] = useState(false);
   const afterSheet = useRef<(() => void) | null>(null);
+  // New trip opens over the clip, so closing it leaves you where you were.
+  const [newTripClipId, setNewTripClipId] = useState<string | null>(null);
+  const afterNewTrip = useRef<(() => void) | null>(null);
   const loadingMore = useRef(false);
   const watches = useRef<WatchEvent[]>([]);
   const changes = useClipChanges();
@@ -217,7 +224,7 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
         <FlatList
           ref={list}
           data={clips}
-          extraData={[index, isOnScreen, isAppActive, changes, height]}
+          extraData={[index, isOnScreen, isAppActive, changes, height, newTripClipId]}
           keyExtractor={(clip) => clip.id}
           renderItem={({ item, index: at }) => (
             <ClipPage
@@ -227,7 +234,7 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
               // A feed behind another one lets its players go.
               isNear={isShown && Math.abs(at - index) <= 1}
               isCurrent={isShown && at === index}
-              isPaused={!isFocused || !isAppActive}
+              isPaused={!isFocused || !isAppActive || newTripClipId !== null}
               actions={actions}
             />
           )}
@@ -259,8 +266,9 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
             <TripsList
               clip={sheet.clip}
               onPick={(trip) => closeThen(() => void addToTrip(sheet.clip, trip))}
-              // Screen 4.14 belongs to S6 and isn't built yet.
-              onNewTrip={() => closeThen(() => showToast({ text: 'New trip isn’t built yet' }))}
+              onNewTrip={() =>
+                closeThen(() => setTimeout(() => setNewTripClipId(sheet.clip.id), SHEET_GAP_MS))
+              }
             />
           )}
           {sheet.kind === 'places' && (
@@ -308,6 +316,23 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
           )}
         </ClipSheet>
       )}
+
+      <NewTripSheet
+        start={newTripClipId === null ? null : { from: 'clip', id: newTripClipId }}
+        onClose={() => setNewTripClipId(null)}
+        onClosed={() => {
+          const next = afterNewTrip.current;
+          afterNewTrip.current = null;
+          next?.();
+        }}
+        onSaved={(tripId, opensTrip) => {
+          afterNewTrip.current = () => {
+            router.navigate('/trips');
+            if (opensTrip) router.push({ pathname: '/trips/[trip]', params: { trip: tripId } });
+          };
+          setNewTripClipId(null);
+        }}
+      />
     </View>
   );
 }

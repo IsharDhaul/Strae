@@ -27,6 +27,8 @@ import { springConfig, springs, timings } from '@/constants/motion';
 export type SheetProps = {
   visible: boolean;
   onClose: () => void;
+  /** The sheet has left the screen */
+  onClosed?: () => void;
   title: string;
   /** For a tall sheet that is a page of its own, such as New trip. Every other sheet floats */
   edgeToEdge?: boolean;
@@ -37,7 +39,7 @@ function landed() {
   if (Platform.OS !== 'web') impactAsync(ImpactFeedbackStyle.Medium);
 }
 
-export function Sheet({ visible, ...rest }: SheetProps) {
+export function Sheet({ visible, onClosed, ...rest }: SheetProps) {
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
   if (!mounted) return null;
@@ -51,7 +53,14 @@ export function Sheet({ visible, ...rest }: SheetProps) {
       onRequestClose={rest.onClose}>
       {/* A Modal is its own window, so gestures need their own root inside it. */}
       <GestureHandlerRootView style={styles.root}>
-        <SheetSurface visible={visible} onClosed={() => setMounted(false)} {...rest} />
+        <SheetSurface
+          visible={visible}
+          onClosed={() => {
+            setMounted(false);
+            onClosed?.();
+          }}
+          {...rest}
+        />
       </GestureHandlerRootView>
     </Modal>
   );
