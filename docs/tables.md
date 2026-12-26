@@ -69,6 +69,20 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 **What friends see** comes through three views, not the tables: `people` (name, username, photo, badge), `shared_visits` (cities only) and `shared_rankings`. They leave out months, dates, days and any place someone may still be.
 
+## The shape of `places.hours`
+
+A draft for C11, agreed before the first row is saved. Empty means unknown. Times are local to the place.
+
+- `always`: true for a place that never closes, such as a bridge
+- `weekly`: for each day, a list of opening and closing times. An empty list means closed. Two entries mean a midday break. A closing time earlier than its opening time is the next morning
+- `seasons`: for hours that change through the year, such as April to October. Each has a first and last day, without a year, and its own `weekly`. Outside every season, the main `weekly` applies
+- `exceptions`: dates with different hours, such as holidays. They win over `weekly` and `seasons`
+- `lastEntry`: minutes before closing, where a venue gives it
+
+`hours_source` holds the link to the page, and `hours_checked_on` the date we read it.
+
+Hours from OpenStreetMap use the same shape but never go in this column. C11 adds a separate table for them, because of its license. If both have hours for a place, `places.hours` wins.
+
 ## Sign-up
 
 Two functions the app calls once Supabase knows who someone is:
@@ -89,19 +103,13 @@ Five functions, because the app can't write these tables itself:
 
 When someone leaves, the links they made stop working. When someone is removed, every open link to the trip stops, so they can't come straight back.
 
-## The shape of `places.hours`
+## Past trips and miles
 
-A draft for C11, agreed before the first row is saved. Empty means unknown. Times are local to the place.
-
-- `always`: true for a place that never closes, such as a bridge
-- `weekly`: for each day, a list of opening and closing times. An empty list means closed. Two entries mean a midday break. A closing time earlier than its opening time is the next morning
-- `seasons`: for hours that change through the year, such as April to October. Each has a first and last day, without a year, and its own `weekly`. Outside every season, the main `weekly` applies
-- `exceptions`: dates with different hours, such as holidays. They win over `weekly` and `seasons`
-- `lastEntry`: minutes before closing, where a venue gives it
-
-`hours_source` holds the link to the page, and `hours_checked_on` the date we read it.
-
-Hours from OpenStreetMap use the same shape but never go in this column. C11 adds a separate table for them, because of its license. If both have hours for a place, `places.hours` wins.
+- **`add_past_trips`** and **`replace_past_trip`** save a trip with all its cities, or nothing. They take only what may leave the phone: a name, a month, cities and days.
+- **`add_finished_trips`** puts your Strae trips that have ended on your globe, once each. The app calls it when it opens the globe. One you remove does not come back.
+- **Miles** between cities are worked out here, in a straight line, from the city list. Home is never involved. A Strae trip records only its destination city for now, not each city its plan passed through.
+- **When friends see a past trip:** we only know its month, so it waits until that month has ended and its number of days has gone by (rule 15). With a month but no number of days it waits another 31 days. One added with no month shows at once.
+- **What counts for miles:** a trip from a month after you joined. The month you joined in counts as before.
 
 ## Where this differs from PRD section 13
 

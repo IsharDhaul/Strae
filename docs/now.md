@@ -29,6 +29,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** a place can now hold its Mapbox ID in the code (`places.mapbox_id`). It is not in the real Supabase project until Alex says yes, and nothing fills it in yet: that comes with live lookups, which need a Mapbox token
 - **Also open:** B1 (sign-up). The database side is written and tested: the age check, the stored terms, usernames and confirmed phones. The three sign-in packages are in, and a sign-in is now kept in the phone's secure storage, untested on an iPhone. The rest waits for F3 (`account.ts`), and Twilio, Apple and Google
 - **Also open:** B5 (trips). The database side of invite links, joining, and adding places to a trip with one person is written and tested. `trips.ts` waits for F3
+- **Also open:** B3 (the globe). The database side of past trips, miles and finished trips is written and tested. `globe.ts` and `cards.ts` wait for F3
 - **Next:** find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing
