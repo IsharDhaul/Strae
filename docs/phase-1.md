@@ -21,7 +21,7 @@ About 40 pieces of work, in three milestones. Each milestone is a usable app by 
 | Milestone | A tester can | Pieces |
 |---|---|---|
 | **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, B12, C2–C8, C11 |
-| **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10 |
+| **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10, C12 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
 ## How three people work at once
@@ -82,7 +82,7 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 | D6 | The launch areas: which cities | Decided: ten cities. The list is a launch plan, so it is kept privately and read from config, not written here | Nothing now |
 | D7 | Colour scheme and finish | Decided: Black, with the Flat finish. Light mode will be redesigned later, so Phase 1 is dark only | Nothing now |
 | D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pexels gives footage, Pixabay gives music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The server for the nightly run is still to pick | C10's nightly run, until a server is picked |
-| D9 | A domain for the policy pages and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
+| D9 | A domain for the policy pages, community rules and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
 
 Ishar enrolling in the Apple Developer Program is now the first thing to do, because nothing runs on a phone without it.
 
@@ -164,7 +164,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B9 | M3 | Safety: the queue for reports, the strike log, download a copy, delete account | `supabase/functions/delete-account/`, `export_my_data` and `private.handle_report` in `supabase/migrations/` | C3 for removing clip files | Deleting a test account removes its rows and its clips |
 | B10 | M3 | Release: privacy policy and terms pages, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | F4, and everything in M1 | A friend installs Strae from TestFlight |
 | B11 | M2 | Search across places, people and clips, with typo tolerance | `src/lib/data/search.ts`, the search functions in `supabase/migrations/` | Nothing more | "Lisbom" offers Lisbon on an iPhone |
-| B12 | M1 | Upload safety pages on our domain: the upload terms, the public copyright page with its takedown form, the intimate-image removal form that works without an account, and the child-safety reporting process | The static site for policy pages | D9. Needs neither F2 nor F3 | A test removal request sent from each form reaches us |
+| B12 | M1 | Upload safety pages on our domain: the upload terms, the public copyright page with its takedown form, the intimate-image removal form that works without an account, and the child-safety reporting process. Also the community rules, which sign-up asks people to accept: they are not written yet, and all three of us read them first | The static site for policy pages | D9. Needs neither F2 nor F3 | A test removal request sent from each form reaches us |
 
 **What Alex can run side by side**
 
@@ -193,6 +193,7 @@ The shorts builder comes first. It reads places from a small saved file and writ
 | C9 | M2 | Shorts builder, lists and guides: the voice stage, word-by-word captions and the research stage (build steps 4 and 5) | The voice and research stages in `pipeline/shorts/stages/` | C2 | Captions stay in time with the voice for a whole list, and every fact in a guide opens to a page that says it |
 | C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7) | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, and a server (D8) | It runs for a week with nobody touching anything but the review queue |
 | C11 | M1 | Opening hours, ticket prices and typical meal prices, for places people will see. First the shared hours format, a table for OpenStreetMap hours, and those hours matched to our places with a check on each match. Then 50 places in one city completed by hand, and a reader for venues' own websites that fills what is missing, with its checks, a list of failures for a person, and the refresh (PRD rule 6 and section 12) | `pipeline/hours/` | B2. The reader also needs the rule 6 exception merged | 50 places in one city have hours with their source and a date, a wrong OpenStreetMap match is caught, and a site that is closed, blocked or unclear lands on the list for a person |
+| C12 | M2 | City research, in the background: the best months for each launch city, with a reason and a source, refreshed yearly; and a photograph for each country and launch city, suggested by an agent from photos we may use and picked by Ishaan. The contract has the fields (`BestMonths`, `photo`); the tables for best months and countries are part of this piece | `pipeline/cities/` | C9's research stage for best months. Photos need nothing more | Each launch city shows its best months with a link that says so, and no photo shows without a person's pick and its credit |
 
 C5, C6 and C8 start against a small file of sample places and clips in the same shape as the real tables, so they do not wait for B2.
 
@@ -205,7 +206,7 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 | During the foundation | F5, then C2 straight after it | C2 needs nothing from the app or the database |
 | First round, M1 | C2, C3, C6, C8 and C11, as soon as F2 and F3 merge | The builder, the video host, the feed, the planner and the hours reader are separate folders. C11 needs no F3, so it can start earlier |
 | Second round, M1 | C4, C5 and C7 together, once C3 has merged. C4 also needs C2 | Review, tagging and the license function are separate folders |
-| M2 | C9 and C10 together | They add different stages to the builder. Agree any change to `run.ts` first, because both touch it |
+| M2 | C9 and C10 together, and C12 after C9 | They add different stages to the builder. Agree any change to `run.ts` first, because both touch it. C12 has its own folder |
 
 If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C11, C5, C7. Fill the first 50 places of C11 by hand before C8's last check. That gets real shorts into a real feed first.
 
@@ -234,6 +235,8 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X17 | A confirmed phone number on the account | Alex: B1 | Ishaan: C7's check on who can post | Soft | The field exists from F2; use seed people with and without it |
 | X18 | The upload terms and both removal forms | Alex: B12 | Ishaan: turning uploads on for testers, after C4 and C7 | Hard for turning uploads on, soft for building them | Build and test uploads between the three of us |
 | X19 | The "Hours not confirmed" mark on a stop: a field in the contract, and how it looks | Ishar: F3, S9 | Ishaan: C8 | Soft | C8 returns it, and the screen ignores it until S9 shows it |
+| X20 | What the contract needs that the database doesn't have yet, listed by owner in [the table list](tables.md#what-the-contract-still-needs) | Alex and Ishaan | Ishar: the screens that show it | Soft | Sample data |
+| X21 | Best months and country photos | Ishaan: C12 | Ishar: S4, S10. Ishaan: C8 reads the months | Soft | The page leaves them out when they are empty |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 

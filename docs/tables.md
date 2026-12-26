@@ -170,7 +170,7 @@ The two search indexes take about 43 MB with every city and place we have now.
 
 ## Guesses to check
 
-1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates and the budget. **Ishar confirmed the handover and contributors,** and who gets the trip when the owner leaves is still for the three of us.
+1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates and the budget. **All three of us agreed on December 26,** and that an owner who leaves can pick the next one first.
 2. Usernames are 3 to 30 lowercase letters, numbers, dots or underscores. Trip names are up to 80 characters, messages up to 2,000.
 3. Blocking someone changes nothing in a trip you share: you both still see each other's messages there. It works everywhere else. **Alex chose this.**
 4. Anyone signed in can see the name and photo of a person with a live clip.
@@ -181,9 +181,32 @@ The two search indexes take about 43 MB with every city and place we have now.
 
 Ishar's comment on pull request 13 lists what the mock shows and the contract doesn't carry. Where that needs storing, it is in these tables: city photos and regions, place descriptions and neighborhoods, details of each journey, walking distance and line, suggestions with several places, who did a notification, a creator's bio, how each miles leg was travelled, a clip's cover frame, hiding a friend from the boards, the "filmed without agreeing" report reason, and the community rules.
 
-Counts, scores, join dates and "who liked it" can be worked out from what is stored. Still open:
-
-1. **Best months** for a city (screen 3.4). Nobody has said where they come from, so there is no field.
-2. **Where a ranking notification opens.** It has no kind yet.
+Counts, scores, join dates and "who liked it" can be worked out from what is stored. **Best months** for a city come from C12. **Ranking notifications** are not in Phase 1, so the `board` kind is unused.
 
 **Budget is settled by Alex:** a slider, and one budget on each trip: what each person spends over the whole trip, the same for everyone. Someone's own budget in Settings stays a private amount per day. The mock's three ranges (screen 7.13) need redrawing.
+
+## What the contract still needs
+
+The contract (F3) and the tables now agree on form. These are missing from the database. Whoever owns the piece adds each one, as a new migration, when they build it. Until then the screens show sample data.
+
+| Needed | For | Owner |
+|---|---|---|
+| A budget of $0. `trips` and `users` only take more than 0, and the slider starts at $0 | Budget sliders | Alex: B5, B1 |
+| A setting for being found by phone number, on for adults and off under 18. `match_contacts` leaves out anyone with it off | Find friends, Privacy | Alex: B4 |
+| `remove_trip_idea` in a group, for the owner or a contributor | Dropping a voted idea | Alex: B5 |
+| Handing over and leaving as one step | Leaving a trip you own | Alex: B5 |
+| Who liked what among a trip's members, and how many clips each liked | "From clips the group liked" | Alex: B5 |
+| A nudge: when a group was last reminded, and a way to send it | Vote reminders | Alex: B6 |
+| Search inside one city | "Search Venice" | Alex: B11 |
+| How many people are on a board, "ahead of 71%", and each row's second line | Boards | Alex: B7 |
+| Month joined for other people, "Knows Maya and Tess", follower counts, and how many saved a place | Friends, creators, place pages | Alex: B4, B11 |
+| An order for friends' recent activity, without showing dates | Home scroll | Alex: B3 |
+| Miles for a city the app was opened in | Automatic miles | Alex: B3 |
+| Somewhere to upload a profile photo | Edit profile | Alex: B1 |
+| State or region for each city, here and in the phone's own list | Telling two Bostons apart | Alex: B2 |
+| Views on a clip: people who watched 3 seconds, or finished it | Creator pages | Ishaan: C6 |
+| `buildPlan`, moving and removing stops, placing a voted stop, adding places to a planned solo trip, and swap votes | Plans | Ishaan: C8 |
+| "Hours not confirmed" on a stop, worked out from the place's hours | Plans | Ishaan: C8, C11 |
+| Best months for a city, and a photo for each country and launch city | Place pages, Been | Ishaan: C12 |
+
+Two things the server must leave out for a reader under 18: a nightlife place, which the contract shows as "This place is 18+", and its name in any text beside it, such as why a stop is in the plan.

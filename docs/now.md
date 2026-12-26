@@ -8,11 +8,11 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishar: frontend and design
 
-- **Doing now:** F1 (app shell), F3 (a draft of the contract, for the three of us to agree) and F4 (the development build), each in its own worktree
+- **Doing now:** F1 (app shell), F3 (the contract: everything we agreed on the call is in, ready to merge once I have checked it) and F4 (the development build), each in its own worktree
 - **F1 so far:** the fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Not tested on an iPhone yet, so F1 is not done
 - **How I'm testing:** I'm not using Xcode or the iPhone simulator. Until the Apple Developer account is active I check screens in a browser. After that, Expo builds the app in the cloud and I test on my iPhone
-- **Next:** enrol in the Apple Developer Program, then the first cloud build, with F1 and F4 both in it
-- **Blocked by:** the Apple Developer account, for anything on a phone
+- **Next:** once F3 merges, S5 (Reels), S6 (Trips) and S11 (Post a clip). When Apple approves the developer account, the first build on our iPhones
+- **Blocked by:** Apple approving the developer account, for anything on a phone. It is paid for and pending
 
 ## Ishaan: Instagram, clips and AI
 
