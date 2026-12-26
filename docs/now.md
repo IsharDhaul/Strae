@@ -35,6 +35,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Also open:** B4 (friends). Contact matching and the counts friends see are written and tested in the database. `friends.ts` waits for F3. **All three of us:** should people be able to turn off being found by their number?
 - **Also open:** B7 (rankings). Ranking, scores and the boards are written and tested in the database. `rankings.ts` waits for F3
 - **Also open:** B8 (notifications). The list behind the bell writes itself in the database, tested. `notifications.ts` waits for F3, and pushes to a phone wait for F4
+- **Also open:** B9 (safety). Downloading a copy of your data, and the report queue, are written and tested in the database. Deleting an account waits for C3, because clip files have to go too. **All three of us:** how many strikes end upload rights?
 - **None of the migrations from `20261226040000` on are in the real Supabase project yet.** They wait for Alex's yes
 - **Next:** find a source for hours and costs
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
