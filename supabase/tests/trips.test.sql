@@ -142,8 +142,8 @@ update trips set plan_checked_at = now() where id = pg_temp.trip(2);
 insert into trip_ideas (trip_id, place_id) values (pg_temp.trip(1), pg_temp.place(1));
 select pg_temp.sign_in(1);
 select throws_ok($$ select add_trip_ideas(pg_temp.trip(2), array[pg_temp.place(2)]) $$, '55000', null, 'a planned trip waits for the planner');
-select throws_ok(format('select remove_trip_idea(%L)', (select id from trip_ideas where trip_id = pg_temp.trip(1))),
-  '42501', 'a group trip needs a vote', 'and a group cannot lose an idea to one person');
+select lives_ok(format('select remove_trip_idea(%L)', (select id from trip_ideas where trip_id = pg_temp.trip(1))),
+  'and the owner of a group trip can drop an idea');
 
 select * from finish();
 rollback;

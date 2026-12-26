@@ -96,16 +96,21 @@ A confirmed phone number is copied to `users` by itself, whenever it is added, c
 ## Friends
 
 - **`get_globe_counts`** gives a person's cities, countries and days away, only to those they let see. It leaves out anywhere they may still be, and miles, which are personal.
-- **`match_contacts`** finds people whose confirmed number is in your contacts. The phone scrambles the numbers first and we keep none, only how many were looked up. A daily limit stops anyone trying every number there is. It is 5,000 unless `contact_lookups_per_day` in `config` says otherwise.
+- **`match_contacts`** finds people whose confirmed number is in your contacts. The phone scrambles the numbers first and we keep none, only how many were looked up. A daily limit stops anyone trying every number there is. It is 5,000 unless `contact_lookups_per_day` in `config` says otherwise. It leaves out anyone whose `findable_by_phone` is off. That starts on for adults and off under 18, and stays as it is when someone turns 18.
 
 ## Trips
 
-Five functions, because the app can't write these tables itself:
+Seven functions, because the app can't do these itself:
 
 - **`create_trip_invite`** gives any member a link's secret part, once. It lasts seven days.
 - **`get_trip_invite`** is the card someone sees before joining: the trip's name, city, dates, number of members and who invited them.
 - **`join_trip`** adds the person and says so in the chat. It refuses an old link and a thirteenth person.
-- **`add_trip_ideas`** and **`remove_trip_idea`** work at once, only on a trip with one person. Adding stops once the trip has a plan, because the planner has to find a time. A group votes (B6).
+- **`add_trip_ideas`** works at once, only on a trip with one person. It stops once the trip has a plan, because the planner has to find a time. A group votes (B6).
+- **`remove_trip_idea`** drops an idea at once. In a group, only the owner or a contributor can.
+- **`leave_trip`** takes you off a trip. An owner can pick who gets it. Otherwise it goes to whoever joined next.
+- **`get_trip_likes`** is who on the trip liked which clips of its city, only for people on the trip.
+
+A budget can be 0, for a trip and for someone's own day.
 
 When someone leaves, the links they made stop working. When someone is removed, every open link to the trip stops, so they can't come straight back.
 
@@ -115,6 +120,7 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - **`cast_vote`** saves an answer, which can change until the vote closes. More than half of everyone on the trip passes it at once.
 - **After 48 hours** a timer in the database, checked every minute, settles it by the majority of votes cast. A tie leaves things as they are.
 - When someone leaves the trip, their answer stops counting and open votes are checked again.
+- **`nudge_voters`** sends one reminder to each person who still has votes to answer. Each vote gets one reminder, from any member.
 - **A passed place goes to the trip's ideas,** not into the plan. Giving it a day waits for the planner (C8), because no plan is shown until our code has checked it. Swaps wait for the same reason.
 
 ## Rankings and boards
@@ -191,12 +197,6 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 
 | Needed | For | Owner |
 |---|---|---|
-| A budget of $0. `trips` and `users` only take more than 0, and the slider starts at $0 | Budget sliders | Alex: B5, B1 |
-| A setting for being found by phone number, on for adults and off under 18. `match_contacts` leaves out anyone with it off | Find friends, Privacy | Alex: B4 |
-| `remove_trip_idea` in a group, for the owner or a contributor | Dropping a voted idea | Alex: B5 |
-| Handing over and leaving as one step | Leaving a trip you own | Alex: B5 |
-| Who liked what among a trip's members, and how many clips each liked | "From clips the group liked" | Alex: B5 |
-| A nudge: when a group was last reminded, and a way to send it | Vote reminders | Alex: B6 |
 | Search inside one city | "Search Venice" | Alex: B11 |
 | How many people are on a board, "ahead of 71%", and each row's second line | Boards | Alex: B7 |
 | Month joined for other people, "Knows Maya and Tess", follower counts, and how many saved a place | Friends, creators, place pages | Alex: B4, B11 |
