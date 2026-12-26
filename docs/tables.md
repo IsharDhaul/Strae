@@ -78,6 +78,17 @@ Two functions the app calls once Supabase knows who someone is:
 
 A confirmed phone number is copied to `users` by itself, whenever it is added, changed or removed.
 
+## Trips
+
+Five functions, because the app can't write these tables itself:
+
+- **`create_trip_invite`** gives any member a link's secret part, once. It lasts seven days.
+- **`get_trip_invite`** is the card someone sees before joining: the trip's name, city, dates, number of members and who invited them.
+- **`join_trip`** adds the person and says so in the chat. It refuses an old link and a thirteenth person.
+- **`add_trip_ideas`** and **`remove_trip_idea`** work at once, only on a trip with one person. Adding stops once the trip has a plan, because the planner has to find a time. A group votes (B6).
+
+When someone leaves, the links they made stop working. When someone is removed, every open link to the trip stops, so they can't come straight back.
+
 ## Where this differs from PRD section 13
 
 - **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
