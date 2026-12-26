@@ -43,6 +43,7 @@ export function PostingGate({ children }: { children: ReactNode }) {
   return (
     <View style={styles.screen}>
       <TopBar left={<BackButton />} />
+      {(answer.kind === 'loading' || answer.kind === 'failed') && <View style={styles.above} />}
       {answer.kind === 'loading' && (
         <View style={styles.content}>
           <LoadingState>
@@ -138,23 +139,26 @@ function UploadTerms({ onAccepted }: { onAccepted: () => Promise<void> }) {
   };
 
   return (
-    <View style={styles.content}>
-      <Text type="title1" accessibilityRole="header">
-        Accept the upload terms
-      </Text>
-      <Text color="ink2" style={styles.message}>
-        Posting opens once you accept them. They say what you can post and what Strae may do with it.
-      </Text>
-      {problem !== null && (
-        <Text type="subhead" color="red" accessibilityRole="alert" style={styles.message}>
-          {problem}
+    <>
+      <View style={styles.above} />
+      <View style={styles.content}>
+        <Text type="title1" accessibilityRole="header">
+          Accept the upload terms
         </Text>
-      )}
-      <View style={styles.actions}>
-        <Button label="Accept the terms" working={working} onPress={accept} />
-        <Button kind="secondary" label="Read the terms" onPress={read} />
+        <Text color="ink2" style={styles.message}>
+          Posting opens once you accept them. They say what you can post and what Strae may do with it.
+        </Text>
+        {problem !== null && (
+          <Text type="subhead" color="red" accessibilityRole="alert" style={styles.message}>
+            {problem}
+          </Text>
+        )}
+        <View style={styles.actions}>
+          <Button label="Accept the terms" working={working} onPress={accept} />
+          <Button kind="secondary" label="Read the terms" onPress={read} />
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 
@@ -163,12 +167,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  content: {
+  // The same place EmptyState puts its words.
+  above: {
     flex: 1,
-    justifyContent: 'center',
+  },
+  content: {
+    flex: 3,
     paddingHorizontal: screenMargin,
-    // Lifts it to where EmptyState sits, a third of the way down.
-    paddingBottom: '50%',
   },
   shapes: {
     gap: space.s12,

@@ -195,6 +195,8 @@ const styles = StyleSheet.create({
     minHeight: size.touch,
     padding: 0,
     color: colors.ink,
+    // Both, or a browser draws its own ring.
+    outlineStyle: 'solid',
     outlineWidth: 0,
   },
   results: {

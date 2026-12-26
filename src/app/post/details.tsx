@@ -215,6 +215,8 @@ const styles = StyleSheet.create({
     minHeight: textStyles.body.lineHeight! * 2,
     padding: 0,
     color: colors.ink,
+    // Both, or a browser draws its own ring.
+    outlineStyle: 'solid',
     outlineWidth: 0,
   },
   count: {

@@ -33,6 +33,7 @@ function Trim({ draft, clip, total }: { draft: Draft; clip: number; total: numbe
 
   return (
     <View style={styles.screen}>
+      {/* The length below comes from the two times as shown, so they always add up. */}
       <PostHeader
         left={<BackButton />}
         title={`Clip ${clip + 1} of ${total}`}
@@ -50,7 +51,7 @@ function Trim({ draft, clip, total }: { draft: Draft; clip: number; total: numbe
       />
       <View style={styles.under}>
         <Text type="subhead" color="ink2">
-          {choosingCover ? `Cover at ${clock(cover - start)}` : `${Math.floor(end - start)} seconds`}
+          {choosingCover ? `Cover at ${clock(cover - start)}` : `${Math.floor(end) - Math.floor(start)} seconds`}
         </Text>
         <PressScale
           accessibilityLabel={choosingCover ? 'Use this cover' : 'Choose cover'}
