@@ -263,7 +263,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
-- **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy.
+- **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy. The screen says that votes close after 48 hours, as a fact and not a choice.
 - **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. If the owner leaves or deletes their account, the trip passes to whoever joined first after them.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
@@ -660,6 +660,7 @@ Section 11 covers how Strae shorts are made.
 - A friend's page shows their globe and counts, as far as they allow, with the overlap between the two people pulled out
 - Follow a creator from a clip or their page; their clips appear under Following
 - A creator's page shows where they live, how long they have posted and everything they have filmed
+- There is no list of people your friends know in Phase 1 (rule 23)
 - No messages outside trip chats (rule 13)
 
 ### R37 · Privacy and who can see · *Phase 1*
@@ -1297,6 +1298,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | From checking the mock against the rules: no list of people your friends know in Phase 1, and trip settings state the 48 hours for votes instead of offering a choice |
 | 2026-12-26 | Opening hours come from OpenStreetMap first, then venues' own websites. Reading hours and ticket prices there is the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
 | 2026-12-25 | Budget is a slider, and each trip has one budget per person for the whole trip, the same for everyone in the group |
 | 2026-12-25 | A block changes nothing in the chat of a trip two people share |

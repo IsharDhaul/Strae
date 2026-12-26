@@ -1,7 +1,8 @@
 // How the sample opens votes and changes plans, shared by trips.ts and chat.ts. It stands in for
 // the `cast-vote` function and the planner, and checks none of what they will.
 
-import type { ChatItem, Person, Place, Plan, Trip, Vote, VoteResult } from '../shapes';
+import { VOTE_HOURS, type ChatItem, type ClipCredit, type Person, type Place, type Plan, type Stop, type Trip, type Vote, type VoteResult } from '../shapes';
+import { creditFor } from './clips';
 import { state } from './state';
 import { dayFromNow, daysBetween, found, hoursFromNow, newId } from './tools';
 
@@ -18,6 +19,12 @@ export function listenToChat(tripId: string, onChange: Listener): () => void {
 
 export function chatChanged(tripId: string) {
   listeners.get(tripId)?.forEach((onChange) => onChange());
+}
+
+/** Null when there was no clip, or it has been taken down. */
+export function creditOf(clipId: string | null): ClipCredit | null {
+  const clip = state.clips.find((other) => other.id === clipId);
+  return clip ? creditFor(clip) : null;
 }
 
 export function tripById(tripId: string): Trip {
@@ -54,7 +61,7 @@ export function openVote(
       person,
       answer: proposedBy !== 'strae' && person.id === proposedBy.id ? 'yes' : null,
     })),
-    closesAt: hoursFromNow(48),
+    closesAt: hoursFromNow(VOTE_HOURS),
     result: null,
   };
   state.votes = [...state.votes, vote];
@@ -102,14 +109,15 @@ export function putIn(
   }
   const emptiest = plan.days.reduce((best, day) => (day.stops.length < best.stops.length ? day : best));
   const startsAt = '09:00';
-  const stop = {
+  const stop: Stop = {
     id: newId('stop'),
     place,
     startsAt,
     endsAt: '10:00',
     travel: null,
     cost: null,
-    why: { text, clipId, likedBy: [], vote: null },
+    hoursNotConfirmed: place.hours === null,
+    why: { text, clip: creditOf(clipId), likedBy: [], vote: null },
   };
   const days = plan.days.map((day) => (day === emptiest ? { ...day, stops: [stop, ...day.stops] } : day));
   saveTrip({ ...trip, plan: { ...plan, days } });

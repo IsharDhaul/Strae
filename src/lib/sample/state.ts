@@ -9,20 +9,22 @@ import type {
   Clip,
   Creator,
   Friends,
+  MainCity,
   NotificationSettings,
   PastTrip,
   Person,
   Ranked,
   StoryCard,
+  Timestamp,
   Trip,
   Upload,
   Vote,
   WantToGo,
 } from '../shapes';
 import { sampleClips } from './clips';
-import { sampleCards, samplePastTrips, sampleRanked } from './globe';
-import { ana, ben, cleo, elif, sampleAccount, sampleCreator } from './people';
-import { tileMuseum } from './places';
+import { sampleCards, sampleMainCity, samplePastTrips, sampleRanked } from './globe';
+import { ana, ben, cleo, elif, sampleAccount, sampleCreator, sampleFriends } from './people';
+import { estrela, tileMuseum } from './places';
 import { dayFromNow, hoursFromNow } from './tools';
 import { sampleTrips, sampleVote, sampleWantToGo } from './trips';
 
@@ -33,15 +35,20 @@ type SampleState = {
   uploads: Upload[];
   pastTrips: PastTrip[];
   cards: StoryCard[];
+  mainCity: MainCity;
   ranked: Ranked[];
   friends: Friends;
   blocked: Person[];
+  /** IDs of friends kept off the user's own boards. */
+  hiddenFromBoards: string[];
   creator: Creator;
   trips: Trip[];
   wantToGo: WantToGo[];
   votes: Vote[];
   /** By trip ID. A vote card holds a copy; the chat reads the live one from `votes`. */
   chats: Record<string, ChatItem[]>;
+  /** By trip ID: when each group was last reminded to vote. */
+  nudges: Record<string, Timestamp>;
   notifications: AppNotification[];
   notificationSettings: NotificationSettings;
 };
@@ -62,13 +69,15 @@ export const state: SampleState = {
   ],
   pastTrips: samplePastTrips,
   cards: sampleCards,
+  mainCity: sampleMainCity,
   ranked: sampleRanked,
   friends: {
-    requests: [{ id: 'sample-request-elif', from: elif, citiesInCommon: 2 }],
+    requests: [{ id: 'sample-request-elif', from: elif, knows: [ana, ben] }],
     sent: [],
-    friends: [ana, ben, cleo],
+    friends: sampleFriends,
   },
   blocked: [],
+  hiddenFromBoards: [],
   creator: sampleCreator,
   trips: sampleTrips,
   wantToGo: sampleWantToGo,
@@ -83,18 +92,25 @@ export const state: SampleState = {
         id: 'sample-chat-5',
         sentAt: hoursFromNow(-2),
         kind: 'suggestion',
-        place: tileMuseum,
+        places: [
+          { place: tileMuseum, price: { amount: 8, currency: 'EUR', checkedOn: dayFromNow(-2) }, voteId: 'sample-vote-tiles' },
+          { place: estrela, price: null, voteId: null },
+        ],
         day: dayFromNow(20),
         text: 'Sample suggestion: your last day is free',
-        voteId: null,
       },
     ],
   },
+  nudges: {},
   notifications: [
     {
       id: 'sample-notification-vote',
       kind: 'vote',
       text: 'Sample: Ana put a place to the vote',
+      person: ana,
+      trip: { id: 'sample-trip-lisbon', name: 'Sample trip to Lisbon' },
+      vote: { id: sampleVote.id, closesAt: sampleVote.closesAt, myAnswer: null },
+      friendRequestId: null,
       opens: { kind: 'chat', tripId: 'sample-trip-lisbon' },
       createdAt: hoursFromNow(-17),
       isRead: false,
@@ -103,6 +119,10 @@ export const state: SampleState = {
       id: 'sample-notification-friend',
       kind: 'friend-request',
       text: 'Sample: Elif wants to be friends',
+      person: elif,
+      trip: null,
+      vote: null,
+      friendRequestId: 'sample-request-elif',
       opens: { kind: 'friends' },
       createdAt: hoursFromNow(-40),
       isRead: true,

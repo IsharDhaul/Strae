@@ -1,8 +1,8 @@
 // The globe, past trips, miles and the scroll under Home. Sample data until B3 makes it real.
 // The next trip comes from trips.ts. Photos and exact dates never pass through here (PRD rule 16).
 
-import type { City, Globe, GlobeCounts, HomeScroll, Miles, NewPastTrip, PastTrip } from '../shapes';
-import { sampleMainCityLegs, sampleMiles } from '../sample/globe';
+import type { City, Globe, GlobeCounts, HomeScroll, MainCity, Miles, NewPastTrip, PastTrip } from '../shapes';
+import { sampleMainCity, sampleMainCityLegs, sampleMiles } from '../sample/globe';
 import { ana, ben, cleo, me } from '../sample/people';
 import { hanoi, kyoto, lisbon, oaxaca, sampleCities } from '../sample/places';
 import { state } from '../sample/state';
@@ -32,9 +32,9 @@ export async function getHomeScroll(): Promise<HomeScroll> {
       position: 2,
       outOf: 4,
       nearest: [
-        { position: 1, person: ana, value: cities + 3 },
-        { position: 2, person: me, value: cities },
-        { position: 3, person: ben, value: Math.max(cities - 1, 0) },
+        { position: 1, person: ana, value: cities + 3, countries: 5, daysAway: 40 },
+        { position: 2, person: me, value: cities, countries: counts(visitedCities()).countries, daysAway: counts(visitedCities()).daysAway },
+        { position: 3, person: ben, value: Math.max(cities - 1, 0), countries: 3, daysAway: null },
       ],
     },
     bestCities: [
@@ -52,6 +52,23 @@ export async function getHomeScroll(): Promise<HomeScroll> {
 /** Leaves out the miles to and from the user's main city, which only the phone can work out. See `Miles`. */
 export async function getMiles(): Promise<Miles> {
   return respond({ total: totalMiles(), legs: sampleMiles, mainCityLegs: sampleMainCityLegs });
+}
+
+/**
+ * The city miles are counted from. Null until they have set a home. This and `setMainCity` read and
+ * write the phone only, and must never call the server (PRD rule 20).
+ */
+export async function getMainCity(): Promise<MainCity | null> {
+  return respond(state.mainCity);
+}
+
+/** Ishar's proposal, to agree on the call. Null goes back to the one the phone works out. */
+export async function setMainCity(cityId: number | null): Promise<MainCity> {
+  state.mainCity =
+    cityId === null
+      ? sampleMainCity
+      : { city: found(sampleCities.find((city) => city.id === cityId)), isChosen: true };
+  return respond(state.mainCity);
 }
 
 /** Newest first. Includes trips planned in Strae once they end. */

@@ -1,7 +1,7 @@
 // Helpers for sample data. Everything in this folder is made up, says "Sample" where a person
 // would read it, and is deleted once every file in src/lib/data/ is real (B10).
 
-import { DataError, type Day, type Month, type Page, type Timestamp } from '../shapes';
+import { DataError, type Day, type Month, type Page, type Photo, type RouteLine, type Timestamp } from '../shapes';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -40,6 +40,30 @@ export function hoursFromNow(hours: number): Timestamp {
 
 export function daysBetween(start: Day, end: Day): number {
   return Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS) + 1;
+}
+
+/** A stand-in picture of nothing in particular, the same one every time for the same name. */
+export function samplePhoto(name: string): Photo {
+  return { url: `https://picsum.photos/seed/strae-${name}/800/600`, credit: 'Sample photo' };
+}
+
+/** Encodes [latitude, longitude] points the way maps and the tables do (an encoded polyline). */
+export function sampleLine(points: [number, number][]): RouteLine {
+  let line = '';
+  let last: [number, number] = [0, 0];
+  for (const point of points) {
+    const now: [number, number] = [Math.round(point[0] * 1e5), Math.round(point[1] * 1e5)];
+    for (const change of [now[0] - last[0], now[1] - last[1]]) {
+      let left = change < 0 ? ~(change << 1) : change << 1;
+      while (left >= 0x20) {
+        line += String.fromCharCode((0x20 | (left & 0x1f)) + 63);
+        left >>= 5;
+      }
+      line += String.fromCharCode(left + 63);
+    }
+    last = now;
+  }
+  return line;
 }
 
 let lastId = 0;

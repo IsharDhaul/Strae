@@ -5,7 +5,7 @@ import type { Clip, FeedSource, Page, WatchEvent } from '../shapes';
 import { state } from '../sample/state';
 import { found, onePage, respond } from '../sample/tools';
 
-/** One function for every full-screen feed: For You, Following, a place's and a creator's. */
+/** One function for every full-screen feed: For You, Following, and those of a city, country, place or creator. */
 export async function getFeed(source: FeedSource, cursor: string | null = null): Promise<Page<Clip>> {
   return respond(onePage(state.clips.filter((clip) => !isBlocked(clip) && belongsTo(clip, source))));
 }
@@ -55,6 +55,8 @@ function belongsTo(clip: Clip, source: FeedSource): boolean {
       return clip.city.id === source.cityId;
     case 'place':
       return clip.places.some(({ place }) => place.id === source.placeId);
+    case 'country':
+      return clip.city.countryCode === source.countryCode;
     case 'creator':
       return author.kind === 'person' && author.person.id === source.personId;
   }

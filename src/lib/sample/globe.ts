@@ -1,6 +1,6 @@
-import type { MainCityLeg, MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
-import { hanoi, kyoto, lisbon, osaka, porto } from './places';
-import { hoursFromNow, monthsAgo } from './tools';
+import type { MainCity, MainCityLeg, MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
+import { hanoi, kyoto, lisbon, oaxaca, osaka, porto } from './places';
+import { dayFromNow, hoursFromNow, monthsAgo } from './tools';
 
 export const samplePastTrips: PastTrip[] = [
   {
@@ -43,11 +43,13 @@ export const samplePastTrips: PastTrip[] = [
 ];
 
 /** Only the Portugal trip came after joining, so only it counts. */
-export const sampleMiles: MilesLeg[] = [{ from: porto, to: lisbon, miles: 170, byAir: false }];
+export const sampleMiles: MilesLeg[] = [{ from: porto, to: lisbon, miles: 170, mode: 'train', loggedOn: dayFromNow(-9) }];
 export const sampleMainCityLegs: MainCityLeg[] = [
-  { direction: 'out', city: porto, byAir: true },
-  { direction: 'back', city: lisbon, byAir: true },
+  { direction: 'out', city: porto, mode: 'plane', loggedOn: dayFromNow(-9) },
+  { direction: 'back', city: lisbon, mode: null, loggedOn: dayFromNow(-9) },
 ];
+/** As if the phone had worked it out. The real one is saved on the phone and nowhere else. */
+export const sampleMainCity: MainCity = { city: oaxaca, isChosen: false };
 
 function ranked(position: number, subject: RankSubject, reaction: Ranked['reaction'], score: number): Ranked {
   return { id: `sample-ranked-${subject.kind}-${position}`, subject, reaction, position, score };
@@ -57,8 +59,8 @@ export const sampleRanked: Ranked[] = [
   ranked(1, { kind: 'city', city: kyoto }, 'loved', 9.4),
   ranked(2, { kind: 'city', city: lisbon }, 'loved', 8.1),
   ranked(3, { kind: 'city', city: porto }, 'fine', 5.2),
-  ranked(1, { kind: 'country', countryCode: 'JP', country: 'Japan' }, 'loved', 9.2),
-  ranked(1, { kind: 'trip', pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan' }, 'loved', 9.1),
+  ranked(1, { kind: 'country', countryCode: 'JP', country: 'Japan', cityCount: 2, years: [Number(monthsAgo(9).slice(0, 4))] }, 'loved', 9.2),
+  ranked(1, { kind: 'trip', pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', photo: osaka.photo }, 'loved', 9.1),
 ];
 
 export const sampleCards: StoryCard[] = [

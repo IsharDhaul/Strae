@@ -15,7 +15,7 @@ import type {
 } from '../shapes';
 import { sampleAccount } from '../sample/people';
 import { currentAccount, state } from '../sample/state';
-import { respond } from '../sample/tools';
+import { dayFromNow, respond } from '../sample/tools';
 
 /** Null when signed out. */
 export async function getAccount(): Promise<Account | null> {
@@ -44,6 +44,9 @@ export async function completeSignup(birthDate: Day, termsVersion: string): Prom
     ...sampleAccount,
     birthDate,
     isUnder18,
+    joinedOn: dayFromNow(0),
+    phone: null,
+    connectedAccounts: [],
     phoneVerified: false,
     uploadTier: 'viewer',
     postingLockedBy: isUnder18 ? 'under-18' : 'no-verified-phone',
@@ -75,8 +78,19 @@ export async function setProfilePhoto(uri: string): Promise<Account> {
 
 /** For an account that signed up another way and wants to post. Call `sendCode` first. */
 export async function verifyPhone(phone: string, code: string): Promise<Account> {
-  state.account = { ...currentAccount(), phoneVerified: true };
+  state.account = { ...currentAccount(), phone, phoneVerified: true };
   return respond(state.account);
+}
+
+/** "Add an email" in Settings. Call `sendCode` first. */
+export async function verifyEmail(email: string, code: string): Promise<Account> {
+  state.account = { ...currentAccount(), email };
+  return respond(state.account);
+}
+
+/** The page to open for a document, such as the community rules, and the version to accept. */
+export async function getDocument(document: ConsentDocument): Promise<{ url: string; version: string }> {
+  return respond({ url: `https://example.com/sample-${document}`, version: 'sample-1' });
 }
 
 /** Every acceptance is stored with its version and time (R26). */

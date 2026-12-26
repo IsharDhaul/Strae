@@ -8,23 +8,26 @@ import {
   type Day,
   type Invite,
   type InvitePreview,
+  type Money,
   type NewTrip,
+  type NewWantToGoReason,
   type PlanChange,
   type PlanCounts,
   type StartsFrom,
   type Trip,
   type TripChanges,
+  type TripLikes,
   type TripMemberSettings,
   type TripSummary,
   type WantToGo,
   type WantToGoReason,
 } from '../shapes';
-import { ana, me } from '../sample/people';
+import { ana, me, samplePeople } from '../sample/people';
 import { oaxaca, sampleCities, samplePlaces } from '../sample/places';
 import { currentAccount, state } from '../sample/state';
 import { dayFromNow, daysBetween, found, hoursFromNow, newId, respond } from '../sample/tools';
-import { samplePlan } from '../sample/trips';
-import { openVote, putIn, saveTrip, takeOut, tripById } from '../sample/votes';
+import { samplePlan, sampleTripLikes } from '../sample/trips';
+import { creditOf, openVote, putIn, saveTrip, takeOut, tripById } from '../sample/votes';
 
 /** Trips ahead, soonest first, then the ones with no dates yet. */
 export async function getTrips(): Promise<TripSummary[]> {
@@ -49,6 +52,8 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
     openVotes: 0,
     ideaCount: 0,
     ownerId: me.id,
+    contributorIds: [],
+    budget: trip.budget ?? usualBudget(trip.startsOn, trip.endsOn),
     startsFrom: toStartsFrom(trip.startsFrom),
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
@@ -59,12 +64,29 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
   return respond(created);
 }
 
-/** Changing the dates is for the owner only. */
+/** Any member, but the dates and the budget are for the owner and contributors: `not-allowed` for others. */
 export async function updateTrip(tripId: string, { startsFrom, ...changes }: TripChanges): Promise<Trip> {
   const trip = tripById(tripId);
+  if (('startsOn' in changes || 'endsOn' in changes || 'budget' in changes) && !helpsRun(trip)) {
+    throw new DataError('not-allowed');
+  }
   return respond(
     saveTrip({ ...trip, ...changes, startsFrom: startsFrom ? toStartsFrom(startsFrom) : trip.startsFrom }),
   );
+}
+
+/** For the owner only. A contributor can change the dates and the budget, and nothing else extra. */
+export async function setContributor(tripId: string, personId: string, isContributor: boolean): Promise<Trip> {
+  const trip = ownedTrip(tripId);
+  const person = memberOf(trip, personId);
+  const others = trip.contributorIds.filter((id) => id !== person.id);
+  return respond(saveTrip({ ...trip, contributorIds: isContributor ? [...others, person.id] : others }));
+}
+
+/** For the owner only. They stay on the trip as an ordinary member. */
+export async function handOverTrip(tripId: string, toPersonId: string): Promise<Trip> {
+  const trip = ownedTrip(tripId);
+  return respond(saveTrip({ ...trip, ownerId: memberOf(trip, toPersonId).id }));
 }
 
 export async function updateMyTripSettings(tripId: string, settings: Partial<TripMemberSettings>): Promise<Trip> {
@@ -74,11 +96,23 @@ export async function updateMyTripSettings(tripId: string, settings: Partial<Tri
 
 /** For the owner only. */
 export async function removeMember(tripId: string, personId: string): Promise<Trip> {
-  const trip = tripById(tripId);
-  return respond(saveTrip({ ...trip, members: trip.members.filter((person) => person.id !== personId) }));
+  const trip = ownedTrip(tripId);
+  return respond(
+    saveTrip({
+      ...trip,
+      members: trip.members.filter((person) => person.id !== personId),
+      contributorIds: trip.contributorIds.filter((id) => id !== personId),
+    }),
+  );
 }
 
-export async function leaveTrip(tripId: string): Promise<void> {
+/**
+ * Ishar's proposal, to agree on the call: an owner who leaves can pick the next owner. With null, it
+ * goes to whoever joined next. Ignored for anyone else. A trip with nobody left is deleted.
+ */
+export async function leaveTrip(tripId: string, nextOwnerId: string | null = null): Promise<void> {
+  const trip = tripById(tripId);
+  if (nextOwnerId !== null && trip.ownerId === me.id) memberOf(trip, nextOwnerId);
   state.trips = state.trips.filter((trip) => trip.id !== tripId);
   return respond(undefined);
 }
@@ -87,6 +121,21 @@ export async function leaveTrip(tripId: string): Promise<void> {
 export async function deleteTrip(tripId: string): Promise<void> {
   state.trips = state.trips.filter((trip) => trip.id !== tripId);
   return respond(undefined);
+}
+
+/** "From clips the group liked", for this trip's city. */
+export async function getTripLikes(tripId: string): Promise<TripLikes> {
+  const trip = tripById(tripId);
+  if (trip.id === 'sample-trip-lisbon') return respond(sampleTripLikes);
+  return respond({ places: [], members: trip.members.map((person) => ({ person, likedClips: 0 })) });
+}
+
+/**
+ * How many of a city's clips you have liked, for the new-trip screen. Only yours: before the trip
+ * exists nobody has joined it, so whose likes "The four of you" would count is still open.
+ */
+export async function getLikedClipCount(cityId: number): Promise<number> {
+  return respond(state.clips.filter((clip) => clip.isLiked && clip.city.id === cityId).length);
 }
 
 /** What the building screen says while `buildPlan` runs. */
@@ -142,10 +191,13 @@ export async function addPlaces(tripId: string, placeIds: string[], clipId: stri
   return respond({ kind: 'done', trip: tripById(tripId) });
 }
 
-/** Solo trips only for now. How a group drops an idea it voted for is still to agree. */
+/**
+ * Ishar's proposal, to agree on the call: in a group, the owner or a contributor can drop an idea
+ * the group voted for, with no new vote. Throws `not-allowed` for other members.
+ */
 export async function removeIdea(tripId: string, ideaId: string): Promise<Trip> {
   const trip = tripById(tripId);
-  if (trip.members.length > 1) throw new DataError('not-allowed');
+  if (trip.members.length > 1 && !helpsRun(trip)) throw new DataError('not-allowed');
   return respond(saveTrip({ ...trip, ideas: trip.ideas.filter((idea) => idea.id !== ideaId) }));
 }
 
@@ -176,8 +228,8 @@ export async function getWantToGo(): Promise<WantToGo[]> {
   return respond(state.wantToGo);
 }
 
-export async function addWantToGo(what: CityOrPlace, why: WantToGoReason): Promise<WantToGo> {
-  const entry: WantToGo = { id: newId('want'), what, why, addedAt: new Date().toISOString() };
+export async function addWantToGo(what: CityOrPlace, why: NewWantToGoReason): Promise<WantToGo> {
+  const entry: WantToGo = { id: newId('want'), what, why: toReason(why), addedAt: new Date().toISOString() };
   state.wantToGo = [entry, ...state.wantToGo];
   return respond(entry);
 }
@@ -185,6 +237,38 @@ export async function addWantToGo(what: CityOrPlace, why: WantToGoReason): Promi
 export async function removeWantToGo(wantToGoId: string): Promise<void> {
   state.wantToGo = state.wantToGo.filter((entry) => entry.id !== wantToGoId);
   return respond(undefined);
+}
+
+function toReason(why: NewWantToGoReason): WantToGoReason {
+  switch (why.kind) {
+    case 'clip':
+      return { kind: 'clip', clip: creditOf(why.clipId) ?? { clipId: why.clipId, by: null } };
+    case 'friend':
+      return { kind: 'friend', friend: found(samplePeople.find((person) => person.id === why.friendId)) };
+    case 'search':
+      return why;
+  }
+}
+
+function helpsRun(trip: Trip): boolean {
+  return trip.ownerId === me.id || trip.contributorIds.includes(me.id);
+}
+
+function ownedTrip(tripId: string): Trip {
+  const trip = tripById(tripId);
+  if (trip.ownerId !== me.id) throw new DataError('not-allowed');
+  return trip;
+}
+
+function memberOf(trip: Trip, personId: string) {
+  return found(trip.members.find((person) => person.id === personId));
+}
+
+/** Someone's own daily budget times the days, the starting number for a trip they create. */
+function usualBudget(startsOn: Day | null, endsOn: Day | null): Money | null {
+  const daily = currentAccount().travelStyle.dailyBudget;
+  if (!daily || !startsOn || !endsOn) return null;
+  return { ...daily, amount: daily.amount * daysBetween(startsOn, endsOn) };
 }
 
 function cityById(cityId: number) {

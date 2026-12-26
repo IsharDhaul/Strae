@@ -16,6 +16,7 @@ import type {
 import { ana, ben, cleo, dev, me } from '../sample/people';
 import { currentAccount, state } from '../sample/state';
 import { found, newId, onePage, respond } from '../sample/tools';
+import { visitsIn } from '../sample/visits';
 
 export async function getBeen(kind: RankKind): Promise<Been> {
   const ranked = rankedOf(kind);
@@ -68,12 +69,20 @@ export async function getBoard(
   }
   const values = { cities: 8, countries: 6, 'days-away': 42, flights: 11 };
   const others = audience === 'friends' ? [ana, ben, cleo] : [ana, dev, cleo];
-  const people = [others[0], me, others[1], others[2]];
-  const rows = people.map((person, index) => ({ position: index + 1, person, value: values[measure] - index }));
+  const people = [others[0], me, others[1], others[2]].filter((person) => !state.hiddenFromBoards.includes(person.id));
+  const rows = people.map((person, index) => ({ position: index + 1, person, value: values[measure] - index, countries: 6 - index, daysAway: 42 - index }));
   // The Everyone board holds only people who chose to be on it.
   const isListed = audience === 'friends' || account.visibility === 'everyone';
   const shown = rows.filter((row) => isListed || row.person !== me).map((row, index) => ({ ...row, position: index + 1 }));
-  return respond({ kind: 'open', rows: onePage(shown), me: shown.find((row) => row.person === me) ?? null });
+  const mine = shown.find((row) => row.person === me) ?? null;
+  const behind = mine ? shown.length - mine.position : 0;
+  return respond({
+    kind: 'open',
+    rows: onePage(shown),
+    me: mine,
+    peopleCount: shown.length,
+    aheadOfPercent: mine && shown.length > 1 ? Math.round((behind / (shown.length - 1)) * 100) : null,
+  });
 }
 
 type OpenRanking = {
@@ -124,13 +133,15 @@ function rankedOf(kind: RankKind): Ranked[] {
 }
 
 function subjectsOf(kind: RankKind): RankSubject[] {
-  if (kind === 'trip') return state.pastTrips.map((trip) => ({ kind, pastTripId: trip.id, name: trip.name }));
-  const subjects = state.pastTrips
-    .flatMap((trip) => trip.stops)
-    .map(({ city }): RankSubject =>
-      kind === 'city' ? { kind, city } : { kind, countryCode: city.countryCode, country: city.country },
-    );
-  return [...new Map(subjects.map((subject) => [keyOf(subject), subject])).values()];
+  if (kind === 'trip') {
+    return state.pastTrips.map(({ id, name, stops }) => ({ kind, pastTripId: id, name, photo: stops[0]?.city.photo ?? null }));
+  }
+  const cities = [...new Map(state.pastTrips.flatMap((trip) => trip.stops).map(({ city }) => [city.id, city])).values()];
+  if (kind === 'city') return cities.map((city) => ({ kind, city }));
+  return [...new Map(cities.map((city) => [city.countryCode, city.country]))].map(([countryCode, country]) => {
+    const { cities: visited, years } = visitsIn(countryCode);
+    return { kind, countryCode, country, cityCount: visited.length, years };
+  });
 }
 
 function keyOf(subject: RankSubject): string {

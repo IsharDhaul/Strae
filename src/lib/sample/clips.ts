@@ -1,4 +1,4 @@
-import type { City, Clip, ClipAuthor, Place } from '../shapes';
+import type { City, Clip, ClipAuthor, ClipCredit, Place } from '../shapes';
 import { ana, dev } from './people';
 import { belemTower, castle, domLuisBridge, fushimiInari, jeronimos, kyoto, lisbon, monteAlban, oaxaca, porto, senhoraDoMonte } from './places';
 
@@ -24,8 +24,13 @@ function clip(id: string, author: ClipAuthor, caption: string, city: City, place
     videoId: `sample-video-${id}`,
     poster: null,
     likeCount,
+    viewCount: likeCount * 9 + 20,
     isLiked,
   };
+}
+
+export function creditFor({ id, author }: Clip): ClipCredit {
+  return { clipId: id, by: author.kind === 'person' ? author.person.username : null };
 }
 
 export const sampleClips: Clip[] = [

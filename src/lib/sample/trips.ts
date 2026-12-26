@@ -1,29 +1,47 @@
-import type { Person, Place, Plan, Stop, Trip, Vote, WantToGo } from '../shapes';
+import type { Person, Place, Plan, Stop, Trip, TripLikes, Vote, WantToGo } from '../shapes';
+import { creditFor, sampleClips } from './clips';
 import { ana, ben, cleo, me } from './people';
 import { belemTower, castle, jeronimos, kyoto, lisbon, monteAlban, oaxaca, porto, senhoraDoMonte, tileMuseum } from './places';
-import { dayFromNow, hoursFromNow } from './tools';
+import { dayFromNow, found, hoursFromNow, sampleLine } from './tools';
 
 const group = [me, ana, ben, cleo];
 const checkedOn = dayFromNow(-2);
+
+function credit(clipId: string) {
+  return creditFor(found(sampleClips.find((clip) => clip.id === clipId)));
+}
+
+type WayThere = NonNullable<Stop['travel']>;
+
+/** A straight line, where the real one follows the streets. */
+function walk(from: Place, to: Place, minutes: number, distanceMeters: number): WayThere {
+  const routeLine = sampleLine([
+    [from.latitude, from.longitude],
+    [to.latitude, to.longitude],
+  ]);
+  return { mode: 'walk', minutes, distanceMeters, routeLine };
+}
 
 function stop(
   place: Place,
   startsAt: string,
   endsAt: string,
-  minutesFromLast: number | null,
+  travel: WayThere | null,
   euros: number,
   text: string,
-  clipId: string | null,
+  clipId: string,
   likedBy: Person[],
+  vote: Stop['why']['vote'] = null,
 ): Stop {
   return {
     id: `sample-stop-${place.id}`,
     place,
     startsAt,
     endsAt,
-    travel: minutesFromLast === null ? null : { mode: minutesFromLast > 25 ? 'transit' : 'walk', minutes: minutesFromLast },
+    travel,
     cost: { amount: euros, currency: 'EUR', checkedOn },
-    why: { text, clipId, likedBy, vote: null },
+    hoursNotConfirmed: place.hours === null,
+    why: { text, clip: credit(clipId), likedBy, vote },
   };
 }
 
@@ -38,6 +56,39 @@ const lisbonPlan: Plan = {
       day: dayFromNow(18),
       departsAt: '08:40',
       arrivesAt: '11:50',
+      serviceName: 'Sample train 120',
+      fromStop: 'Porto-Campanhã',
+      toStop: 'Lisboa-Santa Apolónia',
+      stopCount: 5,
+      distanceMeters: 336000,
+      routeLine: sampleLine([
+        [41.1487, -8.5856],
+        [40.2085, -8.4393],
+        [39.4622, -8.4735],
+        [38.714, -9.1226],
+      ]),
+      fare: { amount: 28, currency: 'EUR', checkedOn },
+    },
+    {
+      // Inside one city, so only its stops tell the two ends apart.
+      id: 'sample-leg-boat',
+      mode: 'boat',
+      from: { kind: 'city', city: lisbon },
+      to: lisbon,
+      day: dayFromNow(18),
+      departsAt: '12:30',
+      arrivesAt: '12:55',
+      serviceName: 'Sample boat',
+      fromStop: 'Sample east pier',
+      toStop: 'Sample west pier',
+      stopCount: 2,
+      distanceMeters: 7400,
+      routeLine: sampleLine([
+        [38.7075, -9.122],
+        [38.701, -9.16],
+        [38.695, -9.2],
+      ]),
+      fare: { amount: 6, currency: 'EUR', checkedOn },
     },
   ],
   days: [
@@ -45,15 +96,19 @@ const lisbonPlan: Plan = {
       day: dayFromNow(18),
       stops: [
         stop(castle, '14:00', '16:00', null, 15, 'Sample: Ben liked a clip of it', 'sample-clip-castle', [ben]),
-        stop(senhoraDoMonte, '18:30', '19:30', 14, 0, 'Sample: from the sunrise clip you both liked', 'sample-clip-sunrise', [me, ana]),
+        stop(senhoraDoMonte, '18:30', '19:30', walk(castle, senhoraDoMonte, 14, 900), 0, 'Sample: from the sunrise clip you both liked', 'sample-clip-sunrise', [me, ana]),
       ],
       cost: { amount: 15, currency: 'EUR', checkedOn },
     },
     {
       day: dayFromNow(19),
       stops: [
-        stop(jeronimos, '10:00', '11:30', null, 18, 'Sample: in a clip three of you liked', 'sample-clip-belem', [me, ana, cleo]),
-        stop(belemTower, '12:00', '13:00', 15, 15, 'Sample: in the same clip, a short walk away', 'sample-clip-belem', [me, ana, cleo]),
+        stop(jeronimos, '10:00', '11:30', null, 18, 'Sample: in a clip three of you liked', 'sample-clip-belem', [me, ana, cleo], {
+          yes: 3,
+          no: 1,
+          closedAt: hoursFromNow(-140),
+        }),
+        stop(belemTower, '12:00', '13:00', walk(jeronimos, belemTower, 15, 1100), 15, 'Sample: in the same clip, a short walk away', 'sample-clip-belem', [me, ana, cleo]),
       ],
       cost: { amount: 33, currency: 'EUR', checkedOn },
     },
@@ -76,6 +131,8 @@ export const sampleTrips: Trip[] = [
     openVotes: 1,
     ideaCount: 0,
     ownerId: me.id,
+    contributorIds: [ana.id],
+    budget: { amount: 600, currency: 'USD' },
     startsFrom: { kind: 'city', city: porto },
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
@@ -93,6 +150,9 @@ export const sampleTrips: Trip[] = [
     openVotes: 0,
     ideaCount: 1,
     ownerId: me.id,
+    contributorIds: [],
+    // No dates yet, so nothing to work it out from.
+    budget: null,
     startsFrom: { kind: 'home' },
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
@@ -119,6 +179,22 @@ export const sampleVote: Vote = {
   result: null,
 };
 
+/** For the Lisbon trip. */
+export const sampleTripLikes: TripLikes = {
+  places: [
+    { place: jeronimos, likedBy: [me, ana, cleo], clips: [credit('sample-clip-belem')] },
+    { place: belemTower, likedBy: [me, ana, cleo], clips: [credit('sample-clip-belem')] },
+    { place: senhoraDoMonte, likedBy: [me, ana], clips: [credit('sample-clip-sunrise')] },
+    { place: castle, likedBy: [ben], clips: [credit('sample-clip-castle')] },
+  ],
+  members: [
+    { person: me, likedClips: 2 },
+    { person: ana, likedClips: 2 },
+    { person: ben, likedClips: 1 },
+    { person: cleo, likedClips: 1 },
+  ],
+};
+
 export const sampleWantToGo: WantToGo[] = [
   {
     id: 'sample-want-kyoto',
@@ -129,7 +205,7 @@ export const sampleWantToGo: WantToGo[] = [
   {
     id: 'sample-want-monte-alban',
     what: { kind: 'place', place: monteAlban },
-    why: { kind: 'clip', clipId: 'sample-clip-ruins' },
+    why: { kind: 'clip', clip: credit('sample-clip-ruins') },
     addedAt: hoursFromNow(-200),
   },
 ];

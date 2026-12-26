@@ -4,6 +4,9 @@
 //
 // No shape may carry commission, revenue or creator earnings (PRD rule 1), or the user's home
 // (rule 20: it stays on the phone).
+//
+// Anything marked "Ishar's proposal" is not agreed yet. The last section lists what is left out
+// on purpose.
 
 // ---------- Basics ----------
 
@@ -24,6 +27,9 @@ export type Money = { amount: number; currency: string };
 export type Price = Money & { checkedOn: Day };
 
 export type Photo = { url: string; credit: string | null };
+
+/** A way along streets, rails or water, as an encoded polyline the map can draw. */
+export type RouteLine = string;
 
 export type FailureReason =
   | 'offline'
@@ -52,7 +58,7 @@ export class DataError extends Error {
 
 // ---------- Cities and places ----------
 
-/** The same fields as `City` in src/lib/cities/ (B2). The point is the city's, never a person's. */
+/** `City` in src/lib/cities/ (B2), plus a region and a photo. The point is the city's, never a person's. */
 export type City = {
   /** GeoNames ID. */
   id: number;
@@ -60,8 +66,12 @@ export type City = {
   /** Two-letter ISO code. */
   countryCode: string;
   country: string;
+  /** State or region, to tell apart two cities with one name: Boston, Massachusetts. */
+  region: string | null;
   latitude: number;
   longitude: number;
+  /** Also the picture for a trip there. */
+  photo: Photo | null;
 };
 
 /** The same list as `kinds` in pipeline/places/ (B2). Under-18 accounts never receive nightlife. */
@@ -77,18 +87,50 @@ export type PlaceKind =
   | 'fun'
   | 'shopping';
 
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+/** Empty means closed. Two entries mean a midday break. Closing before opening means the next morning. */
+export type DayHours = { opens: ClockTime; closes: ClockTime }[];
+export type WeekHours = Record<Weekday, DayHours>;
+
+/** The shape in docs/tables.md, "The shape of places.hours", plus where the hours came from. */
+export type OpeningHours = {
+  /** Never closes, such as a bridge. */
+  always: boolean;
+  /** Null when `always` is true. */
+  weekly: WeekHours | null;
+  /** First and last day without a year, "04-01". Outside every season, `weekly` applies. */
+  seasons: { firstDay: string; lastDay: string; weekly: WeekHours }[];
+  /** Such as holidays. These win over everything else. */
+  exceptions: { day: Day; hours: DayHours }[];
+  /** Minutes before closing. */
+  lastEntry: number | null;
+  /** OpenStreetMap needs its credit wherever its hours show. */
+  source: { kind: 'openstreetmap' | 'venue'; url: string | null };
+  checkedOn: Day;
+};
+
 /** A specific spot from our own `places` table (PRD rule 10). */
 export type Place = {
   id: string;
   name: string;
   kind: PlaceKind;
   city: City;
+  /** "Dorsoduro", shown before the city. */
+  neighborhood: string | null;
+  /** One line. */
+  description: string | null;
   latitude: number;
   longitude: number;
   photo: Photo | null;
+  /** Null means unknown, never closed. */
+  hours: OpeningHours | null;
 };
 
 export type CityOrPlace = { kind: 'city'; city: City } | { kind: 'place'; place: Place };
+
+/** Everything that has a page. A country can be opened but not added to a trip or to Want to go. */
+export type PageSubject = CityOrPlace | { kind: 'country'; countryCode: string; country: string };
 
 // ---------- Account ----------
 
@@ -102,6 +144,7 @@ export type TravelStyle = {
   travelsFor: TravelsFor[];
   travelsWith: TravelsWith | null;
   pace: Pace | null;
+  /** Private, and per day. A trip has its own budget: see `Trip.budget`. */
   dailyBudget: Money | null;
 };
 
@@ -122,7 +165,18 @@ export type Account = {
   photo: Photo | null;
   birthDate: Day;
   isUnder18: boolean;
+  /** For "376 miles since 19 November". */
+  joinedOn: Day;
+  /** How they sign in. Only ever shown back to them, and never sent to an AI model (PRD rule 17). */
+  phone: string | null;
+  email: string | null;
+  connectedAccounts: ('apple' | 'google')[];
   phoneVerified: boolean;
+  /**
+   * Ishar's proposal, to agree on the call: people can turn off being found by their phone number
+   * in someone's contacts. The database has no such setting yet, so today everyone can be found.
+   */
+  findableByPhone: boolean;
   uploadTier: 'viewer' | 'uploader' | 'creator';
   /** Why Post a clip is locked, or null when it is open. */
   postingLockedBy: 'under-18' | 'no-verified-phone' | 'terms-not-accepted' | 'strikes' | null;
@@ -134,7 +188,10 @@ export type Account = {
 };
 
 export type AccountChanges = Partial<
-  Pick<Account, 'name' | 'username' | 'visibility' | 'travelStyle' | 'onboardingStep' | 'allowsAiPlanning'>
+  Pick<
+    Account,
+    'name' | 'username' | 'visibility' | 'travelStyle' | 'onboardingStep' | 'allowsAiPlanning' | 'findableByPhone'
+  >
 >;
 
 export type CodeAddress = { kind: 'phone'; phone: string } | { kind: 'email'; email: string };
@@ -147,7 +204,7 @@ export type SignInResult =
 /** `not-eligible` is under 16. The screen must not say which age would have worked. */
 export type SignupResult = { kind: 'created'; account: Account } | { kind: 'not-eligible' };
 
-export type ConsentDocument = 'terms' | 'privacy-policy' | 'upload-terms' | 'ai-planning';
+export type ConsentDocument = 'terms' | 'privacy-policy' | 'community-rules' | 'upload-terms' | 'ai-planning';
 
 /** Your data, in counts (R40). */
 export type DataSummary = {
@@ -173,6 +230,8 @@ export type ReportReason =
   | 'unsafe'
   | 'nudity'
   | 'harassment'
+  /** "Someone is filmed who didn't agree". */
+  | 'filmed-without-consent'
   | 'copyright'
   | 'other';
 
@@ -183,23 +242,44 @@ export type Person = { id: string; name: string; username: string; photo: Photo 
 
 export type Relation = 'me' | 'friend' | 'request-sent' | 'request-received' | 'none';
 
-export type FriendRequest = { id: string; from: Person; citiesInCommon: number | null };
+/** `knows` is the friends you have in common: "Knows Maya and Tess". */
+export type FriendRequest = { id: string; from: Person; knows: Person[] };
 
-export type Friends = { requests: FriendRequest[]; sent: Person[]; friends: Person[] };
+/** `counts` is null when their setting hides them. */
+export type Friend = { person: Person; counts: { cities: number; countries: number } | null };
+
+export type Friends = { requests: FriendRequest[]; sent: Person[]; friends: Friend[] };
 
 export type PersonPage = {
   person: Person;
   relation: Relation;
-  /** Null when their setting hides it. Cities and counts only: never dates or photos (PRD rule 21). */
-  globe: { counts: GlobeCounts; cities: City[]; bothBeen: City[] } | null;
+  joinedIn: Month;
+  /** You keep this friend off your own boards. They are not told. */
+  isHiddenFromMyBoards: boolean;
+  /** Null when their setting hides it. Cities, counts and scores: never dates or photos (PRD rule 21). */
+  globe: {
+    counts: GlobeCounts;
+    cities: City[];
+    /** Best first. */
+    topCities: { city: City; score: number }[];
+    /** "You scored Kyoto 9.6, Tess gave it 8.2". Null where one of you has not ranked it. */
+    bothBeen: { city: City; myScore: number | null; theirScore: number | null }[];
+  } | null;
 };
+
+/** A person in search results. Only creators have a city: nobody else's is ever shown (PRD rule 20). */
+export type FoundPerson = { person: Person; clipCount: number; livesIn: City | null };
 
 export type Creator = {
   person: Person;
   hasCreatorBadge: boolean;
+  bio: string | null;
   livesIn: City | null;
   postingSince: Month;
   clipCount: number;
+  /** Different places in their clips. */
+  placeCount: number;
+  followerCount: number;
   isFollowed: boolean;
 };
 
@@ -256,17 +336,26 @@ export type HomeScroll = {
   friendActivity: { id: string; person: Person; did: 'finished-trip' | 'ranked-city'; city: City }[];
 };
 
-export type MilesLeg = { from: City; to: City; miles: number; byAir: boolean };
+/** `mode` is how they travelled, "by train", or null when nobody said. `loggedOn` is when we learned of it. */
+export type MilesLeg = { from: City; to: City; miles: number; mode: TransportMode | null; loggedOn: Day };
 
 /** From the user's main city to a trip's first city, or back from its last. The phone fills in the distance. */
-export type MainCityLeg = { direction: 'out' | 'back'; city: City; byAir: boolean };
+export type MainCityLeg = { direction: 'out' | 'back'; city: City; mode: TransportMode | null; loggedOn: Day };
+
+/**
+ * Lives on the phone and never goes to the server, because it hints at where home is (PRD rule 20).
+ *
+ * Ishar's proposal, to agree on the call: people can change it. `isChosen` is true when they did,
+ * and false when the phone worked it out.
+ */
+export type MainCity = { city: City; isChosen: boolean };
 
 /**
  * Miles are never measured from home. A trip that says which city it starts from is measured from
  * there, such as the city a flight leaves from. Any other trip is measured from the user's main
  * city: the biggest city, by metro area, within 50 miles of home. The phone works that out and
- * never sends it, because it hints at where home is (PRD rule 20). So the server sends the city-to-city legs, and the phone works out the first and last
- * legs and adds them. Miles are personal and never on a board, so nobody else needs the full number.
+ * never sends it, because it hints at where home is (PRD rule 20). So the server sends the
+ * city-to-city legs, and the phone works out the first and last legs and adds them. Miles are personal and never on a board, so nobody else needs the full number.
  */
 export type Miles = {
   /** City to city only. Add the main city legs before showing it. */
@@ -317,14 +406,20 @@ export type Clip = {
   /** Still frame shown until the video starts. */
   poster: Photo | null;
   likeCount: number;
+  /** What counts as a view is still open. */
+  viewCount: number;
   isLiked: boolean;
 };
+
+/** The clip something came from. `by` is a username, or null for one of Strae's own shorts. */
+export type ClipCredit = { clipId: string; by: string | null };
 
 export type FeedSource =
   | { kind: 'for-you' }
   | { kind: 'following' }
   | { kind: 'city'; cityId: number }
   | { kind: 'place'; placeId: string }
+  | { kind: 'country'; countryCode: string }
   | { kind: 'creator'; personId: string };
 
 export type WatchEvent = { clipId: string; secondsWatched: number; finished: boolean };
@@ -350,6 +445,8 @@ export type UploadDetails = {
   caption: string;
   cityId: number;
   places: { placeId: string; atSecond: number }[];
+  /** The still frame they picked, counted from where the trimmed clip starts. Null uses the first. */
+  coverSecond: number | null;
   /** The uploader's word that they filmed it and that anyone shown close up agreed. */
   confirmsOwnership: true;
 };
@@ -370,6 +467,7 @@ export type TripSummary = {
   startsOn: Day | null;
   endsOn: Day | null;
   phase: TripPhase;
+  /** In the order they joined. */
   members: Person[];
   openVotes: number;
   /** How many places are waiting in `ideas`. */
@@ -380,8 +478,12 @@ export type TripSummary = {
 export type TripIdea = { id: string; place: Place; clipId: string | null; addedBy: Person | 'strae' };
 
 export type Trip = TripSummary & {
-  /** Only the owner can change the dates. */
+  /** Can do everything below, and also delete the trip, hand it over, remove people and pick contributors. */
   ownerId: string;
+  /** Members the owner picked to help. They can change the dates and the budget. */
+  contributorIds: string[];
+  /** What each person spends over the whole trip, the same for everyone. Null is not set yet. */
+  budget: Money | null;
   startsFrom: StartsFrom;
   straeMaySuggest: boolean;
   /** Each member's own choices. */
@@ -396,7 +498,10 @@ export type TripMemberSettings = { voteNotifications: boolean; keepOffline: bool
 
 export type TransportMode = 'walk' | 'transit' | 'train' | 'bus' | 'car' | 'boat' | 'plane';
 
-/** A real journey the reveal travels, such as the train in (R38). */
+/**
+ * A real journey the reveal travels, such as the train in (R38). A boat across Venice is one too,
+ * from Venice to Venice, told apart by its stops.
+ */
 export type JourneyLeg = {
   id: string;
   mode: TransportMode;
@@ -405,6 +510,17 @@ export type JourneyLeg = {
   day: Day;
   departsAt: ClockTime;
   arrivesAt: ClockTime;
+  /** "Frecciarossa 9420", "Line 1". */
+  serviceName: string | null;
+  /** The station, pier or airport at each end. */
+  fromStop: string | null;
+  toStop: string | null;
+  /** How many stops it makes on the way. */
+  stopCount: number | null;
+  distanceMeters: number | null;
+  routeLine: RouteLine | null;
+  /** For one person. */
+  fare: Price | null;
 };
 
 /** Only ever a plan that passed the validator (PRD rule 11). */
@@ -422,17 +538,23 @@ export type Stop = {
   startsAt: ClockTime;
   endsAt: ClockTime;
   /** From the stop before it. Null for the first of the day. */
-  travel: { mode: TransportMode; minutes: number } | null;
+  travel: { mode: TransportMode; minutes: number; distanceMeters: number | null; routeLine: RouteLine | null } | null;
   cost: Price | null;
+  /**
+   * Show "Hours not confirmed" (X19). True when we don't know the place's hours, which is allowed
+   * only for a place someone on the trip liked or saved.
+   */
+  hoursNotConfirmed: boolean;
   why: StopReason;
 };
 
 /** Why a stop is in the plan, in the group's own terms. */
 export type StopReason = {
   text: string;
-  clipId: string | null;
+  clip: ClipCredit | null;
   likedBy: Person[];
-  vote: { yes: number; no: number } | null;
+  /** "3 yes, 1 no, on 20 Dec". */
+  vote: { yes: number; no: number; closedAt: Timestamp } | null;
 };
 
 export type NewTrip = {
@@ -442,12 +564,22 @@ export type NewTrip = {
   startsOn: Day | null;
   endsOn: Day | null;
   startsFrom: { kind: 'home' } | { kind: 'city'; cityId: number };
+  /** Null starts from the person's own daily budget times the days, or stays empty with no dates. */
+  budget: Money | null;
   /** The clip or the Want to go entry it was started from. */
   startedFrom: { kind: 'clip'; clipId: string } | { kind: 'want-to-go'; wantToGoId: string } | null;
 };
 
-export type TripChanges = Partial<Pick<Trip, 'name' | 'startsOn' | 'endsOn' | 'straeMaySuggest'>> & {
+export type TripChanges = Partial<Pick<Trip, 'name' | 'startsOn' | 'endsOn' | 'budget' | 'straeMaySuggest'>> & {
   startsFrom?: NewTrip['startsFrom'];
+};
+
+/** "From clips the group liked". Only people on the trip can see who liked what. */
+export type TripLikes = {
+  /** Most liked first. */
+  places: { place: Place; likedBy: Person[]; clips: ClipCredit[] }[];
+  /** How many of the trip's clips each member liked. */
+  members: { person: Person; likedClips: number }[];
 };
 
 /** The real counts on the building screen (R38). */
@@ -468,15 +600,24 @@ export type InvitePreview = {
 };
 
 export type WantToGoReason =
-  | { kind: 'clip'; clipId: string }
+  | { kind: 'clip'; clip: ClipCredit }
   | { kind: 'search' }
   | { kind: 'friend'; friend: Person };
+
+/** What a screen sends. The names in `WantToGoReason` are filled in for it. */
+export type NewWantToGoReason =
+  | { kind: 'clip'; clipId: string }
+  | { kind: 'search' }
+  | { kind: 'friend'; friendId: string };
 
 export type WantToGo = { id: string; what: CityOrPlace; why: WantToGoReason; addedAt: Timestamp };
 
 // ---------- Chat and votes ----------
 
 export type Answer = 'yes' | 'no';
+
+/** Every vote closes after this. Shown as a fact in trip settings, never as a choice. */
+export const VOTE_HOURS = 48;
 
 export type VoteResult =
   | { kind: 'placed'; day: Day; startsAt: ClockTime }
@@ -506,10 +647,21 @@ export type ChatItem = { id: string; sentAt: Timestamp } & (
   | { kind: 'message'; from: Person; text: string }
   | { kind: 'clip'; from: Person; clip: Clip }
   | { kind: 'vote'; vote: Vote }
-  /** Strae's own card, for a day with free time. */
-  | { kind: 'suggestion'; place: Place; day: Day; text: string; voteId: string | null }
+  /** Strae's own card, for a day with free time. People tick the places they want to put to a vote. */
+  | { kind: 'suggestion'; places: SuggestedPlace[]; day: Day; text: string }
   | { kind: 'joined'; person: Person }
 );
+
+/** `voteId` is the vote it was put to, or null if it wasn't. */
+export type SuggestedPlace = { place: Place; price: Price | null; voteId: string | null };
+
+/** Who still has to answer, across every open vote in a trip. */
+export type WaitingFor = {
+  openVotes: number;
+  people: { person: Person; votesLeft: number }[];
+  /** Null when nobody has been reminded about these votes. They get one reminder, not one each time. */
+  nudgedAt: Timestamp | null;
+};
 
 /** The phone makes the ID, so a retry after a lost connection can't post twice. */
 export type NewMessage = { id: string } & ({ kind: 'message'; text: string } | { kind: 'clip'; clipId: string });
@@ -519,9 +671,11 @@ export type NewMessage = { id: string } & ({ kind: 'message'; text: string } | {
 export type Reaction = 'loved' | 'fine' | 'not-for-me';
 
 export type RankSubject =
-  | { kind: 'country'; countryCode: string; country: string }
+  /** "3 cities · 2025". Your own, so years are fine. Empty when none of the trips has a month. */
+  | { kind: 'country'; countryCode: string; country: string; cityCount: number; years: number[] }
   | { kind: 'city'; city: City }
-  | { kind: 'trip'; pastTripId: string; name: string };
+  /** The photo is its first city's. */
+  | { kind: 'trip'; pastTripId: string; name: string; photo: Photo | null };
 
 export type RankKind = RankSubject['kind'];
 
@@ -544,10 +698,24 @@ export type RankStep =
 
 export type BoardMeasure = 'cities' | 'countries' | 'days-away' | 'flights';
 export type BoardAudience = 'friends' | 'everyone';
-export type BoardRow = { position: number; person: Person; value: number };
+/** `countries` and `daysAway` are the second line of a row, whatever the board measures. */
+export type BoardRow = {
+  position: number;
+  person: Person;
+  value: number;
+  countries: number;
+  daysAway: number | null;
+};
 
 export type Board =
-  | { kind: 'open'; rows: Page<BoardRow>; me: BoardRow | null }
+  | {
+      kind: 'open';
+      rows: Page<BoardRow>;
+      me: BoardRow | null;
+      peopleCount: number;
+      /** "Ahead of 71%". Null when you are not on the board, or alone on it. */
+      aheadOfPercent: number | null;
+    }
   /** Everyone, under 18. */
   | { kind: 'locked'; opensOn: Day };
 
@@ -556,23 +724,29 @@ export type Board =
 export type SearchResults = {
   /** Always shown in this order: places, people, clips. */
   places: { what: CityOrPlace; myScore: number | null }[];
-  people: Person[];
+  people: FoundPerson[];
   clips: Clip[];
   didYouMean: string | null;
 };
 
 export type SearchStart = {
-  savedThisWeek: CityOrPlace[];
+  /** How many people added each to Want to go this week, never who. */
+  savedThisWeek: { what: CityOrPlace; peopleCount: number }[];
   suggestions: { what: CityOrPlace; why: string }[];
 };
 
 /** Flight time from home is worked out on the phone, because home never leaves it. */
 export type PlacePage = {
-  what: CityOrPlace;
+  what: PageSubject;
   photo: Photo | null;
   myScore: number | null;
   wantToGoId: string | null;
+  /** For a country, the cities there you have been to, and the years. Null for a city or a place. */
+  myVisits: { cities: City[]; years: number[] } | null;
+  /** Their scores, and never when they went (PRD rule 21). */
   friends: { person: Person; reaction: Reaction; score: number }[];
+  /** How many people have it in Want to go. */
+  savedCount: number;
   clipCount: number;
 };
 
@@ -590,6 +764,13 @@ export type AppNotification = {
   id: string;
   kind: NotificationKind;
   text: string;
+  /** Who did it, for the photo. Null when it was Strae or the group. */
+  person: Person | null;
+  trip: { id: string; name: string } | null;
+  /** For a vote that is still open, so the row can show Yes and No. */
+  vote: { id: string; closesAt: Timestamp; myAnswer: Answer | null } | null;
+  /** For Accept on a friend request that is still waiting. */
+  friendRequestId: string | null;
   opens: NotificationTarget;
   createdAt: Timestamp;
   isRead: boolean;
@@ -597,3 +778,15 @@ export type AppNotification = {
 
 /** Only votes start on. */
 export type NotificationSettings = Record<NotificationKind, boolean>;
+
+// ---------- Left out on purpose ----------
+//
+// Where the mock and the rules disagree. Ishar suggested these and Ishaan agreed.
+//   * The year a friend scored a place, or any other date of theirs.
+//   * "People your friends know": not in Phase 1.
+//   * How long a vote stays open, as a setting. It is always `VOTE_HOURS`.
+//   * "Hide trips until they end", as a switch. It is always so (PRD rule 15).
+//   * Written notes under the trip calendar, such as Carnival: not in Phase 1.
+//
+// Nobody has said where these come from, so there is no field yet: the best months for a city, the
+// photo for a country, and what a ranking notification opens.
