@@ -2680,7 +2680,7 @@ export type Database = {
       };
     };
     Functions: {
-      add_finished_trips: { Args: never; Returns: string[] };
+      add_finished_trips: { Args: Record<PropertyKey, never>; Returns: string[] };
       add_past_trips: { Args: { trips: Json }; Returns: string[] };
       add_trip_ideas: {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
