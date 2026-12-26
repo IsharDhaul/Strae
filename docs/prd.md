@@ -248,7 +248,7 @@ Budget is not asked here; it is in Settings, under Travel style. "Where next" is
 | Contacts | The contacts row in Find friends | Search and your link still work |
 | Planning data | The first time you ask Strae to build a plan | You can still build the trip by hand |
 
-**Phone codes.** US numbers only for now. Codes are limited per number, per device and overall, on our server, before anything is sent. The exact limits live in private config, not in this repo. People without a US number use Apple, Google or email. They can do everything except post clips, unless they are signed creators.
+**Phone codes.** US numbers only for now. Codes are limited per number, per device and overall, on our server, before anything is sent. A device is told apart by its network address, so people on one Wi-Fi share a limit. The exact limits live in private config, not in this repo. People without a US number use Apple, Google or email. They can do everything except post clips, unless they are signed creators.
 
 Creators who sign in with their license email get the badge automatically; if the email doesn't match, ask for the license email and send it a code.
 
