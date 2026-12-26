@@ -259,8 +259,9 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
             <TripsList
               clip={sheet.clip}
               onPick={(trip) => closeThen(() => void addToTrip(sheet.clip, trip))}
-              // Screen 4.14 belongs to S6 and isn't built yet.
-              onNewTrip={() => closeThen(() => showToast({ text: 'New trip isn’t built yet' }))}
+              onNewTrip={() =>
+                closeThen(() => router.navigate({ pathname: '/trips', params: { start: 'clip', id: sheet.clip.id } }))
+              }
             />
           )}
           {sheet.kind === 'places' && (
