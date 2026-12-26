@@ -111,6 +111,15 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - When someone leaves the trip, their answer stops counting and open votes are checked again.
 - **A passed place goes to the trip's ideas,** not into the plan. Giving it a day waits for the planner (C8), because no plan is shown until our code has checked it. Swaps wait for the same reason.
 
+## Search
+
+- **`search_places`** finds cities and places by any part of the name, whatever the accents or capitals. Exact names come first. Under 18 never finds nightlife.
+- **`search_people`** finds people you have a link to by part of their name. Anyone else is found only by their whole username, so nobody can page through strangers (rule 23).
+- **`search_clips`** finds live clips by caption, city or a place in them.
+- **`search_missed`** is for a search that found nothing. It offers the name it was probably meant to be, or counts the miss, without who searched. Emails and phone numbers are never kept. **Ishaan:** a missed search can still be someone's name, so the shorts topic picker must not send these to an AI model as they are (rule 17).
+
+The two search indexes take about 43 MB with every city and place we have now.
+
 ## Past trips and miles
 
 - **`add_past_trips`** and **`replace_past_trip`** save a trip with all its cities, or nothing. They take only what may leave the phone: a name, a month, cities and days.

@@ -2724,6 +2724,24 @@ export type Database = {
       propose_suggestion: { Args: { message_id: string; place_id: string }; Returns: string };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
+      search_clips: { Args: { query: string }; Returns: string[] };
+      search_missed: { Args: { query: string }; Returns: string };
+      search_people: {
+        Args: { query: string };
+        Returns: {
+          id: string;
+          name: string;
+          photo_path: string;
+          username: string;
+        }[];
+      };
+      search_places: {
+        Args: { query: string };
+        Returns: {
+          city_id: number;
+          place_id: string;
+        }[];
+      };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";
