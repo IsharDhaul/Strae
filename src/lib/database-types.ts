@@ -2674,10 +2674,7 @@ export type Database = {
       };
     };
     Functions: {
-      complete_signup: {
-        Args: { birth_date: string; terms_version: string };
-        Returns: string;
-      };
+      complete_signup: { Args: { birth_date: string; terms_version: string }; Returns: string };
       is_username_free: { Args: { username: string }; Returns: boolean };
     };
     Enums: {
