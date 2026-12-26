@@ -37,10 +37,10 @@ Chosen, but not installed or connected yet:
 - expo-video: the one player for every clip
 - The rest of Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions. The real project exists
 - Mux: hosts user uploads and clips we hold a license for. Never Instagram video
-- Gemini Flash-Lite: tags clips
+- Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites
 - Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
-- Mapbox: maps
-- Places: our own table, built from Foursquare and Overture open data. No Google Places API
+- Mapbox: maps. Never a source of hours
+- Places: our own table, built from Foursquare and Overture open data. Hours come from OpenStreetMap, in its own table, then venues' own websites. No Google Places API
 - Feed ranking: embeddings (AI similarity scores) from day one
 
 Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from uploads by users and signed creators. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
@@ -54,7 +54,7 @@ Clips come mainly from Strae shorts, made by our own automated builder (PRD sect
 | `src/lib/` | Code that talks to Supabase and other services | Shared |
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
-| `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import | Ishaan |
+| `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import, opening hours | Ishaan |
 | `site/` | The website: upload terms, copyright, safety pages and removal forms | Alex |
 | `docs/` | Decisions, current work, product notes | Shared |
 
@@ -85,7 +85,7 @@ The app has no test command yet. Add it here when it exists. `supabase/README.md
 If a request would break one of these, stop and say which.
 
 1. Feed ranking and the trip agent never see commission, revenue or creator earnings.
-2. No scraping. Never download or re-host a clip without its creator's license.
+2. No scraping. Never download or re-host a clip without its creator's license. One exception: `pipeline/hours/` may read opening hours and ticket prices from venues' own websites, within the limits in PRD rule 6.
 3. Refresh Instagram video links when needed. Never store the video file or its link.
 4. Every clip has a license or opt-in record.
 5. The trip agent only uses places from our database. No plan is shown until our code has validated it.

@@ -69,6 +69,20 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 
 **What friends see** comes through three views, not the tables: `people` (name, username, photo, badge), `shared_visits` (cities only) and `shared_rankings`. They leave out months, dates, days and any place someone may still be.
 
+## The shape of `places.hours`
+
+A draft for C11, agreed before the first row is saved. Empty means unknown. Times are local to the place.
+
+- `always`: true for a place that never closes, such as a bridge
+- `weekly`: for each day, a list of opening and closing times. An empty list means closed. Two entries mean a midday break. A closing time earlier than its opening time is the next morning
+- `seasons`: for hours that change through the year, such as April to October. Each has a first and last day, without a year, and its own `weekly`. Outside every season, the main `weekly` applies
+- `exceptions`: dates with different hours, such as holidays. They win over `weekly` and `seasons`
+- `lastEntry`: minutes before closing, where a venue gives it
+
+`hours_source` holds the link to the page, and `hours_checked_on` the date we read it.
+
+Hours from OpenStreetMap use the same shape but never go in this column. C11 adds a separate table for them, because of its license. If both have hours for a place, `places.hours` wins.
+
 ## Sign-up
 
 Two functions the app calls once Supabase knows who someone is:
