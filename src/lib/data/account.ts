@@ -5,6 +5,7 @@
 import type { Session } from '@supabase/supabase-js';
 
 import type { Database } from '../database-types';
+import { localDay } from '../dates';
 import { ask, askAuth, authError, myId } from '../request';
 import {
   DataError,
@@ -285,10 +286,4 @@ async function count(request: CountRequest): Promise<number> {
 function hasTurned18(birthDate: Day): boolean {
   const [year, monthAndDay] = [Number(birthDate.slice(0, 4)), birthDate.slice(4)];
   return `${year + 18}${monthAndDay}` <= new Date().toISOString().slice(0, 10);
-}
-
-function localDay(timestamp: string): Day {
-  const date = new Date(timestamp);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;
 }
