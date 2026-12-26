@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"showsShot\":true,\"couldBeCity\":false,\"logos\":true,\"children\":false,\"clearFaces\":false,\"reason\":\"Glass towers with a company logo, which old Lisbon does not have.\"}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 912,
+    "candidatesTokenCount": 58,
+    "totalTokenCount": 970
+  },
+  "modelVersion": "gemini-flash-lite-sample",
+  "responseId": "sample-fail"
+}
