@@ -1,0 +1,84 @@
+{
+  "release": "2026-12-16.0",
+  "area": {
+    "id": "sample-lisbon",
+    "name": "Lisbon",
+    "west": -9.23,
+    "south": 38.69,
+    "east": -9.09,
+    "north": 38.8,
+    "landmarks": [
+      "Castelo de São Jorge"
+    ]
+  },
+  "places": [
+    {
+      "overtureId": "32dc611c-4ae7-428c-a6c4-9d86d0d3dad4",
+      "foursquareId": null,
+      "areaId": "sample-lisbon",
+      "name": "Castelo de São Jorge",
+      "latitude": 38.713897705078125,
+      "longitude": -9.133472442626953,
+      "kind": "sight",
+      "category": "castle",
+      "address": "R. de Santa Cruz do Castelo",
+      "website": "http://castelodesaojorge.pt/en/",
+      "confidence": 0.9810530543327332,
+      "sourceUpdatedAt": "2026-12-07T00:00:00.000Z",
+      "sources": [
+        "meta"
+      ]
+    },
+    {
+      "overtureId": "b973e54f-4f06-4036-935a-53afee550aca",
+      "foursquareId": null,
+      "areaId": "sample-lisbon",
+      "name": "Miradouro do Recolhimento",
+      "latitude": 38.712759017944336,
+      "longitude": -9.13166856765747,
+      "kind": "sight",
+      "category": "historic_site",
+      "address": "R. do Recolhimento",
+      "website": null,
+      "confidence": 0.9833969473838806,
+      "sourceUpdatedAt": "2026-11-02T00:00:00.000Z",
+      "sources": [
+        "meta"
+      ]
+    },
+    {
+      "overtureId": "ac696f6d-252f-4dea-ba13-79461398ffa0",
+      "foursquareId": null,
+      "areaId": "sample-lisbon",
+      "name": "Miradouro Sophia de Mello",
+      "latitude": 38.716440200805664,
+      "longitude": -9.131746768951416,
+      "kind": "outdoors",
+      "category": "park",
+      "address": "Calçada da Graça 3",
+      "website": null,
+      "confidence": 0.8499471545219421,
+      "sourceUpdatedAt": "2026-12-07T00:00:00.000Z",
+      "sources": [
+        "meta"
+      ]
+    },
+    {
+      "overtureId": "69596a89-a863-4b01-81ae-312d205803b0",
+      "foursquareId": null,
+      "areaId": "sample-lisbon",
+      "name": "Sé de Lisboa",
+      "latitude": 38.70978355407715,
+      "longitude": -9.133245944976807,
+      "kind": "worship",
+      "category": "christian_place_of_worship",
+      "address": "Largo de Santo António da Sé 1",
+      "website": "http://www.sedelisboa.pt/",
+      "confidence": 0.9229244589805603,
+      "sourceUpdatedAt": "2026-12-07T00:00:00.000Z",
+      "sources": [
+        "meta"
+      ]
+    }
+  ]
+}

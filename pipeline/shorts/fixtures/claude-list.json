@@ -1,0 +1,26 @@
+{
+  "id": "msg_sample_list",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-6",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "sample"
+    },
+    {
+      "type": "text",
+      "text": "{\"id\":\"four-stops-in-old-lisbon\",\"format\":\"list\",\"city\":\"Lisbon\",\"title\":\"4 stops in old Lisbon\",\"segments\":[{\"voice\":\"Four stops for a slow day in old Lisbon. Start at the castle, high above the city.\",\"screenText\":\"1. Castelo de São Jorge\",\"query\":\"lisbon castle walls\",\"backupQuery\":\"stone castle walls city view\",\"mustShow\":\"Old stone castle walls above a city\",\"placeId\":\"32dc611c-4ae7-428c-a6c4-9d86d0d3dad4\",\"sourceUrl\":null},{\"voice\":\"Next, a quiet viewpoint just down the hill.\",\"screenText\":\"2. Miradouro do Recolhimento\",\"query\":\"lisbon alfama rooftops river\",\"backupQuery\":\"old town rooftops river\",\"mustShow\":\"Rooftops of an old town with water behind them\",\"placeId\":\"b973e54f-4f06-4036-935a-53afee550aca\",\"sourceUrl\":null},{\"voice\":\"Then climb to a terrace with the whole city in front of you.\",\"screenText\":\"3. Miradouro Sophia de Mello\",\"query\":\"lisbon viewpoint city view\",\"backupQuery\":\"hilltop city view\",\"mustShow\":\"A wide view over a city from a high terrace\",\"placeId\":\"ac696f6d-252f-4dea-ba13-79461398ffa0\",\"sourceUrl\":null},{\"voice\":\"End at the cathedral, and watch the trams go by.\",\"screenText\":\"4. Sé de Lisboa\",\"query\":\"lisbon yellow tram\",\"backupQuery\":\"vintage tram old street\",\"mustShow\":\"A tram on a narrow old street\",\"placeId\":\"69596a89-a863-4b01-81ae-312d205803b0\",\"sourceUrl\":null}]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1510,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 688
+  }
+}

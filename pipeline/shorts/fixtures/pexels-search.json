@@ -1,0 +1,194 @@
+{
+  "page": 1,
+  "per_page": 3,
+  "total_results": 3,
+  "url": "https://www.example.com/search/videos/lisbon%20rooftops%20sunrise/",
+  "videos": [
+    {
+      "id": 1001,
+      "width": 1080,
+      "height": 1920,
+      "url": "https://www.example.com/video/1001/",
+      "image": "https://images.example.com/1001/preview.jpg",
+      "duration": 3,
+      "user": {
+        "id": 1501,
+        "name": "Sample Author One",
+        "url": "https://www.example.com/@1501"
+      },
+      "video_files": [
+        {
+          "id": 10010,
+          "quality": "hd",
+          "file_type": "video/mp4",
+          "width": 1080,
+          "height": 1920,
+          "fps": 25,
+          "link": "https://videos.example.com/1001/1080x1920.mp4"
+        },
+        {
+          "id": 10011,
+          "quality": "hd",
+          "file_type": "video/mp4",
+          "width": 720,
+          "height": 1280,
+          "fps": 29.97,
+          "link": "https://videos.example.com/1001/720x1280.mp4"
+        },
+        {
+          "id": 10012,
+          "quality": "sd",
+          "file_type": "video/mp4",
+          "width": 540,
+          "height": 960,
+          "fps": 25,
+          "link": "https://videos.example.com/1001/540x960.mp4"
+        }
+      ],
+      "video_pictures": [
+        {
+          "id": 100100,
+          "picture": "https://images.example.com/1001/0.jpg",
+          "nr": 0
+        },
+        {
+          "id": 100101,
+          "picture": "https://images.example.com/1001/1.jpg",
+          "nr": 1
+        },
+        {
+          "id": 100102,
+          "picture": "https://images.example.com/1001/2.jpg",
+          "nr": 2
+        }
+      ]
+    },
+    {
+      "id": 1002,
+      "width": 2160,
+      "height": 3840,
+      "url": "https://www.example.com/video/1002/",
+      "image": "https://images.example.com/1002/preview.jpg",
+      "duration": 14,
+      "user": {
+        "id": 1502,
+        "name": "Sample Author Two",
+        "url": "https://www.example.com/@1502"
+      },
+      "video_files": [
+        {
+          "id": 10020,
+          "quality": "uhd",
+          "file_type": "video/mp4",
+          "width": 2160,
+          "height": 3840,
+          "fps": 25,
+          "link": "https://videos.example.com/1002/2160x3840.mp4"
+        },
+        {
+          "id": 10021,
+          "quality": "hd",
+          "file_type": "video/mp4",
+          "width": 1080,
+          "height": 1920,
+          "fps": 29.97,
+          "link": "https://videos.example.com/1002/1080x1920.mp4"
+        },
+        {
+          "id": 10022,
+          "quality": "hd",
+          "file_type": "video/mp4",
+          "width": 720,
+          "height": 1280,
+          "fps": 25,
+          "link": "https://videos.example.com/1002/720x1280.mp4"
+        },
+        {
+          "id": 10023,
+          "quality": "sd",
+          "file_type": "video/mp4",
+          "width": 540,
+          "height": 960,
+          "fps": 25,
+          "link": "https://videos.example.com/1002/540x960.mp4"
+        }
+      ],
+      "video_pictures": [
+        {
+          "id": 100200,
+          "picture": "https://images.example.com/1002/0.jpg",
+          "nr": 0
+        },
+        {
+          "id": 100201,
+          "picture": "https://images.example.com/1002/1.jpg",
+          "nr": 1
+        },
+        {
+          "id": 100202,
+          "picture": "https://images.example.com/1002/2.jpg",
+          "nr": 2
+        }
+      ]
+    },
+    {
+      "id": 1003,
+      "width": 1080,
+      "height": 1920,
+      "url": "https://www.example.com/video/1003/",
+      "image": "https://images.example.com/1003/preview.jpg",
+      "duration": 22,
+      "user": {
+        "id": 1503,
+        "name": "Sample Author Three",
+        "url": "https://www.example.com/@1503"
+      },
+      "video_files": [
+        {
+          "id": 10030,
+          "quality": "hd",
+          "file_type": "video/mp4",
+          "width": 1080,
+          "height": 1920,
+          "fps": 25,
+          "link": "https://videos.example.com/1003/1080x1920.mp4"
+        },
+        {
+          "id": 10031,
+          "quality": "hd",
+          "file_type": "video/mp4",
+          "width": 720,
+          "height": 1280,
+          "fps": 29.97,
+          "link": "https://videos.example.com/1003/720x1280.mp4"
+        },
+        {
+          "id": 10032,
+          "quality": "sd",
+          "file_type": "video/mp4",
+          "width": 540,
+          "height": 960,
+          "fps": 25,
+          "link": "https://videos.example.com/1003/540x960.mp4"
+        }
+      ],
+      "video_pictures": [
+        {
+          "id": 100300,
+          "picture": "https://images.example.com/1003/0.jpg",
+          "nr": 0
+        },
+        {
+          "id": 100301,
+          "picture": "https://images.example.com/1003/1.jpg",
+          "nr": 1
+        },
+        {
+          "id": 100302,
+          "picture": "https://images.example.com/1003/2.jpg",
+          "nr": 2
+        }
+      ]
+    }
+  ]
+}

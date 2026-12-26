@@ -28,6 +28,10 @@ SOFTWARE.
 
 The city list in `src/lib/cities/cities.json` is made from [GeoNames](https://www.geonames.org/) data, under the [Creative Commons Attribution 4.0 license](https://creativecommons.org/licenses/by/4.0/). We changed it: small places and the suburbs of big cities are left out, and each city has a radius we worked out from its population.
 
+## Overture Maps
+
+The four sample places in `pipeline/shorts/fixtures/places.json` come from [Overture Maps](https://overturemaps.org/) places data, from Meta, under the [CDLA Permissive 2.0 license](https://cdla.dev/permissive-2-0/).
+
 ## Fonts
 
 Newsreader and B612 Mono are in `assets/fonts/`, unmodified, under the SIL Open Font License 1.1. The full licenses sit beside them:
