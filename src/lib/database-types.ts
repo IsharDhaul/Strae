@@ -2770,6 +2770,7 @@ export type Database = {
       propose_suggestion: { Args: { message_id: string; place_id: string }; Returns: string };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
+      save_push_token: { Args: { token: string }; Returns: undefined };
       save_ranking: {
         Args: {
           answers?: Json;
