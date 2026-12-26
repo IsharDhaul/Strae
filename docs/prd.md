@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 24, 2026 · **Status:** in development
+**Last updated:** December 26, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -77,13 +77,13 @@ These are product promises, legal limits or platform rules. Changing one needs a
 
 1. **Ranking is blind to money.** Commission, booking revenue, creator earnings, payout size, purchases of extras and "can this be booked" are never inputs to the feed, search, plans, Want to suggestions or leaderboards. A test fails the build if a banned field becomes readable (section 9).
 2. **The app never handles booking money.** No checkout, deposits or transfers. Bookings happen on the partner's site. Optional extras (R34) are separate: they go through Apple's in-app purchase.
-3. **Every price shows when it was checked.** Prices come from partner APIs or feeds, never from a model.
+3. **Every price shows when it was checked.** Prices come from partner APIs or feeds, or from the venue's own page with a link. A model may copy a price off that page, but never supply one.
 4. **Paid content is always labeled** (labels in section 6.8).
 
 **Content**
 
 5. **Every live clip has a license record.** No exceptions, including Strae's own shorts.
-6. **No scraping, downloading or re-hosting** content without a license.
+6. **No scraping, downloading or re-hosting** content without a license. One exception: our pipeline may read opening hours and ticket prices from a venue's own public website. It follows the site's robots.txt and terms, never logs in or gets past a block, never uses listing sites such as Google or Tripadvisor, and saves only the facts, the link and the date.
 7. **One native player for every clip.** No embedded YouTube, TikTok or Instagram players.
 8. **No bot ever sends a DM** or logs in to Instagram or TikTok.
 9. **No AI-generated video.** Strae shorts use licensed or team-filmed footage, and a person approves every one.
@@ -153,7 +153,7 @@ Safety, consent, onboarding and age rules (R18, R19, R26, R31, R37) are part of 
 
 **Later, so don't build yet:** background tracking and the global country ranking.
 
-**Out of scope:** minute-by-minute route tracking, daily journals and 3D route replays · family trips · open messaging · scraping · in-app checkout for bookings · Android and web apps.
+**Out of scope:** minute-by-minute route tracking, daily journals and 3D route replays · family trips · open messaging · scraping, apart from the exception in rule 6 · in-app checkout for bookings · Android and web apps.
 
 **Areas.** The app covers a fixed list of cities, called launch areas. Read the list from config; never hard-code a city, a country or a school.
 
@@ -446,6 +446,7 @@ Section 11 covers how Strae shorts are made.
 - Builds a timed plan for a destination and dates from likes, shares, watch time, rankings, traveler type, budget and pace (and every member's likes for group trips)
 - Picks only real places from a checked candidate pool
 - Validates hours, travel time and budget before showing the plan
+- Never picks a place with unknown hours by itself. One the user or a group member liked or saved can still appear, marked "Hours not confirmed"
 - Shows the plan through the reveal (R38), with the full plan ready in under 20 seconds
 - Gives each stop a reason tied to the clip behind it
 - Asks permission the first time, saying exactly what is sent (the places liked and saved for the trip, the dates and the travel style) and what never is (photos and location)
@@ -742,11 +743,13 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 3. **Score.** Affinity, group overlap, quality, fit, freshness; a penalty for too many of one kind. Weights live in a config table.
 4. **Skeleton.** Code groups places by neighborhood, sets timed stops first, adds meals, and caps stops by pace: relaxed 3, balanced 4–5, packed 6–7. Leave 20–30% of each day free.
 5. **Model pass.** At most 12 tool calls: `get_place_details`, `get_hours`, `travel_time`, `check_availability_and_price`, `find_events`, and add, remove, move or swap a stop. Output must match the schema and use only known place IDs.
-6. **Validate.** Every stop exists, is open, is reachable in time and fits the budget; no repeats; pace and under-18 rules hold. Failures go back to the model with reasons, up to two retries, then fall back to the skeleton minus the failing stops.
+6. **Validate.** Every stop exists, is open or is marked "Hours not confirmed", is reachable in time and fits the budget; no repeats; pace and under-18 rules hold. Failures go back to the model with reasons, up to two retries, then fall back to the skeleton minus the failing stops.
 7. **Show.** The reveal (R38), then the plan: timeline, map, walking times, daily cost and reasons. Later: booking links and one backup per day.
 8. **Edit.** Move a stop freely; remove one by vote in a group trip. Validate again after every change. Later: lock, swap (three alternatives) or type a change, replanning only unlocked stops on affected days.
 
-**Costs in Phase 1.** There are no partner prices yet. A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Rule 3 still holds: never from a model.
+**Hours are open, closed or unknown.** Closed at the planned time: the validator rejects the stop. Unknown: only a place the user or a group member liked or saved may stay, marked "Hours not confirmed". Places that never close, such as a bridge or a viewpoint, are stored as always open, not unknown.
+
+**Costs in Phase 1.** There are no partner prices yet. A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Ticket prices come from the venue's own page. Meals use a typical price for the city, set by hand. Rule 3 still holds: a model never supplies a price.
 
 **Signal weight:** share > save > like > long watch. Recent signals count more. Every edit is also a signal.
 
@@ -929,6 +932,7 @@ npm test                                  # uses fixtures, needs no keys
 | Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
+| Hours and ticket prices | Read from venues' own websites by our pipeline: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
 | Travel times | Self-hosted OSRM, cached in `travel_times` |
 | Tours and prices | Viator and GetYourGuide partner APIs |
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
@@ -1062,7 +1066,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Takedown and license-end check | Daily; intimate-image requests alert a person at once |
 | Strae shorts builder | Nightly, on our own machine rather than Supabase (section 11) |
 | Place embeddings | Nightly |
-| Opening hours refresh | Weekly, and again for trips starting within 14 days |
+| Opening hours refresh | Weekly for places with a readable website, and again for trips starting within 14 days |
 | Post-trip ranking prompt | The day after a trip ends |
 
 **Realtime:** chat and poll channels are private and use the trip membership rule.
@@ -1215,6 +1219,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Miles are city to city | No need to follow anyone's route |
 | TypeScript everywhere, no Python | One language and shared types across the app, server and scripts, and no extra server to run |
 | Own places database | Open data can be stored, searched and embedded |
+| Hours come from venues' own websites, for places people will see | Open data has none, and Mapbox and Google don't let us store theirs |
 | Rank comes from cities visited | Rank should come from traveling. Photos may break ties later, once trip photos are stored |
 | Every feature stays free | Design packs change looks, never what the app can do |
 | Inworld for voice, Pixabay for shorts music | Clear licenses and word timings for captions |
@@ -1248,7 +1253,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
-16. Where do opening hours and typical costs come from? The open Foursquare and Overture data has neither. OpenStreetMap has some hours, but its license may require us to share the combined data.
+16. Closed: hours and ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
 
 ## 20. Changing this file
 
@@ -1286,6 +1291,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | Opening hours and ticket prices come from venues' own websites, as the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
 | 2026-12-25 | Budget is a slider, and each trip has one budget per person for the whole trip, the same for everyone in the group |
 | 2026-12-25 | A block changes nothing in the chat of a trip two people share |
 | 2026-12-25 | A trip's owner can hand it over or choose contributors, and it passes on if they leave |
