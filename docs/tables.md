@@ -168,6 +168,7 @@ The two search indexes take about 43 MB with every city and place we have now.
 
 - **`add_past_trips`** and **`replace_past_trip`** save a trip with all its cities, or nothing. They take only what may leave the phone: a name, a month, cities and days.
 - **`add_finished_trips`** puts your Strae trips that have ended on your globe, once each. The app calls it when it opens the globe. One you remove does not come back.
+- **`record_city_visit`** saves the city an adult opened the app in, away from home. The phone never calls it near home. It is told only whether someone came from their main city, not which one. Friends see none of a journey's cities until 31 days after the last time the app was opened on it. During a Strae trip it saves nothing, because the trip counts its own miles.
 - **Miles** between cities are worked out here, in a straight line, from the city list. Home is never involved. A Strae trip records only its destination city for now, not each city its plan passed through.
 - **When friends see a past trip:** we only know its month, so it waits until that month has ended and its number of days has gone by (rule 15). With a month but no number of days it waits another 31 days. One added with no month shows at once.
 - **What counts for miles:** a trip from a month after you joined. The month you joined in counts as before.
@@ -205,7 +206,6 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 
 | Needed | For | Owner |
 |---|---|---|
-| Miles for a city the app was opened in | Automatic miles | Alex: B3 |
 | Somewhere to upload a profile photo | Edit profile | Alex: B1 |
 | State or region for each city, here and in the phone's own list | Telling two Bostons apart | Alex: B2 |
 | Views on a clip: people who watched 3 seconds, or finished it | Creator pages | Ishaan: C6 |
