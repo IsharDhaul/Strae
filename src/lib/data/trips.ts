@@ -294,7 +294,12 @@ export async function getInvite(token: string): Promise<InvitePreview> {
     tripName: invite.trip_name,
     destination: toCity(destination),
     invitedBy: invite.invited_by
-      ? toPerson({ id: invite.invited_by, name: invite.inviter_name, username: invite.inviter_username })
+      ? toPerson({
+          id: invite.invited_by,
+          name: invite.inviter_name,
+          username: invite.inviter_username,
+          photo_path: invite.inviter_photo_path,
+        })
       : null,
     memberCount: invite.member_count,
     startsOn: invite.starts_on,

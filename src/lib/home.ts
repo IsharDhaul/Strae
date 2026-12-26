@@ -1,4 +1,4 @@
-// Where home is, and the main city miles are counted from. Kept on this phone only: nothing in this
+// Where home is, the main city miles are counted from, and whether they have been back. Kept on this phone only: nothing in this
 // file may reach the server, because it says roughly where someone lives (PRD rule 20).
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
@@ -15,6 +15,8 @@ type Saved = {
   homeCityId: number | null;
   /** The main city they picked, or null for the one worked out here. */
   chosenCityId: number | null;
+  /** They have been near home since the last city that counted, so the next one starts a new journey. */
+  hasBeenHome?: boolean;
 };
 
 export async function getHome(userId: string): Promise<City | null> {
@@ -24,7 +26,7 @@ export async function getHome(userId: string): Promise<City | null> {
 
 /** From the home step of onboarding, or Settings. Forgets a main city picked for the old home. */
 export async function setHome(userId: string, cityId: number): Promise<void> {
-  await write(userId, { homeCityId: cityId, chosenCityId: null });
+  await write(userId, { ...(await read(userId)), homeCityId: cityId, chosenCityId: null });
 }
 
 /** For deleting an account. Signing out keeps it, so the same person finds it again. */
@@ -36,6 +38,15 @@ export async function forgetHome(userId: string): Promise<void> {
 export async function isNearHome(userId: string, place: { latitude: number; longitude: number }): Promise<boolean> {
   const home = await getHome(userId);
   return home !== null && milesBetween(home, place) <= MILES_AROUND_HOME;
+}
+
+export async function hasBeenHome(userId: string): Promise<boolean> {
+  return (await read(userId)).hasBeenHome ?? false;
+}
+
+export async function setHasBeenHome(userId: string, hasBeen: boolean): Promise<void> {
+  const saved = await read(userId);
+  if ((saved.hasBeenHome ?? false) !== hasBeen) await write(userId, { ...saved, hasBeenHome: hasBeen });
 }
 
 export async function getSavedMainCity(userId: string): Promise<{ city: City; isChosen: boolean } | null> {

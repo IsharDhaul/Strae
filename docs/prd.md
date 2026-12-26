@@ -248,7 +248,7 @@ Budget is not asked here; it is in Settings, under Travel style. "Where next" is
 | Contacts | The contacts row in Find friends | Search and your link still work |
 | Planning data | The first time you ask Strae to build a plan | You can still build the trip by hand |
 
-**Phone codes.** US numbers only for now. Codes are limited per number, per device and overall, on our server, before anything is sent. The exact limits live in private config, not in this repo. People without a US number use Apple, Google or email. They can do everything except post clips, unless they are signed creators.
+**Phone codes.** US numbers only for now. Codes are limited per number, per device and overall, on our server, before anything is sent. A device is told apart by its network address, so people on one Wi-Fi share a limit. The exact limits live in private config, not in this repo. People without a US number use Apple, Google or email. They can do everything except post clips, unless they are signed creators.
 
 Creators who sign in with their license email get the badge automatically; if the email doesn't match, ask for the license email and send it a code.
 
@@ -264,9 +264,9 @@ Creators who sign in with their license email get the badge automatically; if th
 - After a yes, the planner puts the stop where it fits best. If nothing fits, it says so and offers a swap, which also goes to a vote.
 - **Strae's suggestions** are cards in the chat, labeled as Strae's. "Put it to a vote" sends one to the same vote. The group can turn suggestions off in trip settings.
 - **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy. The screen says that votes close after 48 hours, as a fact and not a choice.
-- **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. An owner who leaves can pick the next owner. If they don't, or they delete their account, the trip passes to whoever joined first after them.
+- **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. An owner who leaves can pick the next owner. If they don't, or they delete their account, the trip passes to whoever joined first after them. The sheet for picking names that person, and the app asks once more before the owner leaves, saying who gets the trip (screens 11.14 to 11.17).
 - **Dropping an idea.** In a group, the owner or a contributor can drop a place from the trip's ideas, even one the group voted for, with no new vote. Taking a stop out of a plan is still a vote.
-- **Nightlife in a trip with someone under 18.** They see "This place is 18+" on the stop, idea or vote, with no name, photo or other detail.
+- **Nightlife in a trip with someone under 18.** They see "This place is 18+" on the stop, idea or vote, with no name, photo or other detail. The stop keeps its time and the vote keeps its count and closing time. It is drawn calm, not as an error (screens 11.10 to 11.13).
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
@@ -287,7 +287,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
-- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
+- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. A journey counted automatically and also added as a trip counts once: the trip's miles are used. Friends see an automatically counted city 31 days after the app was last opened on that journey, because nothing says when someone has left. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
 - Miles count from the day the user joins. Older trips are on the globe but never add to miles. A trip added later says only its month, so it counts from the month after joining.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
@@ -437,7 +437,7 @@ Section 11 covers how Strae shorts are made.
 - Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
 - A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates
 - A trip has one budget: what each person spends over the whole trip, the same for the whole group, also set with a slider
-- **The sliders:** $0 to $10,000 for a trip and $0 to $1,000 for a day, in US dollars. Steps grow with the amount: $10 up to $500, $50 up to $2,000, then $250. Tapping the number lets people type any whole amount. A slider starts as "Not set", which is not the same as $0
+- **The sliders:** $0 to $10,000 for a trip and $0 to $1,000 for a day, in US dollars. Steps grow with the amount: $10 up to $500, $50 up to $2,000, then $250. Tapping the number lets people type any whole amount. A slider starts as "Not set", which is not the same as $0. Emptying the typed number goes back to "Not set", and a typed amount above the top is held at the top. A member who can't change a trip's budget still sees it. The slider is drawn on screens 11.1 to 11.9
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
 - Later: switchable per trip
 
@@ -1281,6 +1281,10 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
 16. Closed: hours come from OpenStreetMap first, then venues' own websites. Ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
+17. Does someone under 18 see a map pin for an 18+ stop? Screen 11.11 draws the pin with its number and no label, but its position still shows where the place is. Sending no position for that stop would be the safer rule.
+18. Does a member under 18 count in a vote on an 18+ place? Screen 11.13 doesn't ask them to vote and counts only the others, so "more than half" would be of the members who are asked. The vote rule in R28 doesn't say.
+19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
+20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
 
 ## 20. Changing this file
 
@@ -1318,6 +1322,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | From drawing the added screens (11.1 to 11.22): how the budget slider goes back to "Not set" and treats typed amounts, what an 18+ stop and vote keep, and the last check before an owner leaves. Four questions they raised are open, 17 to 20 |
 | 2026-12-26 | Agreed with the F3 contract: a main city people can change, dropping voted ideas, picking the next owner, a switch for being found by phone number, best months and country photos picked by an agent and approved by a person, what a view is, the budget sliders' steps, "This place is 18+", and no ranking notifications in Phase 1 |
 | 2026-12-26 | From checking the mock against the rules: no list of people your friends know in Phase 1, and trip settings state the 48 hours for votes instead of offering a choice |
 | 2026-12-26 | Opening hours come from OpenStreetMap first, then venues' own websites. Reading hours and ticket prices there is the one exception to rule 6. A place with unknown hours is never picked by the planner alone |
