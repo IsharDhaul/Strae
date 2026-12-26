@@ -104,6 +104,23 @@ $$;
 comment on function public.get_person is
   'The top of someone''s page. It takes an ID, which only a link to them or their exact username gives, so nobody can page through strangers (PRD rule 23).';
 
+create function public.get_friends()
+returns table (id uuid, name text, username text, photo_path text, cities integer, countries integer)
+language sql stable security definer set search_path = '' as $$
+  with friends as (
+    select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as id
+    from public.friendships as f
+    where f.status = 'accepted' and auth.uid() in (f.requester_id, f.addressee_id)
+  )
+  select u.id, u.name, u.username, u.photo_path, g.cities, g.countries
+  from friends as f
+  join public.users as u on u.id = f.id
+  left join private.globe_counts(array(select f.id from friends as f intersect select private.visible_globe_ids()), false) as g
+    on g.user_id = u.id
+  order by u.name, u.id;
+$$;
+comment on function public.get_friends is 'Your friends with their counts, which are empty when their setting hides them.';
+
 create function public.get_friend_requests()
 returns table (id uuid, name text, username text, photo_path text, knows uuid[])
 language sql stable security definer set search_path = '' as $$
@@ -194,8 +211,8 @@ comment on function public.get_short_credits is
   'Who filmed the footage, the music, and whether the voice is AI. The shot list and facts stay on the server.';
 
 revoke execute on function public.search_places, public.search_clips, public.search_people, public.get_saved_count,
-  public.get_saved_this_week, public.get_person, public.get_friend_requests, public.get_creator, public.get_short_credits
+  public.get_saved_this_week, public.get_person, public.get_friends, public.get_friend_requests, public.get_creator, public.get_short_credits
   from public, anon;
 grant execute on function public.search_places, public.search_clips, public.search_people, public.get_saved_count,
-  public.get_saved_this_week, public.get_person, public.get_friend_requests, public.get_creator, public.get_short_credits
+  public.get_saved_this_week, public.get_person, public.get_friends, public.get_friend_requests, public.get_creator, public.get_short_credits
   to authenticated;

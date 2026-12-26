@@ -3,7 +3,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 truncate users, cities, places, clips cascade;
@@ -85,6 +85,15 @@ select results_eq('select city_id, people from get_saved_this_week()', $$ values
 select pg_temp.sign_in(1);
 select results_eq('select username, knows from get_friend_requests()',
   $$ values ('page_4', array[pg_temp.person(2), pg_temp.person(3)]) $$, 'who asked, and the friends you share, but nobody else they know');
+select pg_temp.be_server();
+update users set visibility = 'friends' where id = pg_temp.person(2);
+insert into visits (user_id, city_id, source, is_over) values (pg_temp.person(2), 900000001, 'by-hand', true), (pg_temp.person(2), 900000003, 'by-hand', true),
+  (pg_temp.person(2), 900000002, 'strae', false), (pg_temp.person(3), 900000001, 'by-hand', true);
+select pg_temp.sign_in(1);
+select results_eq('select username, cities, countries from get_friends()',
+  $$ values ('page_2', 2, 2), ('page_3', null, null), ('page_6', null, null) $$, 'friends, with counts only where they share them and never somewhere they may still be');
+select pg_temp.sign_in(7);
+select is((select string_agg(username, ' ') from get_friends()), 'page_4', 'and only your own friends');
 select pg_temp.sign_in(4);
 select is((select count(*)::int from get_friend_requests()), 0, 'the one who asked sees no request');
 select results_eq($$ select username, joined_in from get_person(pg_temp.person(7)) $$, $$ values ('page_7', '2026-03') $$, 'a page has the month someone joined');

@@ -98,6 +98,7 @@ A confirmed phone number is copied to `users` by itself, whenever it is added, c
 - **`get_globe_counts`** gives a person's cities, countries and days away, only to those they let see. It leaves out anywhere they may still be, and miles, which are personal.
 - **`match_contacts`** finds people whose confirmed number is in your contacts. The phone scrambles the numbers first and we keep none, only how many were looked up. A daily limit stops anyone trying every number there is. It is 5,000 unless `contact_lookups_per_day` in `config` says otherwise. It leaves out anyone whose `findable_by_phone` is off. That starts on for adults and off under 18, and stays as it is when someone turns 18.
 - **`get_person`** is the top of someone's page: name, username and the month they joined. It needs their ID, which only a link to them or their exact username gives.
+- **`get_friends`** is your friends with their cities and countries, left empty when their setting hides them.
 - **`get_friend_requests`** is who asked you, with the friends you share ("Knows Maya and Tess").
 - **`get_creator`** is a creator's page in numbers: clips, places and followers. Only signed creators have a bio and a city.
 

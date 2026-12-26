@@ -2780,6 +2780,17 @@ export type Database = {
           username: string;
         }[];
       };
+      get_friends: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cities: number;
+          countries: number;
+          id: string;
+          name: string;
+          photo_path: string;
+          username: string;
+        }[];
+      };
       get_globe_counts: {
         Args: { person_id: string };
         Returns: {
