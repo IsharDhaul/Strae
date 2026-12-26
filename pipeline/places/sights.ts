@@ -32,6 +32,14 @@ export type SightChange = {
   wikidataId: string;
 };
 
+/** A wrong copy a person or Claude picked out by reading the names, which fixSights can't be sure about. */
+export type ReviewedCopy = {
+  overtureId: string;
+  /** The sight it is a copy of. */
+  wikidataId: string;
+  action: 'remove' | 'move';
+};
+
 // A restaurant called "Colosseum" is a real restaurant, so only these can be a copy of a sight.
 const sightKinds: ReadonlySet<Kind> = new Set<Kind>(['sight', 'culture', 'worship', 'outdoors', 'fun']);
 /** Many real churches share a name, so a place of worship is only compared with very famous ones. */
@@ -75,18 +83,13 @@ export function fixSights(places: Place[], sights: FamousSight[]): { places: Pla
     )[0];
     for (const copy of far) {
       const move = needsMove && copy === best;
-      const { latitude, longitude, wikidataId } = sight;
-      replacements.set(
-        copy,
-        // The address belongs to the wrong spot, so it goes.
-        move ? { ...copy, latitude, longitude, address: null, sources: [...copy.sources, 'Wikidata'] } : null,
-      );
+      replacements.set(copy, move ? movedTo(sight, copy) : null);
       changes.push({
         action: move ? 'moved' : 'removed',
         overtureId: copy.overtureId,
         name: copy.name,
         metersOff: Math.round(metersBetween(copy, sight)),
-        wikidataId,
+        wikidataId: sight.wikidataId,
       });
     }
   }
@@ -95,6 +98,40 @@ export function fixSights(places: Place[], sights: FamousSight[]): { places: Pla
     places: places.map((place) => replacements.get(place) ?? place).filter((place) => replacements.get(place) !== null),
     changes,
   };
+}
+
+/** Removes or moves the copies on the reviewed list. A copy that is no longer in the data is skipped. */
+export function applyReviewed(
+  places: Place[],
+  reviewed: ReviewedCopy[],
+  sights: FamousSight[],
+): { places: Place[]; changes: SightChange[] } {
+  const reviewedById = new Map(reviewed.map((copy) => [copy.overtureId, copy]));
+  const sightsById = new Map(sights.map((sight) => [sight.wikidataId, sight]));
+  const changes: SightChange[] = [];
+  const kept: Place[] = [];
+  for (const place of places) {
+    const copy = reviewedById.get(place.overtureId);
+    const sight = copy && sightsById.get(copy.wikidataId);
+    if (!copy || !sight) {
+      kept.push(place);
+      continue;
+    }
+    if (copy.action === 'move') kept.push(movedTo(sight, place));
+    changes.push({
+      action: copy.action === 'move' ? 'moved' : 'removed',
+      overtureId: place.overtureId,
+      name: place.name,
+      metersOff: Math.round(metersBetween(place, sight)),
+      wikidataId: sight.wikidataId,
+    });
+  }
+  return { places: kept, changes };
+}
+
+/** The address belongs to the wrong spot, so it goes. */
+function movedTo({ latitude, longitude }: FamousSight, copy: Place): Place {
+  return { ...copy, latitude, longitude, address: null, sources: [...copy.sources, 'Wikidata'] };
 }
 
 /** A name two of them share, such as a district and its station, can't say which one is meant, so it is skipped. */
