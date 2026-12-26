@@ -1,22 +1,31 @@
-// Story cards already made, and the trips one can be made for. Sample data until B3 makes it
-// real. The image itself is made and kept on the phone.
+// Story cards already made, and the trips one can be made for. The image itself is made and kept
+// on the phone.
 
+import { ask, myId } from '../request';
 import type { CardNumber, CardStyle, CardTrips, StoryCard } from '../shapes';
-import { state } from '../sample/state';
-import { found, newId, respond } from '../sample/tools';
+import { supabase } from '../supabase';
+import { getPastTrips } from './globe';
+
+const CARD = 'id, past_trip_id, style, shows, shows_starting_city, made_at, trip:past_trips(name)';
 
 export async function getCardTrips(): Promise<CardTrips> {
-  return respond({
-    ready: state.pastTrips,
-    upcoming: state.trips.flatMap((trip) =>
-      trip.endsOn === null || trip.phase === 'ended' ? [] : [{ tripId: trip.id, name: trip.name, availableOn: trip.endsOn }],
+  const today = new Date().toISOString().slice(0, 10);
+  const [ready, upcoming] = await Promise.all([
+    getPastTrips(),
+    ask(supabase.from('trips').select('id, name, ends_on').gte('ends_on', today).order('ends_on')),
+  ]);
+  return {
+    ready,
+    upcoming: upcoming.flatMap(({ id, name, ends_on: endsOn }) =>
+      endsOn === null ? [] : [{ tripId: id, name, availableOn: endsOn }],
     ),
-  });
+  };
 }
 
 /** Newest first. */
 export async function getCards(): Promise<StoryCard[]> {
-  return respond(state.cards);
+  const rows = await ask(supabase.from('story_cards').select(CARD).order('made_at', { ascending: false }));
+  return rows.map(toCard);
 }
 
 /** Records that the starting city was shown, never which city it was. */
@@ -26,21 +35,32 @@ export async function saveCard(
   shows: CardNumber[],
   showsStartingCity: boolean,
 ): Promise<StoryCard> {
-  const trip = found(state.pastTrips.find((pastTrip) => pastTrip.id === pastTripId));
-  const card: StoryCard = {
-    id: newId('card'),
-    pastTripId,
-    tripName: trip.name,
-    style,
-    shows,
-    showsStartingCity,
-    madeAt: new Date().toISOString(),
-  };
-  state.cards = [card, ...state.cards];
-  return respond(card);
+  const card = { user_id: await myId(), past_trip_id: pastTripId, style, shows, shows_starting_city: showsStartingCity };
+  return toCard(await ask(supabase.from('story_cards').insert(card).select(CARD).single()));
 }
 
 export async function removeCard(cardId: string): Promise<void> {
-  state.cards = state.cards.filter((card) => card.id !== cardId);
-  return respond(undefined);
+  await ask(supabase.from('story_cards').delete().eq('id', cardId));
+}
+
+type CardRow = {
+  id: string;
+  past_trip_id: string;
+  style: CardStyle;
+  shows: CardNumber[];
+  shows_starting_city: boolean;
+  made_at: string;
+  trip: { name: string };
+};
+
+function toCard(row: CardRow): StoryCard {
+  return {
+    id: row.id,
+    pastTripId: row.past_trip_id,
+    tripName: row.trip.name,
+    style: row.style,
+    shows: row.shows,
+    showsStartingCity: row.shows_starting_city,
+    madeAt: row.made_at,
+  };
 }
