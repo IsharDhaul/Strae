@@ -1369,6 +1369,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["rank_kind"];
           past_trip_id: string | null;
           position: number;
+          ranked_at: string;
           reaction: Database["public"]["Enums"]["reaction"];
           score: number;
           updated_at: string;
@@ -1382,6 +1383,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["rank_kind"];
           past_trip_id?: string | null;
           position: number;
+          ranked_at?: string;
           reaction: Database["public"]["Enums"]["reaction"];
           score: number;
           updated_at?: string;
@@ -1394,6 +1396,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["rank_kind"];
           past_trip_id?: string | null;
           position?: number;
+          ranked_at?: string;
           reaction?: Database["public"]["Enums"]["reaction"];
           score?: number;
           updated_at?: string;
@@ -2724,13 +2727,30 @@ export type Database = {
       get_board: {
         Args: { after?: number; audience: string; measure: string };
         Returns: {
+          behind: number;
+          countries: number;
+          days_away: number;
           is_me: boolean;
+          line: number;
           name: string;
+          people_count: number;
           photo_path: string;
           place: number;
           user_id: string;
           username: string;
           value: number;
+        }[];
+      };
+      get_friend_activity: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          city_id: number;
+          did: string;
+          id: string;
+          name: string;
+          photo_path: string;
+          user_id: string;
+          username: string;
         }[];
       };
       get_globe_counts: {
