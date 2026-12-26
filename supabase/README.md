@@ -46,3 +46,7 @@ Every migration up to `20261226130000` is in it. After adding one there, check t
 5. Deploy `send-code` with `--no-verify-jwt`.
 6. Turn on the hook, then phone sign-in with phone confirmations. Never turn on phone sign-in without the hook: our limits would not apply.
 7. Under Authentication, Rate Limits, raise the texts per hour above ours. Supabase's own limit starts at 30.
+
+## Google sign-in
+
+Google's client ID and secret are in Supabase, under Authentication, Providers. Under Authentication, URL Configuration, the redirect addresses must include `strae://sign-in`, or Google's page sends people to a website instead of back to the app. While the Google project is in testing, only its listed test users can sign in.
