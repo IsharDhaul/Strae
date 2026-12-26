@@ -21,6 +21,13 @@ An area is a box on the map plus a few landmarks, spelled the way Overture spell
 
 `npm run sights` then checks the famous sights against Wikidata, which is free and needs no key. Overture often lists a famous sight several times, some of them in the wrong part of the city. The result goes in `places/work/checked/`, with a list of everything it changed. The original files stay as they were.
 
+`npm run load` puts the city list and the checked places into the database. It is safe to run again: it updates what is there and never deletes. It needs `EXPO_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the `.env` file at the top of the repo.
+
+```sh
+npm run load -- <area> <area>     # the area IDs in areas.json
+npm run load -- --cities-only     # just the city list
+```
+
 Overture has no opening hours and no prices.
 
 `npm run cities` rebuilds the city list the app uses to name photos. The steps are at the top of `places/build-cities.ts`.
