@@ -1,6 +1,6 @@
 # Tables
 
-**Status:** draft for the three of us to agree in the F3 sitting. After it merges, a change is a new migration, never an edit.
+**Status:** merged at Alex's call before Ishar and Ishaan had gone through the list. The guesses below can still change, but a change is now a new migration, never an edit.
 
 Every Phase 1 table, in plain words. The exact fields and rules are in [the migration](../supabase/migrations/20261225050000_phase_1_tables.sql). "Server" means only our backend code can touch it, never the app directly.
 
@@ -79,7 +79,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 - **Anyone signed in can send a report.** The PRD says server only. Nobody can read one back.
 - **Left out until they are designed:** `trip_books`, `trip_photos`, `purchases`, `schools`, `booking_clicks`, `earnings` and `payouts`, plus booking fields on places and stops.
 
-## Guesses to agree
+## Guesses to check
 
 1. When a trip's owner leaves or deletes their account, the trip passes to whoever joined first. A trip with nobody left is deleted. **Alex said yes,** and added that the owner can hand the trip over at any time and choose contributors, who can change the dates and the budget. **Ishar confirmed the handover and contributors,** and who gets the trip when the owner leaves is still for the three of us.
 2. Usernames are 3 to 30 lowercase letters, numbers, dots or underscores. Trip names are up to 80 characters, messages up to 2,000.

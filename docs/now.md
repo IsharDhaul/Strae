@@ -22,10 +22,10 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Alex: shared backend
 
-- **Doing now:** F2 (every Phase 1 table). Drafted and tested on a private copy: the tables, access rules, sample data, types and the two-strangers test. [The table list](tables.md) is ready for the three of us to agree
+- **Doing now:** F2 (every Phase 1 table). The tables, access rules, sample data, types and the two-strangers test are on `main`, tested on a private copy only. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
 - **Next:** put the tables in the real Supabase project, then back to B2: import the ten launch cities from the private list and load the places and the city list
-- **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet. It has no tables until F2 merges
-- **Blocked by:** agreeing the table list in the F3 sitting
+- **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet. It has no tables yet
+- **Blocked by:** nothing
 
 ## Shared: backend
 
