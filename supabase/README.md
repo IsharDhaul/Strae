@@ -24,3 +24,9 @@ Sign in as a sample person with `me@example.com` and `sample-password`. The othe
 ## Adding a table
 
 A new table starts closed: the app can't read or change it. In the same migration, turn on row-level security, then add a `grant` and a policy for exactly what the app needs. A new function starts open to everyone, so write `revoke execute on function ... from public, anon` under it.
+
+On the real project a new table is closed to our own server code too, but a private copy opens it. So also grant `service_role` what the server needs, or it will work on your Mac and fail on the real one.
+
+## The real project
+
+Both migrations up to `20261226000000` are in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
