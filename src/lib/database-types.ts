@@ -2114,6 +2114,7 @@ export type Database = {
           is_contributor: boolean;
           joined_at: string;
           keep_offline: boolean;
+          past_trip_added_at: string | null;
           trip_id: string;
           user_id: string;
           vote_notifications: boolean;
@@ -2123,6 +2124,7 @@ export type Database = {
           is_contributor?: boolean;
           joined_at?: string;
           keep_offline?: boolean;
+          past_trip_added_at?: string | null;
           trip_id: string;
           user_id: string;
           vote_notifications?: boolean;
@@ -2131,6 +2133,7 @@ export type Database = {
           is_contributor?: boolean;
           joined_at?: string;
           keep_offline?: boolean;
+          past_trip_added_at?: string | null;
           trip_id?: string;
           user_id?: string;
           vote_notifications?: boolean;
@@ -2412,6 +2415,7 @@ export type Database = {
           id: string;
           is_over: boolean;
           miles_from_previous: number | null;
+          over_on: string | null;
           past_trip_id: string | null;
           position: number;
           source: Database["public"]["Enums"]["visit_source"];
@@ -2427,6 +2431,7 @@ export type Database = {
           id?: string;
           is_over: boolean;
           miles_from_previous?: number | null;
+          over_on?: string | null;
           past_trip_id?: string | null;
           position?: number;
           source: Database["public"]["Enums"]["visit_source"];
@@ -2441,6 +2446,7 @@ export type Database = {
           id?: string;
           is_over?: boolean;
           miles_from_previous?: number | null;
+          over_on?: string | null;
           past_trip_id?: string | null;
           position?: number;
           source?: Database["public"]["Enums"]["visit_source"];
@@ -2674,6 +2680,8 @@ export type Database = {
       };
     };
     Functions: {
+      add_finished_trips: { Args: never; Returns: string[] };
+      add_past_trips: { Args: { trips: Json }; Returns: string[] };
       add_trip_ideas: {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: undefined;
@@ -2705,6 +2713,7 @@ export type Database = {
       is_username_free: { Args: { username: string }; Returns: boolean };
       join_trip: { Args: { token: string }; Returns: string };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
+      replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";

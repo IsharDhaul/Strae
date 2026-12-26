@@ -287,7 +287,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
 - **Miles** are the straight-line distance from the last city to a new one. The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
-- Miles count from the day the user joins. Older trips are on the globe but never add to miles.
+- Miles count from the day the user joins. Older trips are on the globe but never add to miles. A trip added later says only its month, so it counts from the month after joining.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
 
 **Past trips (R33).** Two ways to add one, both in onboarding and later in Settings:
