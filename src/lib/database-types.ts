@@ -588,6 +588,7 @@ export type Database = {
           numbers: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           day?: string;
           numbers: number;
