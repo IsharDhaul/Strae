@@ -4,13 +4,14 @@ import { colors } from '@/constants/colors';
 import { brandTextStyle } from '@/constants/fonts';
 import { wordmarkSize } from '@/constants/type';
 
-export function Wordmark() {
+/** At the top of Home unless a size is given. */
+export function Wordmark({ size = wordmarkSize }: { size?: number }) {
   return (
     <Text
       accessibilityLabel="Strae"
       accessibilityRole="header"
       allowFontScaling={false}
-      style={[brandTextStyle(wordmarkSize), { color: colors.ink }]}>
+      style={[brandTextStyle(size), { color: colors.ink }]}>
       stræ
     </Text>
   );
