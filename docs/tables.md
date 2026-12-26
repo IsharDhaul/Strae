@@ -197,12 +197,6 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 
 | Needed | For | Owner |
 |---|---|---|
-| A budget of $0. `trips` and `users` only take more than 0, and the slider starts at $0 | Budget sliders | Alex: B5, B1 |
-| A setting for being found by phone number, on for adults and off under 18. `match_contacts` leaves out anyone with it off | Find friends, Privacy | Alex: B4 |
-| `remove_trip_idea` in a group, for the owner or a contributor | Dropping a voted idea | Alex: B5 |
-| Handing over and leaving as one step | Leaving a trip you own | Alex: B5 |
-| Who liked what among a trip's members, and how many clips each liked | "From clips the group liked" | Alex: B5 |
-| A nudge: when a group was last reminded, and a way to send it | Vote reminders | Alex: B6 |
 | Search inside one city | "Search Venice" | Alex: B11 |
 | How many people are on a board, "ahead of 71%", and each row's second line | Boards | Alex: B7 |
 | Month joined for other people, "Knows Maya and Tess", follower counts, and how many saved a place | Friends, creators, place pages | Alex: B4, B11 |
