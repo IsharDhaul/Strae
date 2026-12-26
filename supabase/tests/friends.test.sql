@@ -6,8 +6,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(20);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
-delete from auth.users;
 truncate users, cities, places, clips cascade;
+delete from auth.users;
 delete from config;
 
 create function pg_temp.person(n int) returns uuid language sql as $$

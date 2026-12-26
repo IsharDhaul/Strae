@@ -7,8 +7,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(54);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
-delete from auth.users;
 truncate users, cities, places, clips cascade;
+delete from auth.users;
 
 create function pg_temp.sign_in(who uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
