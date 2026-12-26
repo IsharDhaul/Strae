@@ -8,6 +8,8 @@ import { Platform } from 'react-native';
 import { makeFrames, type Frame } from './frames';
 import { clipRules, pickGrid } from './sizes';
 
+const OUR_FOLDER = '/Containers/Data/Application/';
+
 export type LibraryVideo = {
   id: string;
   /** Null until `playableUri` has asked the photo library for the file. */
@@ -36,9 +38,17 @@ export async function readLibrary(offset: number): Promise<LibraryVideo[]> {
   return found.map(({ id, duration }) => ({ id, uri: null, seconds: (duration ?? 0) / 1000, picture: id }));
 }
 
-/** Can take a while: a video kept in iCloud is downloaded first. */
+/**
+ * What the player and the stills can open. Can take a while: a video kept in iCloud is downloaded
+ * first.
+ */
 export async function playableUri(video: LibraryVideo): Promise<string> {
-  return video.uri ?? new Asset(video.id).getUri();
+  if (video.uri !== null) return video.uri;
+  const file = await new Asset(video.id).getUri();
+  // iOS won't let the player open a file inside the photo library by its path, and shows nothing
+  // instead. By its `ph://` ID it can. A slow-motion video is the exception: `getUri` makes a copy
+  // of it in our own folder, and only that copy plays.
+  return file.includes(OUR_FOLDER) ? file : video.id;
 }
 
 /** Empty when the person closes the picker without choosing. */

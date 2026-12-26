@@ -10,7 +10,10 @@ export async function makeFrames(uri: string, seconds: number[]): Promise<Frame[
   const player = createVideoPlayer(null);
   try {
     await player.replaceAsync(uri);
-    return await player.generateThumbnailsAsync(seconds, { maxWidth: MAX_WIDTH });
+    const frames = await player.generateThumbnailsAsync(seconds, { maxWidth: MAX_WIDTH });
+    // It answers with an empty list, not an error, when the video never loaded.
+    if (frames.length === 0) throw new Error('The video did not load, so it has no stills');
+    return frames;
   } finally {
     player.release();
   }
