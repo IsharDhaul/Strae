@@ -66,7 +66,10 @@ function Search({ kind, draft, onChoose }: SearchProps) {
           const items = places.map((row) => row.what).filter((found) => found.kind === kind);
           if (current) setResults({ kind: 'found', text: wanted, items });
         },
-        () => current && setResults({ kind: 'failed' }),
+        (error) => {
+          console.warn('Search failed', error);
+          if (current) setResults({ kind: 'failed' });
+        },
       );
     }, TYPING_PAUSE_MS);
     return () => {

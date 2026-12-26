@@ -26,6 +26,7 @@ export function PostingGate({ children }: { children: ReactNode }) {
       const lock = account ? account.postingLockedBy : 'signed-out';
       setAnswer(lock ? { kind: 'locked', lock } : { kind: 'open' });
     } catch (error) {
+      console.warn('The account could not be checked', error);
       const offline = error instanceof DataError && error.reason === 'offline';
       // Someone halfway through a clip keeps it when a later check can't get through.
       setAnswer((old) => (old.kind === 'open' ? old : { kind: 'failed', offline }));
@@ -121,7 +122,8 @@ function UploadTerms({ onAccepted }: { onAccepted: () => Promise<void> }) {
   const read = async () => {
     try {
       await openBrowserAsync((await getDocument('upload-terms')).url);
-    } catch {
+    } catch (error) {
+      console.warn('The upload terms did not open', error);
       setProblem('The terms didn’t open. Try again.');
     }
   };
@@ -132,7 +134,8 @@ function UploadTerms({ onAccepted }: { onAccepted: () => Promise<void> }) {
     try {
       await acceptDocument('upload-terms', (await getDocument('upload-terms')).version);
       await onAccepted();
-    } catch {
+    } catch (error) {
+      console.warn('Accepting the upload terms was not saved', error);
       setProblem('That didn’t save, so posting is still locked. Try again.');
     }
     setWorking(false);
