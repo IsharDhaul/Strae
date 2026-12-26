@@ -2908,6 +2908,7 @@ export type Database = {
           place_id: string;
         }[];
       };
+      start_code_request: { Args: { device_hash: string; phone_hash: string }; Returns: string };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";
