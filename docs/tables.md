@@ -103,6 +103,14 @@ Five functions, because the app can't write these tables itself:
 
 When someone leaves, the links they made stop working. When someone is removed, every open link to the trip stops, so they can't come straight back.
 
+## Votes
+
+- **`propose_places`** opens one vote for each place, with the person's own yes and a card in the chat. **`propose_removal`** does the same to drop a stop, and **`propose_suggestion`** puts one of Strae's suggestions to the vote.
+- **`cast_vote`** saves an answer, which can change until the vote closes. More than half of everyone on the trip passes it at once.
+- **After 48 hours** a timer in the database, checked every minute, settles it by the majority of votes cast. A tie leaves things as they are.
+- When someone leaves the trip, their answer stops counting and open votes are checked again.
+- **A passed place goes to the trip's ideas,** not into the plan. Giving it a day waits for the planner (C8), because no plan is shown until our code has checked it. Swaps wait for the same reason.
+
 ## Past trips and miles
 
 - **`add_past_trips`** and **`replace_past_trip`** save a trip with all its cities, or nothing. They take only what may leave the phone: a name, a month, cities and days.
