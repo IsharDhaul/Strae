@@ -10,6 +10,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 - **Doing now:** F1 (app shell), F3 (the contract: everything we agreed on the call is in, ready to merge once I have checked it) and F4 (the development build), each in its own worktree
 - **F1 so far:** the fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Not tested on an iPhone yet, so F1 is not done
+- **F4 so far:** Mapbox, the cloud build settings and a map test screen, opened with `strae://map-test`, are set up. **The cloud simulator build passed on 26 December**, so the app compiles with Mapbox. Nobody has opened that build, so the map itself is untested. Both packages have native code, so all three of us need the first iPhone build. Setup steps are in the README
 - **How I'm testing:** I'm not using Xcode or the iPhone simulator. Until the Apple Developer account is active I check screens in a browser. After that, Expo builds the app in the cloud and I test on my iPhone
 - **Next:** once F3 merges, S5 (Reels), S6 (Trips) and S11 (Post a clip). When Apple approves the developer account, the first build on our iPhones
 - **Blocked by:** Apple approving the developer account, for anything on a phone. It is paid for and pending
