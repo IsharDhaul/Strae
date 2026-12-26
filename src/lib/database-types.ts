@@ -2741,6 +2741,23 @@ export type Database = {
           value: number;
         }[];
       };
+      get_creator: {
+        Args: { person_id: string };
+        Returns: {
+          bio: string;
+          city_id: number;
+          clip_count: number;
+          follower_count: number;
+          has_creator_badge: boolean;
+          id: string;
+          is_followed: boolean;
+          name: string;
+          photo_path: string;
+          place_count: number;
+          posting_since: string;
+          username: string;
+        }[];
+      };
       get_friend_activity: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2753,12 +2770,64 @@ export type Database = {
           username: string;
         }[];
       };
+      get_friend_requests: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          knows: string[];
+          name: string;
+          photo_path: string;
+          username: string;
+        }[];
+      };
+      get_friends: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cities: number;
+          countries: number;
+          id: string;
+          name: string;
+          photo_path: string;
+          username: string;
+        }[];
+      };
       get_globe_counts: {
         Args: { person_id: string };
         Returns: {
           cities: number;
           countries: number;
           days_away: number;
+        }[];
+      };
+      get_person: {
+        Args: { person_id: string };
+        Returns: {
+          id: string;
+          joined_in: string;
+          name: string;
+          photo_path: string;
+          username: string;
+        }[];
+      };
+      get_saved_count: {
+        Args: { city_id?: number; country_code?: string; place_id?: string };
+        Returns: number;
+      };
+      get_saved_this_week: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          city_id: number;
+          people: number;
+          place_id: string;
+        }[];
+      };
+      get_short_credits: {
+        Args: { clip_ids: string[] };
+        Returns: {
+          clip_id: string;
+          footage: Json;
+          has_ai_voice: boolean;
+          music: string;
         }[];
       };
       get_trip_invite: {
@@ -2818,11 +2887,13 @@ export type Database = {
         };
         Returns: string;
       };
-      search_clips: { Args: { query: string }; Returns: string[] };
+      search_clips: { Args: { in_city?: number; query: string }; Returns: string[] };
       search_missed: { Args: { query: string }; Returns: string };
       search_people: {
         Args: { query: string };
         Returns: {
+          city_id: number;
+          clip_count: number;
           id: string;
           name: string;
           photo_path: string;
@@ -2830,7 +2901,7 @@ export type Database = {
         }[];
       };
       search_places: {
-        Args: { query: string };
+        Args: { in_city?: number; query: string };
         Returns: {
           city_id: number;
           place_id: string;
