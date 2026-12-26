@@ -257,7 +257,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **New trip:** three fields. A trip can start from a place you saved, from a clip, or from nothing. "Build the plan" asks Strae to turn the group's liked clips into days; "Start empty" skips that.
 - **The plan** is a sheet over a real map, with three heights: low (the map has the screen), half (the default) and full (the whole day, with real walking times between stops and the day's cost at the bottom). The day's stops are numbered on both.
 - **A stop** says why it is in the plan in the group's own terms: whose clip, who liked it, how the vote went. Moving a stop to another time or day is free. Removing one starts a vote in a group trip.
-- **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days.
+- **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days. A link stops early if the person who made it leaves, and all of a trip's links stop when someone is removed.
 - **Add to trip** on a reel: choose a trip. A solo trip adds the place at once; a group trip starts a vote and tells everyone. If the clip shows several places, all of them go to the vote and the group can take any. A new trip can also start from the clip.
 - **Vote rule:** a vote passes as soon as more than half of all members say yes. Otherwise, after 48 hours, the majority of votes cast decides. A tie leaves it out.
 - **A vote is a card in the chat:** one bar per person, the count in words, Yes and No. When it closes it states the result and where the place went.
@@ -1025,7 +1025,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
 | `cast-vote` | Records votes and adds or removes the stop when a poll passes |
-| `join-trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member |
+| `join_trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member. A database function, like `complete_signup` |
 | `match-contacts` | Finds friends from hashed phone numbers sent by the phone; stores none of them |
 | `export-data` | Builds the copy offered under Your data |
 | `sign-license` | Stores the license and turns on the Creator badge |
