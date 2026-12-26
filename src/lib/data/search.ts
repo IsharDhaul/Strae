@@ -3,9 +3,9 @@
 
 import type { CityOrPlace, PageSubject, PlacePage, SearchResults, SearchStart } from '../shapes';
 import { ana, sampleCreator, samplePeople } from '../sample/people';
-import { kyoto, oaxaca, sampleCities, samplePlaces, senhoraDoMonte } from '../sample/places';
+import { kyoto, oaxaca, sampleBestMonths, sampleCities, samplePlaces, senhoraDoMonte } from '../sample/places';
 import { notBlocked, state } from '../sample/state';
-import { respond } from '../sample/tools';
+import { respond, samplePhoto } from '../sample/tools';
 import { visitsIn } from '../sample/visits';
 
 /** `cityId` keeps places and clips to one city: "Search Venice". People are left out then. */
@@ -51,6 +51,7 @@ export async function getPlacePage(what: PageSubject): Promise<PlacePage> {
   return respond({
     what,
     photo: photoOf(what),
+    bestMonths: what.kind === 'city' && what.city.id === kyoto.id ? sampleBestMonths : null,
     myScore: scoreOf(what),
     wantToGoId: state.wantToGo.find((entry) => isSame(entry.what, what))?.id ?? null,
     myVisits: what.kind === 'country' ? visitsIn(what.countryCode) : null,
@@ -69,9 +70,8 @@ export async function getPlaceLink(what: PageSubject): Promise<{ url: string }> 
   return respond({ url: `https://example.com/sample-${what.kind}/${id}` });
 }
 
-/** Which photo stands for a country is still open. */
 function photoOf(what: PageSubject) {
-  if (what.kind === 'country') return null;
+  if (what.kind === 'country') return samplePhoto(what.country);
   return what.kind === 'city' ? what.city.photo : what.place.photo;
 }
 

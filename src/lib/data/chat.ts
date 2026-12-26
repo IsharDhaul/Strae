@@ -84,12 +84,12 @@ export async function voteOnSuggestion(tripId: string, chatItemId: string, place
   const item = found((state.chats[tripId] ?? []).find((other) => other.id === chatItemId));
   if (item.kind !== 'suggestion') throw new DataError('not-found');
   const votes = placeIds.map((placeId) => {
-    const { place, voteId } = found(item.places.find((suggested) => suggested.place.id === placeId));
+    const { place, voteId } = found(item.places.find((suggested) => suggested.place?.id === placeId));
     return voteId ? voteById(voteId) : openVote(tripById(tripId), { kind: 'add' }, place, 'strae');
   });
   const places = item.places.map((suggested) => ({
     ...suggested,
-    voteId: votes.find((vote) => vote.place.id === suggested.place.id)?.id ?? suggested.voteId,
+    voteId: votes.find((vote) => vote.place?.id === suggested.place?.id)?.id ?? suggested.voteId,
   }));
   state.chats = {
     ...state.chats,

@@ -19,11 +19,11 @@ export async function sendFriendRequest(personId: string): Promise<void> {
   return respond(undefined);
 }
 
-export async function answerFriendRequest(requestId: string, accept: boolean): Promise<Friends> {
-  const request = found(state.friends.requests.find((waiting) => waiting.id === requestId));
+export async function answerFriendRequest(fromId: string, accept: boolean): Promise<Friends> {
+  const request = found(state.friends.requests.find((waiting) => waiting.from.id === fromId));
   state.friends = {
     ...state.friends,
-    requests: state.friends.requests.filter((waiting) => waiting.id !== requestId),
+    requests: state.friends.requests.filter((waiting) => waiting.from.id !== fromId),
     friends: accept ? [...state.friends.friends, { person: request.from, counts: { cities: 5, countries: 4 } }] : state.friends.friends,
   };
   return respond(state.friends);
@@ -35,7 +35,7 @@ export async function removeFriend(personId: string): Promise<void> {
   return respond(undefined);
 }
 
-/** Leaves out anyone who has turned `findableByPhone` off, if we agree that. Phone numbers are hashed on the phone first, and none are kept. */
+/** Leaves out current friends, and anyone whose `findableByPhone` is off. Phone numbers are hashed on the phone first, and none are kept. */
 export async function findFriendsFromContacts(hashedPhones: string[]): Promise<Person[]> {
   return respond(samplePeople.filter((person) => relationTo(person.id) === 'none'));
 }
@@ -56,7 +56,7 @@ export async function getPerson(personId: string): Promise<PersonPage> {
     isHiddenFromMyBoards: state.hiddenFromBoards.includes(personId),
     globe: canSee
       ? {
-          counts: { cities: 4, countries: 4, daysAway: 31, miles: 5240 },
+          counts: { cities: 4, countries: 4, daysAway: 31 },
           cities: [kyoto, lisbon, hanoi, oaxaca],
           topCities: [
             { city: oaxaca, score: 9.2 },

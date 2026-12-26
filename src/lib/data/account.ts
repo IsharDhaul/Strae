@@ -48,6 +48,7 @@ export async function completeSignup(birthDate: Day, termsVersion: string): Prom
     phone: null,
     connectedAccounts: [],
     phoneVerified: false,
+    findableByPhone: !isUnder18,
     uploadTier: 'viewer',
     postingLockedBy: isUnder18 ? 'under-18' : 'no-verified-phone',
     visibility: 'only-me',
@@ -110,9 +111,9 @@ export async function getDataSummary(): Promise<DataSummary> {
   });
 }
 
-/** Asks for the copy under Your data. Returns a link that stops working after a while. */
-export async function requestDataCopy(): Promise<{ url: string }> {
-  return respond({ url: 'https://example.com/sample-data-copy' });
+/** "Download a copy" under Your data: everything we hold about them. The screen saves it as a file. */
+export async function getDataCopy(): Promise<Record<string, unknown>> {
+  return respond({ made_at: new Date().toISOString(), account: { name: currentAccount().name } });
 }
 
 export async function deleteAccount(): Promise<void> {

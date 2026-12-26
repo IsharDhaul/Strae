@@ -1,7 +1,7 @@
 // Real cities and landmarks, so maps and the globe have somewhere true to draw. They are only
 // samples: which cities we launch in is private and comes from config.
 
-import type { City, DayHours, OpeningHours, Place, PlaceKind } from '../shapes';
+import type { BestMonths, City, DayHours, OpeningHours, Place, PlaceKind } from '../shapes';
 import { dayFromNow, samplePhoto } from './tools';
 
 function city(id: number, name: string, region: string, countryCode: string, country: string, latitude: number, longitude: number): City {
@@ -17,6 +17,14 @@ export const hanoi: City = { ...city(1581130, 'Hanoi', 'Hanoi', 'VN', 'Vietnam',
 export const oaxaca = city(3522507, 'Oaxaca', 'Oaxaca', 'MX', 'Mexico', 17.06, -96.725);
 
 export const sampleCities = [lisbon, porto, kyoto, osaka, hanoi, oaxaca];
+
+/** For Kyoto. The other cities have none, so the page without it gets seen. */
+export const sampleBestMonths: BestMonths = {
+  months: [4, 11],
+  why: 'Sample: mild days, with blossom in one and red leaves in the other',
+  sourceUrl: 'https://example.com/sample-best-months',
+  checkedOn: dayFromNow(-20),
+};
 
 const source: OpeningHours['source'] = { kind: 'venue', url: 'https://example.com/sample-hours' };
 const always: OpeningHours = {

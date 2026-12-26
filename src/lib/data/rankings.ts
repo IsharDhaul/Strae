@@ -15,7 +15,7 @@ import type {
 } from '../shapes';
 import { ana, ben, cleo, dev, me } from '../sample/people';
 import { currentAccount, state } from '../sample/state';
-import { found, newId, onePage, respond } from '../sample/tools';
+import { found, newId, onePage, respond, samplePhoto } from '../sample/tools';
 import { visitsIn } from '../sample/visits';
 
 export async function getBeen(kind: RankKind): Promise<Been> {
@@ -140,7 +140,7 @@ function subjectsOf(kind: RankKind): RankSubject[] {
   if (kind === 'city') return cities.map((city) => ({ kind, city }));
   return [...new Map(cities.map((city) => [city.countryCode, city.country]))].map(([countryCode, country]) => {
     const { cities: visited, years } = visitsIn(countryCode);
-    return { kind, countryCode, country, cityCount: visited.length, years };
+    return { kind, countryCode, country, photo: samplePhoto(country), cityCount: visited.length, years };
   });
 }
 

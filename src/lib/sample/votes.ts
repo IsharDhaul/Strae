@@ -1,7 +1,7 @@
 // How the sample opens votes and changes plans, shared by trips.ts and chat.ts. It stands in for
 // the `cast-vote` function and the planner, and checks none of what they will.
 
-import { VOTE_HOURS, type ChatItem, type ClipCredit, type Person, type Place, type Plan, type Stop, type Trip, type Vote, type VoteResult } from '../shapes';
+import { VOTE_HOURS, type ChatItem, type ClipCredit, type Person, type Place, type PlaceOr18Plus, type Plan, type Stop, type Trip, type Vote, type VoteResult } from '../shapes';
 import { creditFor } from './clips';
 import { state } from './state';
 import { dayFromNow, daysBetween, found, hoursFromNow, newId } from './tools';
@@ -46,7 +46,7 @@ export function addToChat(tripId: string, item: ChatItem) {
 export function openVote(
   trip: Trip,
   change: Vote['change'],
-  place: Place,
+  place: PlaceOr18Plus,
   proposedBy: Person | 'strae',
   clipId: string | null = null,
 ): Vote {
@@ -78,7 +78,8 @@ export function carryOut({ change, place, tripId, clipId, proposedBy }: Vote): V
     return { kind: 'removed' };
   }
   if (change.kind === 'swap') takeOut(tripId, change.replaces.id);
-  return putIn(tripId, place, 'Sample: the group voted for it', clipId, proposedBy);
+  // The sample person is an adult, so every place is there.
+  return putIn(tripId, found(place ?? undefined), 'Sample: the group voted for it', clipId, proposedBy);
 }
 
 export function takeOut(tripId: string, stopId: string): Trip {
@@ -97,12 +98,12 @@ export function putIn(
   place: Place,
   text: string,
   clipId: string | null,
-  addedBy: Person | 'strae',
+  addedBy: Person | 'strae' | null,
 ): VoteResult {
   const trip = tripById(tripId);
   const plan = trip.plan ?? emptyPlan(trip);
   if (!plan) {
-    if (!trip.ideas.some((idea) => idea.place.id === place.id)) {
+    if (!trip.ideas.some((idea) => idea.place?.id === place.id)) {
       saveTrip({ ...trip, ideas: [...trip.ideas, { id: newId('idea'), place, clipId, addedBy }] });
     }
     return { kind: 'kept-as-idea' };

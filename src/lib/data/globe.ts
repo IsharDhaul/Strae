@@ -62,7 +62,7 @@ export async function getMainCity(): Promise<MainCity | null> {
   return respond(state.mainCity);
 }
 
-/** Ishar's proposal, to agree on the call. Null goes back to the one the phone works out. */
+/** Null goes back to the one the phone works out. */
 export async function setMainCity(cityId: number | null): Promise<MainCity> {
   state.mainCity =
     cityId === null

@@ -1,6 +1,6 @@
 import type { MainCity, MainCityLeg, MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
 import { hanoi, kyoto, lisbon, oaxaca, osaka, porto } from './places';
-import { dayFromNow, hoursFromNow, monthsAgo } from './tools';
+import { dayFromNow, hoursFromNow, monthsAgo, samplePhoto } from './tools';
 
 export const samplePastTrips: PastTrip[] = [
   {
@@ -59,7 +59,7 @@ export const sampleRanked: Ranked[] = [
   ranked(1, { kind: 'city', city: kyoto }, 'loved', 9.4),
   ranked(2, { kind: 'city', city: lisbon }, 'loved', 8.1),
   ranked(3, { kind: 'city', city: porto }, 'fine', 5.2),
-  ranked(1, { kind: 'country', countryCode: 'JP', country: 'Japan', cityCount: 2, years: [Number(monthsAgo(9).slice(0, 4))] }, 'loved', 9.2),
+  ranked(1, { kind: 'country', countryCode: 'JP', country: 'Japan', photo: samplePhoto('Japan'), cityCount: 2, years: [Number(monthsAgo(9).slice(0, 4))] }, 'loved', 9.2),
   ranked(1, { kind: 'trip', pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', photo: osaka.photo }, 'loved', 9.1),
 ];
 

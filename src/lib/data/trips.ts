@@ -3,6 +3,7 @@
 
 import {
   DataError,
+  HIGHEST_TRIP_BUDGET,
   type CityOrPlace,
   type ClockTime,
   type Day,
@@ -16,6 +17,7 @@ import {
   type StartsFrom,
   type Trip,
   type TripChanges,
+  type TripDates,
   type TripLikes,
   type TripMemberSettings,
   type TripSummary,
@@ -45,15 +47,15 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
     id: newId('trip'),
     name: trip.name ?? `Sample trip to ${destination.name}`,
     destination,
-    startsOn: trip.startsOn,
-    endsOn: trip.endsOn,
+    startsOn: trip.dates?.startsOn ?? null,
+    endsOn: trip.dates?.endsOn ?? null,
     phase: 'forming',
     members: [me],
     openVotes: 0,
     ideaCount: 0,
     ownerId: me.id,
     contributorIds: [],
-    budget: trip.budget ?? usualBudget(trip.startsOn, trip.endsOn),
+    budget: trip.budget ?? usualBudget(trip.dates),
     startsFrom: toStartsFrom(trip.startsFrom),
     straeMaySuggest: true,
     mySettings: { voteNotifications: true, keepOffline: true },
@@ -65,13 +67,20 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
 }
 
 /** Any member, but the dates and the budget are for the owner and contributors: `not-allowed` for others. */
-export async function updateTrip(tripId: string, { startsFrom, ...changes }: TripChanges): Promise<Trip> {
+export async function updateTrip(tripId: string, { startsFrom, dates, ...changes }: TripChanges): Promise<Trip> {
   const trip = tripById(tripId);
-  if (('startsOn' in changes || 'endsOn' in changes || 'budget' in changes) && !helpsRun(trip)) {
+  if ((dates !== undefined || changes.budget !== undefined) && !helpsRun(trip)) {
     throw new DataError('not-allowed');
   }
+  const { startsOn, endsOn } = dates === undefined ? trip : (dates ?? { startsOn: null, endsOn: null });
   return respond(
-    saveTrip({ ...trip, ...changes, startsFrom: startsFrom ? toStartsFrom(startsFrom) : trip.startsFrom }),
+    saveTrip({
+      ...trip,
+      ...changes,
+      startsOn,
+      endsOn,
+      startsFrom: startsFrom ? toStartsFrom(startsFrom) : trip.startsFrom,
+    }),
   );
 }
 
@@ -107,8 +116,8 @@ export async function removeMember(tripId: string, personId: string): Promise<Tr
 }
 
 /**
- * Ishar's proposal, to agree on the call: an owner who leaves can pick the next owner. With null, it
- * goes to whoever joined next. Ignored for anyone else. A trip with nobody left is deleted.
+ * An owner who leaves can pick the next owner. With null, it goes to whoever joined next. Ignored for
+ * anyone else. A trip with nobody left is deleted.
  */
 export async function leaveTrip(tripId: string, nextOwnerId: string | null = null): Promise<void> {
   const trip = tripById(tripId);
@@ -131,8 +140,8 @@ export async function getTripLikes(tripId: string): Promise<TripLikes> {
 }
 
 /**
- * How many of a city's clips you have liked, for the new-trip screen. Only yours: before the trip
- * exists nobody has joined it, so whose likes "The four of you" would count is still open.
+ * "You've liked 23 Venice clips", for the new-trip screen. Only yours, because nobody has joined yet.
+ * Once they have, `getTripLikes` has everyone's, and the plan is built from all of them.
  */
 export async function getLikedClipCount(cityId: number): Promise<number> {
   return respond(state.clips.filter((clip) => clip.isLiked && clip.city.id === cityId).length);
@@ -192,8 +201,8 @@ export async function addPlaces(tripId: string, placeIds: string[], clipId: stri
 }
 
 /**
- * Ishar's proposal, to agree on the call: in a group, the owner or a contributor can drop an idea
- * the group voted for, with no new vote. Throws `not-allowed` for other members.
+ * In a group, the owner or a contributor can drop an idea the group voted for, with no new vote.
+ * Throws `not-allowed` for other members.
  */
 export async function removeIdea(tripId: string, ideaId: string): Promise<Trip> {
   const trip = tripById(tripId);
@@ -206,7 +215,10 @@ export async function createInvite(tripId: string): Promise<Invite> {
   return respond({ url: `https://example.com/sample-invite/${tripId}`, expiresAt: hoursFromNow(7 * 24) });
 }
 
-/** What the invite card shows before joining. Throws `expired` or `trip-full`. */
+/**
+ * What the invite card shows before joining. Throws `expired`, or `not-found` for a link that was
+ * cancelled. Only `joinTrip` finds out that a trip is full.
+ */
 export async function getInvite(token: string): Promise<InvitePreview> {
   return respond({
     tripName: 'Sample trip you are invited to',
@@ -218,7 +230,7 @@ export async function getInvite(token: string): Promise<InvitePreview> {
   });
 }
 
-/** The sample adds you to its Lisbon trip, whatever the token. */
+/** Throws `trip-full` as well as what `getInvite` does. The sample adds you to its Lisbon trip, whatever the token. */
 export async function joinTrip(token: string): Promise<Trip> {
   return respond(state.trips[0]);
 }
@@ -265,10 +277,11 @@ function memberOf(trip: Trip, personId: string) {
 }
 
 /** Someone's own daily budget times the days, the starting number for a trip they create. */
-function usualBudget(startsOn: Day | null, endsOn: Day | null): Money | null {
+function usualBudget(dates: TripDates | null): Money | null {
   const daily = currentAccount().travelStyle.dailyBudget;
-  if (!daily || !startsOn || !endsOn) return null;
-  return { ...daily, amount: daily.amount * daysBetween(startsOn, endsOn) };
+  if (!daily || !dates) return null;
+  const amount = Math.min(daily.amount * daysBetween(dates.startsOn, dates.endsOn), HIGHEST_TRIP_BUDGET);
+  return { ...daily, amount };
 }
 
 function cityById(cityId: number) {
