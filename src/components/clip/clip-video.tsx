@@ -150,7 +150,6 @@ function Player({ clip, source, isCurrent, isPaused, progress, onWatched, onDraw
   );
 }
 
-
 const styles = StyleSheet.create({
   fill: {
     ...StyleSheet.absoluteFill,
