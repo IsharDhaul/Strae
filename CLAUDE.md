@@ -30,6 +30,7 @@ The PRD is the source of truth and wins over the other docs here. Its working co
 
 Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
+- expo-dev-client and Mapbox (`@rnmapbox/maps`), set up but not yet built or run on a phone. Mapbox draws maps and is never a source of hours
 - `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
 - expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
 
@@ -39,7 +40,6 @@ Chosen, but not installed or connected yet:
 - Mux: hosts user uploads and clips we hold a license for. Never Instagram video
 - Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites
 - Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
-- Mapbox: maps. Never a source of hours
 - Places: our own table, built from Foursquare and Overture open data. Hours come from OpenStreetMap, in its own table, then venues' own websites. No Google Places API
 - Feed ranking: embeddings (AI similarity scores) from day one
 
