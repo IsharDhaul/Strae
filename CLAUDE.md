@@ -30,7 +30,8 @@ The PRD is the source of truth and wins over the other docs here. Its working co
 
 Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
-- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It doesn't keep people signed in yet
+- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
+- expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
 
 Chosen, but not installed or connected yet:
 - expo-video: the one player for every clip
