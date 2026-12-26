@@ -2815,11 +2815,20 @@ export type Database = {
       };
       get_saved_this_week: {
         Args: Record<PropertyKey, never>;
-        Returns: { city_id: number; people: number; place_id: string }[];
+        Returns: {
+          city_id: number;
+          people: number;
+          place_id: string;
+        }[];
       };
       get_short_credits: {
         Args: { clip_ids: string[] };
-        Returns: { clip_id: string; footage: Json; has_ai_voice: boolean; music: string }[];
+        Returns: {
+          clip_id: string;
+          footage: Json;
+          has_ai_voice: boolean;
+          music: string;
+        }[];
       };
       get_trip_invite: {
         Args: { token: string };
@@ -2878,10 +2887,7 @@ export type Database = {
         };
         Returns: string;
       };
-      search_clips: {
-        Args: { in_city?: number; query: string };
-        Returns: string[];
-      };
+      search_clips: { Args: { in_city?: number; query: string }; Returns: string[] };
       search_missed: { Args: { query: string }; Returns: string };
       search_people: {
         Args: { query: string };
@@ -2896,7 +2902,10 @@ export type Database = {
       };
       search_places: {
         Args: { in_city?: number; query: string };
-        Returns: { city_id: number; place_id: string }[];
+        Returns: {
+          city_id: number;
+          place_id: string;
+        }[];
       };
     };
     Enums: {
