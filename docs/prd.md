@@ -1020,7 +1020,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `video-webhook` | Starts checks and tagging when a clip is ready |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
-| `cast-vote` | Records votes and adds or removes the stop when a poll passes |
+| `cast_vote` | Records votes and adds or removes the stop when a poll passes. A database function, like `complete_signup` |
 | `join_trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member. A database function, like `complete_signup` |
 | `match-contacts` | Finds friends from hashed phone numbers sent by the phone; stores none of them |
 | `export-data` | Builds the copy offered under Your data |
@@ -1038,7 +1038,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 - **No video or image processing.** Libraries that need several threads, such as `sharp`, don't run there.
 - **Run `get-feed` and `build-plan` in the database's region.** By default functions run near the user, which makes every database call slower.
 
-**Vote counting:** `cast-vote` saves the vote and settles the poll in one database transaction, so two votes at the same moment can't add a place twice.
+**Vote counting:** `cast_vote` saves the vote and settles the poll in one database transaction, so two votes at the same moment can't add a place twice.
 
 **When a service is down**
 

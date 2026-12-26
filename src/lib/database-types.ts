@@ -2686,6 +2686,10 @@ export type Database = {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: undefined;
       };
+      cast_vote: {
+        Args: { answer: Database["public"]["Enums"]["poll_answer"]; poll_id: string };
+        Returns: Database["public"]["Enums"]["poll_status"];
+      };
       complete_signup: { Args: { birth_date: string; terms_version: string }; Returns: string };
       create_trip_invite: {
         Args: { trip_id: string };
@@ -2712,6 +2716,12 @@ export type Database = {
       };
       is_username_free: { Args: { username: string }; Returns: boolean };
       join_trip: { Args: { token: string }; Returns: string };
+      propose_places: {
+        Args: { clip_id?: string; place_ids: string[]; trip_id: string };
+        Returns: string[];
+      };
+      propose_removal: { Args: { trip_item_id: string }; Returns: string };
+      propose_suggestion: { Args: { message_id: string; place_id: string }; Returns: string };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
     };

@@ -158,7 +158,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B3 | M1 | Visits, past trips, counts, miles, the Home scroll, story card records | `src/lib/data/globe.ts`, `src/lib/data/cards.ts`, the past trip functions in `supabase/migrations/` | Nothing more | Trips imported on one iPhone are still on its globe after signing in again |
 | B4 | M2 | Friend requests, find friends, contact matching, follows, blocks, and who-can-see enforced in the database | `src/lib/data/friends.ts`, `supabase/functions/match-contacts/` | Nothing more | Two test accounts become friends, and "Only you" hides one from the other |
 | B5 | M1 | Trips, members, invite links that last seven days, trip settings, Want to go, the calendar | `src/lib/data/trips.ts`, `join_trip` and the other trip functions in `supabase/migrations/` | Nothing more | A second iPhone joins a trip from a link |
-| B6 | M2 | Live chat, votes with the three rules, removal votes, Strae's suggestion cards | `src/lib/data/chat.ts`, `supabase/functions/cast-vote/` | Nothing more | A message crosses two iPhones in a second or two, and the third yes of four adds the place |
+| B6 | M2 | Live chat, votes with the three rules, removal votes, Strae's suggestion cards | `src/lib/data/chat.ts`, `cast_vote` and the other vote functions in `supabase/migrations/` | Nothing more | A message crosses two iPhones in a second or two, and the third yes of four adds the place |
 | B7 | M3 | Rankings, comparisons, scores, and the boards among friends and everyone | `src/lib/data/rankings.ts` | B4 merged, because both change who can read visits | Ranking a city on an iPhone moves its score and the friends board |
 | B8 | M2 | The notifications list and push, with one switch per kind | `src/lib/data/notifications.ts`, `supabase/functions/send-push/` | F4 | An open vote reaches a locked iPhone |
 | B9 | M3 | Safety: the queue for reports, the strike log, download a copy, delete account | `supabase/functions/delete-account/`, `supabase/functions/export-data/` | C3 for removing clip files | Deleting a test account removes its rows and its clips |
@@ -222,7 +222,7 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X6 | The playback module | Ishaan: C3 | Ishar: S5 | Soft | S5 plays sample video files kept in the app |
 | X7 | Upload from the phone | Ishaan: C3 | Ishar: S11. Alex: B9 | Soft for S11, hard for B9's clip removal | S11 stops at the Post button; B9 builds export and the report queue first |
 | X8 | Real shorts and clips with places | Ishaan: C4, C5 | Ishar: S5, S4. Alex: B5's add to trip, B11's clip results | Soft | Sample clips |
-| X9 | The plan function | Ishaan: C8 | Alex: B5's "Build the plan", B6's placing a voted stop. Ishar: S9 | Soft | B5 returns the sample plan; B6 adds a voted stop to the end of its day |
+| X9 | The plan function | Ishaan: C8 | Alex: B5's "Build the plan", B6's placing a voted stop. Ishar: S9 | Soft | B5 returns the sample plan; B6 keeps a voted place in the trip's ideas |
 | X10 | Trips and votes | Alex: B5, B6 | Ishaan: C8's group plans | Soft | The tables exist from F2; use seed trips |
 | X11 | Follows | Alex: B4 | Ishaan: C6's Following | Soft | The table exists from F2; use seed follows |
 | X12 | Sign-in | Alex: B1 | Everyone's last check on a phone | Soft | Seed people on a private copy |
