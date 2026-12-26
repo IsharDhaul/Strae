@@ -2732,6 +2732,18 @@ export type Database = {
           token: string;
         }[];
       };
+      get_board: {
+        Args: { after?: number; audience: string; measure: string };
+        Returns: {
+          is_me: boolean;
+          name: string;
+          photo_path: string;
+          place: number;
+          user_id: string;
+          username: string;
+          value: number;
+        }[];
+      };
       get_globe_counts: {
         Args: { person_id: string };
         Returns: {
@@ -2767,6 +2779,7 @@ export type Database = {
           username: string;
         }[];
       };
+      move_ranking: { Args: { place: number; ranking_id: string }; Returns: undefined };
       propose_places: {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: string[];
@@ -2775,6 +2788,17 @@ export type Database = {
       propose_suggestion: { Args: { message_id: string; place_id: string }; Returns: string };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
+      save_ranking: {
+        Args: {
+          answers?: Json;
+          city_id?: number;
+          country_code?: string;
+          past_trip_id?: string;
+          place: number;
+          reaction: Database["public"]["Enums"]["reaction"];
+        };
+        Returns: string;
+      };
       search_clips: { Args: { query: string }; Returns: string[] };
       search_missed: { Args: { query: string }; Returns: string };
       search_people: {

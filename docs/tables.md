@@ -117,6 +117,14 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - When someone leaves the trip, their answer stops counting and open votes are checked again.
 - **A passed place goes to the trip's ideas,** not into the plan. Giving it a day waits for the planner (C8), because no plan is shown until our code has checked it. Swaps wait for the same reason.
 
+## Rankings and boards
+
+- **`save_ranking`** ranks a city, country or past trip you have been to, or ranks it again. The phone asks the this-or-that questions, then sends the reaction, where it belongs and the answers. **`move_ranking`** is dragging a row.
+- **Scores** come only from the order, spread evenly inside Loved (6.7 to 10), Fine (3.4 to 6.6) and Not for me (0 to 3.3). Taking a city off your globe takes its ranking with it.
+- **`get_board`** gives one measure at a time: cities, countries, days away or flights. Friends counts everything they let you see. Everyone counts only trips since each person joined, lists only people who chose Everyone, and is locked under 18. People with the same number share a place.
+- A score for a place someone may still be in is hidden from friends, and so is the gap it would leave.
+- **A flight** is any leg marked as by plane. That is a guess until the PRD's open question 9 is answered.
+
 ## Search
 
 - **`search_places`** finds cities and places by any part of the name, whatever the accents or capitals. Exact names come first. Under 18 never finds nightlife.
