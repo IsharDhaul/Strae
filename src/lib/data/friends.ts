@@ -1,134 +1,228 @@
-// Friends, following, blocking, and other people's pages. Sample data until B4 makes it real.
-// Nothing here lists strangers (PRD rule 23): finding someone by name is in search.ts.
+// Friends, following, blocking, and other people's pages. Nothing here lists strangers (PRD rule
+// 23): finding someone by name is in search.ts.
 
-import type { Creator, Friends, Person, PersonPage, Relation } from '../shapes';
-import { me, sampleCreator, samplePeople } from '../sample/people';
-import { hanoi, kyoto, lisbon, oaxaca } from '../sample/places';
-import { state } from '../sample/state';
-import { found, monthsAgo, respond } from '../sample/tools';
+import { linkTo } from '../links';
+import { ask, myId } from '../request';
+import { CITY, PERSON, toCity, toPerson } from '../rows';
+import { DataError, type Creator, type Friends, type Person, type PersonPage, type Relation } from '../shapes';
+import { supabase } from '../supabase';
 
 export async function getFriends(): Promise<Friends> {
-  return respond(state.friends);
+  const me = await myId();
+  const [friends, requests, sent] = await Promise.all([
+    ask(supabase.rpc('get_friends')),
+    ask(supabase.rpc('get_friend_requests')),
+    ask(
+      supabase
+        .from('friendships')
+        .select(`person:people!friendships_addressee_id_fkey(${PERSON})`)
+        .eq('requester_id', me)
+        .eq('status', 'requested')
+        .order('created_at', { ascending: false }),
+    ),
+  ]);
+  const byId = new Map(friends.map((row) => [row.id, toPerson(row)]));
+  return {
+    requests: requests.map((row) => ({ from: toPerson(row), knows: row.knows.flatMap((id) => byId.get(id) ?? []) })),
+    sent: sent.map(({ person }) => toPerson(person)),
+    friends: friends.map((row) => ({
+      person: toPerson(row),
+      // Both are empty when their setting hides them, though the generated types can't say so.
+      counts: row.cities === null ? null : { cities: row.cities, countries: row.countries },
+    })),
+  };
 }
 
+/** Asking someone who has already asked you makes you friends. */
 export async function sendFriendRequest(personId: string): Promise<void> {
-  const person = found(samplePeople.find((other) => other.id === personId));
-  if (relationTo(personId) === 'none') {
-    state.friends = { ...state.friends, sent: [...state.friends.sent, person] };
-  }
-  return respond(undefined);
+  const me = await myId();
+  const relation = await relationTo(me, personId);
+  if (relation === 'request-received') await acceptRequest(me, personId);
+  if (relation !== 'none') return;
+  await ask(supabase.from('friendships').insert({ requester_id: me, addressee_id: personId }));
 }
 
 export async function answerFriendRequest(fromId: string, accept: boolean): Promise<Friends> {
-  const request = found(state.friends.requests.find((waiting) => waiting.from.id === fromId));
-  state.friends = {
-    ...state.friends,
-    requests: state.friends.requests.filter((waiting) => waiting.from.id !== fromId),
-    friends: accept ? [...state.friends.friends, { person: request.from, counts: { cities: 5, countries: 4 } }] : state.friends.friends,
-  };
-  return respond(state.friends);
+  const me = await myId();
+  if (accept) {
+    await acceptRequest(me, fromId);
+  } else {
+    await ask(
+      supabase
+        .from('friendships')
+        .delete()
+        .eq('requester_id', fromId)
+        .eq('addressee_id', me)
+        .eq('status', 'requested'),
+    );
+  }
+  return getFriends();
 }
 
 /** Also takes back a request that was sent. */
 export async function removeFriend(personId: string): Promise<void> {
-  forget(personId);
-  return respond(undefined);
+  await ask(supabase.from('friendships').delete().or(between(await myId(), personId)));
 }
 
-/** Leaves out current friends, and anyone whose `findableByPhone` is off. Phone numbers are hashed on the phone first, and none are kept. */
+/**
+ * Leaves out current friends, and anyone whose `findableByPhone` is off. Phone numbers are hashed on
+ * the phone first, and none are kept. Each is the SHA-256, in lowercase hex, of a number with its
+ * country code, such as +12025550104. Throws `too-many-tries` past the daily limit.
+ */
 export async function findFriendsFromContacts(hashedPhones: string[]): Promise<Person[]> {
-  return respond(samplePeople.filter((person) => relationTo(person.id) === 'none'));
+  const [found, friends] = await Promise.all([
+    ask(supabase.rpc('match_contacts', { phone_hashes: hashedPhones })),
+    ask(supabase.rpc('get_friends')),
+  ]);
+  const friendIds = new Set(friends.map((friend) => friend.id));
+  return found.filter((person) => !friendIds.has(person.id)).map(toPerson);
 }
 
 export async function getMyFriendLink(): Promise<{ url: string }> {
-  return respond({ url: 'https://example.com/sample-friend-link' });
+  return { url: linkTo('person', await myId()) };
 }
 
 export async function getPerson(personId: string): Promise<PersonPage> {
-  const person = found([me, ...samplePeople].find((other) => other.id === personId));
-  const relation = relationTo(personId);
-  const friend = state.friends.friends.find((other) => other.person.id === personId);
-  const canSee = relation === 'me' || Boolean(friend?.counts);
-  return respond({
-    person,
-    relation,
-    joinedIn: monthsAgo(1),
-    isHiddenFromMyBoards: state.hiddenFromBoards.includes(personId),
-    globe: canSee
-      ? {
-          counts: { cities: 4, countries: 4, daysAway: 31 },
-          cities: [kyoto, lisbon, hanoi, oaxaca],
-          topCities: [
-            { city: oaxaca, score: 9.2 },
-            { city: kyoto, score: 8.2 },
-          ],
-          bothBeen: [
-            { city: kyoto, myScore: 9.4, theirScore: 8.2 },
-            { city: lisbon, myScore: 8.1, theirScore: null },
-            { city: hanoi, myScore: null, theirScore: null },
-          ],
-        }
-      : null,
-  });
+  const me = await myId();
+  const [[row], relation, hidden, globe] = await Promise.all([
+    ask(supabase.rpc('get_person', { person_id: personId })),
+    relationTo(me, personId),
+    ask(supabase.from('board_hides').select('hidden_id').eq('user_id', me).eq('hidden_id', personId)),
+    readGlobe(me, personId),
+  ]);
+  if (!row) throw new DataError('not-found');
+  return { person: toPerson(row), relation, joinedIn: row.joined_in, isHiddenFromMyBoards: hidden.length > 0, globe };
 }
 
 export async function getCreator(personId: string): Promise<Creator> {
-  if (personId !== sampleCreator.person.id) {
-    const person = found(samplePeople.find((other) => other.id === personId));
-    return respond({ ...sampleCreator, person, hasCreatorBadge: false, bio: null, livesIn: null, clipCount: 1, placeCount: 1, followerCount: 0, isFollowed: false });
-  }
-  return respond(state.creator);
+  const [row] = await ask(supabase.rpc('get_creator', { person_id: personId }));
+  if (!row) throw new DataError('not-found');
+  const cityId: number | null = row.city_id;
+  return {
+    person: toPerson(row),
+    hasCreatorBadge: row.has_creator_badge,
+    bio: row.bio,
+    livesIn:
+      cityId === null ? null : toCity(await ask(supabase.from('cities').select(CITY).eq('id', cityId).single())),
+    postingSince: row.posting_since,
+    clipCount: row.clip_count,
+    placeCount: row.place_count,
+    followerCount: row.follower_count,
+    isFollowed: row.is_followed,
+  };
 }
 
 export async function getCreatorLink(personId: string): Promise<{ url: string }> {
-  return respond({ url: `https://example.com/sample-creator/${personId}` });
+  return { url: linkTo('creator', personId) };
 }
 
 export async function setFollowing(personId: string, isFollowed: boolean): Promise<void> {
-  if (personId === state.creator.person.id) state.creator = { ...state.creator, isFollowed };
-  state.clips = state.clips.map((clip) =>
-    clip.author.kind === 'person' && clip.author.person.id === personId
-      ? { ...clip, author: { ...clip.author, isFollowed } }
-      : clip,
+  const row = { user_id: await myId(), creator_id: personId };
+  await ask(
+    isFollowed
+      ? supabase.from('follows').upsert(row, { onConflict: 'user_id,creator_id', ignoreDuplicates: true })
+      : supabase.from('follows').delete().match(row),
   );
-  return respond(undefined);
 }
 
 /** "Hide from boards", for one friend. It changes only your own boards, and they are not told. */
 export async function setHiddenFromBoards(personId: string, isHidden: boolean): Promise<void> {
-  const others = state.hiddenFromBoards.filter((id) => id !== personId);
-  state.hiddenFromBoards = isHidden ? [...others, personId] : others;
-  return respond(undefined);
+  const row = { user_id: await myId(), hidden_id: personId };
+  await ask(
+    isHidden
+      ? supabase.from('board_hides').upsert(row, { onConflict: 'user_id,hidden_id', ignoreDuplicates: true })
+      : supabase.from('board_hides').delete().match(row),
+  );
 }
 
 export async function getBlocked(): Promise<Person[]> {
-  return respond(state.blocked);
+  const rows = await ask(
+    supabase
+      .from('blocks')
+      .select(`person:people!blocks_blocked_id_fkey(${PERSON})`)
+      .eq('blocker_id', await myId())
+      .order('created_at', { ascending: false }),
+  );
+  return rows.map(({ person }) => toPerson(person));
 }
 
 /** Also ends the friendship. */
 export async function setBlocked(personId: string, isBlocked: boolean): Promise<void> {
-  const others = state.blocked.filter((person) => person.id !== personId);
-  if (isBlocked) {
-    forget(personId);
-    state.blocked = [...others, found(samplePeople.find((person) => person.id === personId))];
-  } else {
-    state.blocked = others;
-  }
-  return respond(undefined);
+  const row = { blocker_id: await myId(), blocked_id: personId };
+  await ask(
+    isBlocked
+      ? supabase.from('blocks').upsert(row, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true })
+      : supabase.from('blocks').delete().match(row),
+  );
 }
 
-function relationTo(personId: string): Relation {
-  if (personId === me.id) return 'me';
-  if (state.friends.friends.some((friend) => friend.person.id === personId)) return 'friend';
-  if (state.friends.sent.some((person) => person.id === personId)) return 'request-sent';
-  if (state.friends.requests.some((request) => request.from.id === personId)) return 'request-received';
-  return 'none';
+// ---------- Helpers ----------
+
+/** Whichever of the two asked. */
+function between(me: string, personId: string): string {
+  return `and(requester_id.eq.${me},addressee_id.eq.${personId}),and(requester_id.eq.${personId},addressee_id.eq.${me})`;
 }
 
-function forget(personId: string) {
-  state.friends = {
-    requests: state.friends.requests.filter((request) => request.from.id !== personId),
-    sent: state.friends.sent.filter((person) => person.id !== personId),
-    friends: state.friends.friends.filter((friend) => friend.person.id !== personId),
+async function relationTo(me: string, personId: string): Promise<Relation> {
+  if (personId === me) return 'me';
+  const [row] = await ask(supabase.from('friendships').select('requester_id, status').or(between(me, personId)));
+  if (!row) return 'none';
+  if (row.status === 'accepted') return 'friend';
+  return row.requester_id === me ? 'request-sent' : 'request-received';
+}
+
+async function acceptRequest(me: string, fromId: string): Promise<void> {
+  await ask(
+    supabase
+      .from('friendships')
+      .update({ status: 'accepted' })
+      .eq('requester_id', fromId)
+      .eq('addressee_id', me)
+      .select('requester_id')
+      .single(),
+  );
+}
+
+/** Null when their setting hides it. */
+async function readGlobe(me: string, personId: string): Promise<PersonPage['globe']> {
+  const [[counts], visited, theirs, myVisits, mine] = await Promise.all([
+    ask(supabase.rpc('get_globe_counts', { person_id: personId })),
+    ask(supabase.from('shared_visits').select(`city:cities(${CITY})`).eq('user_id', personId)),
+    ask(
+      supabase
+        .from('shared_rankings')
+        .select('city_id, score')
+        .eq('user_id', personId)
+        .eq('kind', 'city')
+        .order('position'),
+    ),
+    ask(supabase.from('visits').select('city_id')),
+    ask(supabase.from('rankings').select('city_id, score').eq('kind', 'city')),
+  ]);
+  if (!counts) return null;
+  const cities = visited.flatMap(({ city }) => (city ? [toCity(city)] : []));
+  const byId = new Map(cities.map((city) => [city.id, city]));
+  const beenTo = new Set(myVisits.map((visit) => visit.city_id));
+  const myScores = new Map(mine.map((row) => [row.city_id, row.score]));
+  const theirScores = new Map(theirs.map((row) => [row.city_id, row.score]));
+  return {
+    counts: { cities: counts.cities, countries: counts.countries, daysAway: counts.days_away },
+    cities,
+    topCities: theirs
+      .flatMap(({ city_id: cityId, score }) => {
+        const city = cityId === null ? undefined : byId.get(cityId);
+        return city && score !== null ? [{ city, score }] : [];
+      })
+      .slice(0, 5),
+    bothBeen:
+      personId === me
+        ? []
+        : cities
+            .filter((city) => beenTo.has(city.id))
+            .map((city) => ({
+              city,
+              myScore: myScores.get(city.id) ?? null,
+              theirScore: theirScores.get(city.id) ?? null,
+            })),
   };
 }

@@ -2,6 +2,7 @@
 // planner (C8). Finished trips also show up as past trips in globe.ts.
 
 import { daysOf, today } from '../dates';
+import { linkTo } from '../links';
 import { ask, askCount, myId } from '../request';
 import {
   CITY,
@@ -10,10 +11,12 @@ import {
   PLACE,
   toCity,
   toCredit,
+  toMoney,
   toPerson,
   toPersonOrNull,
   toPlace,
   toPlaceOr18Plus,
+  toPrice,
 } from '../rows';
 import {
   DataError,
@@ -48,9 +51,6 @@ import {
 import { samplePlan } from '../sample/trips';
 import { supabase } from '../supabase';
 import { readVotes } from '../votes';
-
-/** Opens the app. A web address has to wait for our domain (D9). */
-const INVITE_LINK = 'strae://invite/';
 
 /** Trips ahead, soonest first, then the ones with no dates yet. */
 export async function getTrips(): Promise<TripSummary[]> {
@@ -280,7 +280,7 @@ export async function removeIdea(tripId: string, ideaId: string): Promise<Trip> 
 /** Lasts seven days. */
 export async function createInvite(tripId: string): Promise<Invite> {
   const [invite] = await ask(supabase.rpc('create_trip_invite', { trip_id: tripId }));
-  return { url: `${INVITE_LINK}${invite.token}`, expiresAt: invite.expires_at };
+  return { url: linkTo('invite', invite.token), expiresAt: invite.expires_at };
 }
 
 /**
@@ -596,15 +596,6 @@ function addPrices(prices: (Price | null)[]): Price | null {
     currency: known[0].currency,
     checkedOn: known.map((price) => price.checkedOn).sort()[0],
   };
-}
-
-function toMoney(amount: number | null, currency: string | null): Money | null {
-  return amount === null || currency === null ? null : { amount, currency };
-}
-
-function toPrice(amount: number | null, currency: string | null, checkedOn: Day | null): Price | null {
-  const money = toMoney(amount, currency);
-  return money && checkedOn !== null ? { ...money, checkedOn } : null;
 }
 
 /** "09:30:00" in the database. */
