@@ -1,9 +1,10 @@
-// The globe, past trips, miles and the scroll under Home. Real, except `recordCityVisit`.
+// The globe, past trips, miles and the scroll under Home.
 // The next trip comes from trips.ts. Photos and exact dates never pass through here (PRD rule 16).
 
+import { appOpenLegs } from '../app-open-miles';
 import { cityById } from '../cities';
 import { localDay } from '../dates';
-import { getSavedMainCity, saveMainCity } from '../home';
+import { getHome, getSavedMainCity, hasBeenHome, isNearHome, saveMainCity, setHasBeenHome } from '../home';
 import { ask, myId } from '../request';
 import { CITY, toBoardRow, toCity, toPerson } from '../rows';
 import {
@@ -95,7 +96,7 @@ export async function getHomeScroll(): Promise<HomeScroll> {
     friendActivity: activity.flatMap((item) => {
       const city = cities.get(item.city_id);
       if (!city) return [];
-      const person = toPerson({ id: item.user_id, name: item.name, username: item.username });
+      const person = toPerson({ ...item, id: item.user_id });
       return [{ id: item.id, person, did: item.did as 'finished-trip' | 'ranked-city', city }];
     }),
   };
@@ -103,16 +104,26 @@ export async function getHomeScroll(): Promise<HomeScroll> {
 
 /** Leaves out the miles to and from the user's main city, which only the phone can work out. See `Miles`. */
 export async function getMiles(): Promise<Miles> {
-  const trips = await ask(
-    supabase
-      .from('past_trips')
-      .select(
-        `created_at, trip:trips(starts:cities!trips_starts_from_city_id_fkey(${CITY})), visits!inner(position, miles_from_previous, travel_mode, city:cities(${CITY}))`,
-      )
-      .eq('visits.before_joining', false)
-      .order('created_at', { ascending: false })
-      .order('position', { referencedTable: 'visits' }),
-  );
+  const [trips, opened, isHomeAgain] = await Promise.all([
+    ask(
+      supabase
+        .from('past_trips')
+        .select(
+          `created_at, month, starts_on, ends_on, trip:trips(starts:cities!trips_starts_from_city_id_fkey(${CITY})), visits!inner(position, days, miles_from_previous, travel_mode, city:cities(${CITY}))`,
+        )
+        .eq('visits.before_joining', false)
+        .order('created_at', { ascending: false })
+        .order('position', { referencedTable: 'visits' }),
+    ),
+    ask(
+      supabase
+        .from('visits')
+        .select(`miles_from_previous, created_at, city:cities(${CITY})`)
+        .eq('source', 'app-open')
+        .order('created_at'),
+    ),
+    hasBeenHome(await myId()),
+  ]);
   const legs: MilesLeg[] = [];
   const mainCityLegs: MainCityLeg[] = [];
   for (const { created_at: createdAt, trip, visits } of trips) {
@@ -133,6 +144,26 @@ export async function getMiles(): Promise<Miles> {
       from = to;
     }
   }
+  const automatic = appOpenLegs(
+    opened.map((visit) => ({
+      city: toCity(visit.city),
+      miles: visit.miles_from_previous,
+      openedAt: visit.created_at,
+    })),
+    trips.map((trip) => ({
+      cityIds: trip.visits.map((visit) => visit.city.id),
+      month: trip.month,
+      days: addDays(trip.visits.map((visit) => visit.days)),
+      startsOn: trip.starts_on,
+      endsOn: trip.ends_on,
+    })),
+    isHomeAgain,
+  );
+  legs.push(...automatic.legs);
+  mainCityLegs.push(...automatic.mainCityLegs);
+  // Newest day first. Legs of one day stay in the order they were traveled.
+  legs.sort((a, b) => b.loggedOn.localeCompare(a.loggedOn));
+  mainCityLegs.sort((a, b) => b.loggedOn.localeCompare(a.loggedOn));
   return { total: legs.reduce((sum, leg) => sum + leg.miles, 0), legs, mainCityLegs };
 }
 
@@ -190,10 +221,18 @@ export async function undoPhotoImport(): Promise<void> {
 
 /**
  * With miles counting on, tells us the city the app was opened in. Adults only, never a point.
- * Not built yet: it has to know a trip that is also added later, so no mile counts twice (B3).
+ *
+ * Near home it tells the server nothing, and only notes on the phone that the journey is over. Until
+ * this phone knows home (`getMainCity` is null) it records nothing, because it could be at home.
  */
 export async function recordCityVisit(cityId: number): Promise<void> {
-  throw new DataError('failed', 'Counting miles automatically is not built yet');
+  const city = cityById(cityId);
+  if (!city) throw new DataError('not-found');
+  const id = await myId();
+  if (!(await getHome(id))) return;
+  if (await isNearHome(id, city)) return setHasBeenHome(id, true);
+  await ask(supabase.rpc('record_city_visit', { city_id: cityId, from_main_city: await hasBeenHome(id) }));
+  await setHasBeenHome(id, false);
 }
 
 // ---------- Helpers ----------

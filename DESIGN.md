@@ -5,7 +5,7 @@
 Design only. This file describes how Strae looks, moves and speaks. It contains no app code, no keys and no business plans.
 
 - **What each screen does** is in `docs/prd.md`. **How it looks** is here. **Who builds it, and when,** is in `docs/phase-1.md`.
-- **The screens themselves** are drawn in the interactive mock and the screen PDFs (`Strae 01 Onboarding` to `Strae 10 Motion`), with this file drawn as `Strae Design system.pdf`. They sit in the team's shared Drive folder, not in this repo. Screen numbers such as 4.10 are the page numbers in those files.
+- **The screens themselves** are drawn in the interactive mock and the screen PDFs (`Strae 01 Onboarding` to `Strae 11 Added screens`), with this file drawn as `Strae Design system.pdf`. They sit in the team's shared Drive folder, not in this repo. Screen numbers such as 4.10 are the page numbers in those files. Section 11 is a PDF only: the interactive mock does not hold it, and where the two differ on those screens, section 11 is the newer one.
 - **If they disagree:** the mock decides screens, layout and wording. `docs/prd.md` decides rules about money, age, privacy and safety. Stop and raise anything else.
 - Pages marked Proposed in the mock (Home Screen widgets, a Live Activity, a trip roll, Compare globes) are ideas, not scope. Don't build them.
 
@@ -23,6 +23,7 @@ Design only. This file describes how Strae looks, moves and speaks. It contains 
 | 8 Navigation | The dock, sheets, flows, permissions | Section 6.1 |
 | 9 States | Empty, loading, failed, offline, under 18, large text | Section 16 |
 | 10 Motion | Timings and keyframes | Section 6 of this file |
+| 11 Added screens | 11.1 to 11.22, drawn after the mock and already in Black: the budget slider on New trip, trip settings and Travel style; "This place is 18+"; leaving a trip you own; the privacy wording and the phone-number switch | Section 6.3, R9, R19, R36, R37 |
 
 ## 1. Direction: Night flight
 
@@ -159,6 +160,12 @@ Every component and its states are drawn on the three component pages of the PDF
 - **Numbers:** set as type (Newsreader 34) with a 12 pt label. Never in boxes.
 - **Fields:** a label, a 22 pt value and a hairline. Caret in tide. Search is a capsule on s2.
 - **Controls:** system switch (tide2 when on), round tick, segmented control, chips (only for things you press).
+- **Budget slider:** follows the switch. A 4 pt track (ink at 40%), filled in tide2 up to a 28 pt white knob, in a row 44 pt
+  tall. Every step is the same width, with a notch and a label where the step size changes. "Not set" has no knob at all;
+  $0 has the knob at the start. While dragging, the knob grows to 32 pt and the number turns tide. Tapping the number opens
+  the number pad. Someone who can see a budget but not change it gets no knob and an ink3 fill. Drawn on 11.1 to 11.9.
+- **"This place is 18+":** a moon on an s3 tile where the photo would be, the stop number on s3, and the line in ink2. Calm,
+  never red. Drawn on 11.10 to 11.13.
 - **Sheets:** float 8 pt inside the screen, grabber on top, follow the finger; the trip plan sheet has three heights.
 - **Alerts and menus:** system alerts are drawn exactly as iOS draws them. Buttons say what they do.
 - **Vote card:** one bar per person, the count in words, Yes and No; when it closes it states the result and where the

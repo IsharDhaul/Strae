@@ -2873,6 +2873,7 @@ export type Database = {
       };
       propose_removal: { Args: { trip_item_id: string }; Returns: string };
       propose_suggestion: { Args: { message_id: string; place_id: string }; Returns: string };
+      record_city_visit: { Args: { city_id: number; from_main_city: boolean }; Returns: undefined };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
       save_push_token: { Args: { token: string }; Returns: undefined };
@@ -2907,6 +2908,7 @@ export type Database = {
           place_id: string;
         }[];
       };
+      start_code_request: { Args: { device_hash: string; phone_hash: string }; Returns: string };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";

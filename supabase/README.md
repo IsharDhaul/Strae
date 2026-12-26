@@ -33,4 +33,20 @@ On the real project a new table is closed to our own server code too, but a priv
 
 ## The real project
 
-Both migrations up to `20261226000000` are in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
+Every migration up to `20261226130000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
+
+## Switching on phone sign-in
+
+`functions/send-code/` texts the code, once our limits allow it. In this order:
+
+1. In Twilio, upgrade the account. Make a Verify service, and turn on **Enable Custom Verification Code** in its General settings. In Verify's geographic permissions, allow the United States only.
+2. In Supabase, under Authentication, Hooks, add a **Send SMS** hook that calls `send-code`, and make its secret. Leave the hook off for now.
+3. In Supabase, under Edge Functions, Secrets, add `SEND_SMS_HOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_VERIFY_SERVICE_SID`. None of them goes in this repo or in a chat.
+4. Put the limits in the `config` table, under `phone_code_limits`: `number`, `device` and `everyone`, each with an `hour` and a `day`. The real values stay out of this repo. Until they are there, no code is sent.
+5. Deploy `send-code` with `--no-verify-jwt`.
+6. Turn on the hook, then phone sign-in with phone confirmations. Never turn on phone sign-in without the hook: our limits would not apply.
+7. Under Authentication, Rate Limits, raise the texts per hour above ours. Supabase's own limit starts at 30.
+
+## Google sign-in
+
+Google's client ID and secret are in Supabase, under Authentication, Providers. Under Authentication, URL Configuration, the redirect addresses must include `strae://sign-in`, or Google's page sends people to a website instead of back to the app. While the Google project is in testing, only its listed test users can sign in.
