@@ -5,7 +5,7 @@
 // Every city has a radius that grows with its population. A point inside one or more of them
 // goes to the city it is deepest inside; otherwise it goes to the city whose edge is nearest.
 
-import data from './cities.json';
+import data from './cities.json' with { type: 'json' };
 
 export type City = {
   /** GeoNames ID. It stays the same when the list is rebuilt. */
@@ -53,8 +53,15 @@ export function findCity(latitude: number, longitude: number): City | null {
   }
 
   const found = inside ?? nearest;
-  if (!found) return null;
-  const { radiusKm: _, ...city } = found;
+  return found && withoutRadius(found);
+}
+
+/** Every city in the list. The pipeline copies these into the database; the app has no need to. */
+export function allCities(): City[] {
+  return Object.keys(cells).flatMap(readCell).map(withoutRadius);
+}
+
+function withoutRadius({ radiusKm: _, ...city }: ListedCity): City {
   return city;
 }
 

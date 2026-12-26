@@ -8,6 +8,7 @@
   "scripts": {
     "places": "node places/import-places.ts",
     "sights": "node places/fix-sights.ts",
+    "load": "node places/load-places.ts",
     "cities": "node places/build-cities.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"**/*.test.ts\""
