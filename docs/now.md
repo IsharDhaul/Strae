@@ -23,7 +23,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 ## Alex: shared backend
 
 - **Doing now:** B2 (places). The city list and the places import are built. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check
-- **Next:** import the ten launch cities from the private list, then load them once F2 has made the table
+- **Next:** the ten launch cities are imported and their famous sights checked. Load them once the F2 tables are in the real project
 - **Supabase:** the real project exists, and `src/lib/supabase.ts` connects the app to it. The README says what to put in `.env`. No screen uses it yet
 - **Blocked by:** nothing
 

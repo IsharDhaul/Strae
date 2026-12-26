@@ -94,13 +94,13 @@ function isClosed(status: string | null): boolean {
   return status === 'permanently_closed' || status === 'temporarily_closed';
 }
 
-function normalizeName(name: string): string {
+export function normalizeName(name: string): string {
   const plain = name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   // Symbols-only names would all become the same empty key, so those keep their original text.
   return plain.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || plain;
 }
 
-function metersBetween(
+export function metersBetween(
   a: { latitude: number; longitude: number },
   b: { latitude: number; longitude: number },
 ): number {
