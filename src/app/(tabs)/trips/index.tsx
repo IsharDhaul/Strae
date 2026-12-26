@@ -22,14 +22,27 @@ import { TopBar } from '@/components/ui/top-bar';
 import { colors } from '@/constants/colors';
 import { dock, radius, screenMargin, size, space } from '@/constants/layout';
 import { getGlobe, getPastTrips } from '@/lib/data/globe';
-import { getTrips, getWantToGo } from '@/lib/data/trips';
+import { getTrip, getTrips, getWantToGo } from '@/lib/data/trips';
 import type { GlobeCounts, PastTrip, TripSummary, WantToGo } from '@/lib/shapes';
 
 async function loadTrips() {
   // The globe first: it turns a trip that has just ended into a past trip.
   const { counts } = await getGlobe();
   const [trips, past, wants] = await Promise.all([getTrips(), getPastTrips(), getWantToGo()]);
-  return { trips, past, wants, counts };
+  return { trips, past, wants, counts, fromClips: await onlyFromClips(trips) };
+}
+
+/** The trips whose every waiting place came from a clip, so the row can say so. Only rows with that line are asked about. */
+async function onlyFromClips(trips: TripSummary[]): Promise<Set<string>> {
+  const asked = trips.filter((trip) => trip.members.length < 2 && trip.ideaCount > 0);
+  // One that can't be read keeps the plainer words, rather than taking the whole list down with it.
+  const answers = await Promise.allSettled(asked.map((trip) => getTrip(trip.id)));
+  const full = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
+  return new Set(
+    full
+      .filter(({ ideas }) => ideas.length > 0 && ideas.every(({ clipId }) => clipId !== null))
+      .map(({ id }) => id),
+  );
 }
 
 /** Trips (mock 4.1 and 4.2, empty 9.2). `/trips?start=clip&id=…` opens New trip on top, from any screen. */
@@ -68,6 +81,7 @@ export default function TripsScreen() {
         {error && <OfflineNotice message={whatHappened(error, 'These are your trips as they were.')} />}
         <TripsAhead
           trips={data.trips}
+          fromClips={data.fromClips}
           onOpen={(trip) => (trip.startsOn === null ? openNewTrip({ from: 'draft', id: trip.id }) : openTrip(trip.id))}
         />
         <View style={styles.newTrip}>
@@ -152,7 +166,9 @@ export default function TripsScreen() {
   );
 }
 
-function TripsAhead({ trips, onOpen }: { trips: TripSummary[]; onOpen: (trip: TripSummary) => void }) {
+type TripsAheadProps = { trips: TripSummary[]; fromClips: Set<string>; onOpen: (trip: TripSummary) => void };
+
+function TripsAhead({ trips, fromClips, onOpen }: TripsAheadProps) {
   // They come soonest first, with the ones that have no dates at the end.
   const [first] = trips;
   const next = first && first.startsOn !== null && first.endsOn !== null ? first : null;
@@ -165,7 +181,7 @@ function TripsAhead({ trips, onOpen }: { trips: TripSummary[]; onOpen: (trip: Tr
         {trips
           .filter((trip) => trip !== next)
           .map((trip) => (
-            <TripRow key={trip.id} trip={trip} onPress={() => onOpen(trip)} />
+            <TripRow key={trip.id} trip={trip} isFromClips={fromClips.has(trip.id)} onPress={() => onOpen(trip)} />
           ))}
       </RowList>
     </>

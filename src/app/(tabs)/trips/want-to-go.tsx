@@ -148,6 +148,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: space.s4,
     padding: wantPhoto.padding,
+    paddingBottom: wantPhoto.paddingBottom,
     borderRadius: radius.card,
     backgroundColor: colors.s2,
   },

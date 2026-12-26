@@ -54,7 +54,14 @@ export function NextTrip({ trip, startsOn, endsOn, onPress }: NextTripProps) {
   );
 }
 
-export function TripRow({ trip, onPress }: { trip: TripSummary; onPress: () => void }) {
+type TripRowProps = {
+  trip: TripSummary;
+  /** Every place waiting on it came from a clip */
+  isFromClips: boolean;
+  onPress: () => void;
+};
+
+export function TripRow({ trip, isFromClips, onPress }: TripRowProps) {
   return (
     <TripLine
       photo={trip.destination.photo}
@@ -70,7 +77,7 @@ export function TripRow({ trip, onPress }: { trip: TripSummary; onPress: () => v
       ) : (
         trip.ideaCount > 0 && (
           <Text type="footnote" color="ink3" style={styles.third}>
-            {`${counted(trip.ideaCount, 'place')} saved`}
+            {`${counted(trip.ideaCount, 'place')} saved${isFromClips ? ' from clips' : ''}`}
           </Text>
         )
       )}

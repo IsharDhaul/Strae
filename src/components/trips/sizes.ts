@@ -25,7 +25,7 @@ export const avatars = {
 /** The strip at the bottom of Trips. */
 export const wantCard = { width: 150, height: 190, gap: 10 } as const;
 /** On Want to go, the two newest are tall and the rest are short. */
-export const wantPhoto = { tall: 190, short: 120, tallCount: 2, gap: space.s12, padding: space.s16 } as const;
+export const wantPhoto = { tall: 190, short: 120, tallCount: 2, gap: space.s12, padding: space.s16, paddingBottom: space.s12 } as const;
 
 export const month = {
   day: 44,
