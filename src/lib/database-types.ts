@@ -2714,6 +2714,7 @@ export type Database = {
           token: string;
         }[];
       };
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
       get_board: {
         Args: { after?: number; audience: string; measure: string };
         Returns: {
