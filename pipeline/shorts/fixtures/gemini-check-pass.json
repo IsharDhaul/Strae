@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"showsShot\":true,\"couldBeCity\":true,\"logos\":false,\"children\":false,\"clearFaces\":false,\"reason\":\"Tiled rooftops in low morning light. Nothing rules out Lisbon.\"}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 912,
+    "candidatesTokenCount": 58,
+    "totalTokenCount": 970
+  },
+  "modelVersion": "gemini-flash-lite-sample",
+  "responseId": "sample-pass"
+}

@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-The repo is still the Expo starter app. There is no feed, sign-in, database or itinerary code yet, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+The repo is still the Expo starter app. The database tables are in the real Supabase project. Only the cities and places are filled in. There is no feed, sign-in or itinerary code, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -30,15 +30,17 @@ The PRD is the source of truth and wins over the other docs here. Its working co
 
 Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
+- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
+- expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
 
 Chosen, but not installed or connected yet:
 - expo-video: the one player for every clip
-- Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions
+- The rest of Supabase: Postgres with PostGIS and pgvector, sign-in, storage, realtime, edge functions. The real project exists
 - Mux: hosts user uploads and clips we hold a license for. Never Instagram video
-- Gemini Flash-Lite: tags clips
+- Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites
 - Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
-- Mapbox: maps
-- Places: our own table, built from Foursquare and Overture open data. No Google Places API
+- Mapbox: maps. Never a source of hours
+- Places: our own table, built from Foursquare and Overture open data. Hours come from OpenStreetMap, in its own table, then venues' own websites. No Google Places API
 - Feed ranking: embeddings (AI similarity scores) from day one
 
 Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from uploads by users and signed creators. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
@@ -52,7 +54,8 @@ Clips come mainly from Strae shorts, made by our own automated builder (PRD sect
 | `src/lib/` | Code that talks to Supabase and other services | Shared |
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
-| `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import | Ishaan |
+| `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import, opening hours | Ishaan |
+| `site/` | The website: upload terms, copyright, safety pages and removal forms | Alex |
 | `docs/` | Decisions, current work, product notes | Shared |
 
 Ishar does frontend and design. Ishaan does the shorts builder, clips and AI. Ishar, Ishaan and Alex all build the backend. If you don't know which of them you are working with, check `git config user.name`, then ask.
@@ -67,16 +70,22 @@ npx expo start       # start the dev server, then open Strae's development build
 npm run ios          # open it in the iPhone simulator. Needs Xcode
 npm run typecheck
 npm run lint
+npm run db -- start      # a private copy of the database, with sample people. Needs Docker
+npm run db -- db reset   # rebuild that copy after pulling a new migration
+npm run db -- test db    # the database tests, against that copy
+npm run db:types         # after changing a table
 ```
 
-There is no test command and no Supabase command yet. Add them here when they exist.
+`pipeline/` and `site/` have their own packages and commands, listed in the `README.md` of each.
+
+The app has no test command yet. Add it here when it exists. `supabase/README.md` explains the private copy.
 
 ## Hard rules
 
 If a request would break one of these, stop and say which.
 
 1. Feed ranking and the trip agent never see commission, revenue or creator earnings.
-2. No scraping. Never download or re-host a clip without its creator's license.
+2. No scraping. Never download or re-host a clip without its creator's license. One exception: `pipeline/hours/` may read opening hours and ticket prices from venues' own websites, within the limits in PRD rule 6.
 3. Refresh Instagram video links when needed. Never store the video file or its link.
 4. Every clip has a license or opt-in record.
 5. The trip agent only uses places from our database. No plan is shown until our code has validated it.
@@ -106,7 +115,7 @@ Everything else, do it and say so afterwards. That includes adding free packages
 3. Open a pull request and read your own diff.
 4. When the GitHub checks (type check and lint) are green and the list under "Before you say done" is finished, squash and merge.
 
-**Data shapes:** once Supabase is set up, generate TypeScript types from its schema and never edit them by hand. Whoever changes a table regenerates them in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
+**Data shapes:** `src/lib/database-types.ts` is generated from the tables, so never edit it by hand. Whoever changes a table regenerates it in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
 
 **Tests:** write them alongside these two when they are built. Other code does not need tests yet.
 - The itinerary validator rejects closed venues, impossible travel times, blown budgets and places not in our database.
