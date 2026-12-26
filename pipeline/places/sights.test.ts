@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Place } from './clean.ts';
-import { fixSights, type FamousSight } from './sights.ts';
+import { applyReviewed, fixSights, type FamousSight } from './sights.ts';
 
 const tower: FamousSight = {
   wikidataId: 'Q1',
@@ -87,4 +87,21 @@ test('leaves other kinds of place, other names and shared names alone', () => {
     names: ['Town Museum'],
   }));
   assert.deepEqual(fixSights(places, [tower, ...museums]), { places, changes: [] });
+});
+
+test('applies the reviewed list and leaves every other place alone', () => {
+  const other = place({ overtureId: 'other', name: 'Old Tower Second Floor', latitude: 10.05 });
+  const fixed = applyReviewed(
+    [other, place({ overtureId: 'gone', latitude: 10.05 }), place({ overtureId: 'moved', latitude: 10.05, address: '1 Wrong Street' })],
+    [
+      { overtureId: 'gone', wikidataId: 'Q1', action: 'remove' },
+      { overtureId: 'moved', wikidataId: 'Q1', action: 'move' },
+      { overtureId: 'not-in-the-data', wikidataId: 'Q1', action: 'remove' },
+    ],
+    [tower],
+  );
+  assert.deepEqual(fixed.places.map((kept) => kept.overtureId), ['other', 'moved']);
+  assert.equal(fixed.places[1].latitude, 10);
+  assert.equal(fixed.places[1].address, null);
+  assert.deepEqual(fixed.changes.map((change) => change.action), ['removed', 'moved']);
 });

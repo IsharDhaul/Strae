@@ -1,6 +1,7 @@
 // Checks the famous sights in each imported area against Wikidata, which is free and needs no
 // key. Reads places/work/<area>.json, which stays as it was, and saves the corrected places and
-// a list of every change in places/work/checked/<area>.json.
+// a list of every change in places/work/checked/<area>.json. Also applies the reviewed list in
+// places/wrong-copies.json, if there is one.
 //
 //   npm run places     first, to make the files this reads
 //   npm run sights
@@ -8,7 +9,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { missingLandmarks, type Area, type Place } from './clean.ts';
-import { fixSights, type FamousSight } from './sights.ts';
+import { applyReviewed, fixSights, type FamousSight, type ReviewedCopy } from './sights.ts';
 
 type Row = Record<string, { value: string } | undefined>;
 
@@ -28,6 +29,9 @@ const checked = new URL('./checked/', work);
 const files = existsSync(work) ? readdirSync(work).filter((file) => file.endsWith('.json')) : [];
 if (files.length === 0) throw new Error('Nothing to check yet. Run "npm run places" first.');
 mkdirSync(checked, { recursive: true });
+const reviewedFile = new URL('./wrong-copies.json', import.meta.url);
+const reviewed: ReviewedCopy[] = existsSync(reviewedFile) ? JSON.parse(readFileSync(reviewedFile, 'utf8')) : [];
+if (reviewed.length === 0) console.warn('No places/wrong-copies.json, so only the automatic check runs.');
 
 for (const file of files) {
   const { release, area, places }: { release: string; area: Area; places: Place[] } = JSON.parse(
@@ -36,7 +40,9 @@ for (const file of files) {
   const sights = await famousSights(area);
   const count = sights.filter((sight) => sight.isSight).length;
   if (count === 0) throw new Error(`Wikidata returned no sights for ${area.name}`);
-  const fixed = fixSights(places, sights);
+  const automatic = fixSights(places, sights);
+  const byHand = applyReviewed(automatic.places, reviewed, sights);
+  const fixed = { places: byHand.places, changes: [...automatic.changes, ...byHand.changes] };
   const missing = missingLandmarks(fixed.places, area);
   if (missing.length > 0) throw new Error(`${area.name} lost its landmarks: ${missing.join(', ')}`);
   writeFileSync(
