@@ -17,6 +17,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | `follows` | Who follows which creator | Both people | The follower |
 | `blocks` | Who blocked whom | Only the person who blocked | The person who blocked |
 | `board_hides` | Friends you don't want on your own boards | You | You |
+| `contact_lookups` | How many contacts someone looked up today, never which | Server | Server |
 
 ## Places and clips
 
@@ -91,6 +92,11 @@ Two functions the app calls once Supabase knows who someone is:
 - **`is_username_free`** answers yes or no for one exact username.
 
 A confirmed phone number is copied to `users` by itself, whenever it is added, changed or removed.
+
+## Friends
+
+- **`get_globe_counts`** gives a person's cities, countries and days away, only to those they let see. It leaves out anywhere they may still be, and miles, which are personal.
+- **`match_contacts`** finds people whose confirmed number is in your contacts. The phone scrambles the numbers first and we keep none, only how many were looked up. A daily limit stops anyone trying every number there is. It is 5,000 unless `contact_lookups_per_day` in `config` says otherwise.
 
 ## Trips
 
