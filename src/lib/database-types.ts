@@ -2781,6 +2781,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_push_token: { Args: { token: string }; Returns: undefined };
       search_clips: { Args: { query: string }; Returns: string[] };
       search_missed: { Args: { query: string }; Returns: string };
       search_people: {

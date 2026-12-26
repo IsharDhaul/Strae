@@ -125,6 +125,15 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - A score for a place someone may still be in is hidden from friends, and so is the gap it would leave.
 - **A flight** is any leg marked as by plane. That is a guess until the PRD's open question 9 is answered.
 
+## Notifications and live chat
+
+- **The database writes every line itself** when a vote opens, the group drops a stop, the dates change, someone sends a message or a clip, Strae suggests something, or a friend request arrives. Nobody gets a line for what they did themselves.
+- **Lines never name a place,** because a member under 18 may not see it, and never repeat what a message said. `poll_id` leads to the vote, so the screen can put open votes first.
+- Each trip has one unread chat line, which moves up with every message. Leaving a trip removes its lines. Taking back a friend request removes that one.
+- **The switches are for pushes only.** The list always has everything. Sending a push (`send-push`) waits for the development build (F4).
+- **`save_push_token`** remembers a phone. If someone else signs in on it, it moves to them.
+- **Live updates** are on for messages, votes, answers and notifications. Supabase sends a change only to people whose access rules let them read it.
+
 ## Search
 
 - **`search_places`** finds cities and places by any part of the name, whatever the accents or capitals. Exact names come first. Under 18 never finds nightlife.
