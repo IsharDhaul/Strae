@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     paddingBottom: sheet.paddingBottom,
   },
   edgeSheet: {
-    paddingBottom: sheet.paddingBottom + size.sheetInset + radius.screen,
+    paddingBottom: sheet.paddingBottom + radius.screen,
   },
   grabber: {
     position: 'absolute',

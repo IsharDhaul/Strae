@@ -177,7 +177,7 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
 
   // From the top of the sheet's content to where its own bottom padding starts.
   const minHeight =
-    height - Math.max(top, space.s20) - sheetTop - size.sheetInset - sheet.paddingTop - sheet.close - space.s12 - sheet.paddingBottom;
+    height - Math.max(top, space.s20) - sheetTop - sheet.paddingTop - sheet.close - space.s12 - sheet.paddingBottom;
   const { city = null, dates = null, startsFrom = blank.startsFrom, draft = null } = filled ?? {};
   const people = draft?.members ?? (me ? [me] : []);
   const shows = (name: OpenField) => open === null || open === name;
