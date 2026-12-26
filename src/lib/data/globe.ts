@@ -5,7 +5,7 @@ import { cityById } from '../cities';
 import { localDay } from '../dates';
 import { getSavedMainCity, saveMainCity } from '../home';
 import { ask, myId } from '../request';
-import { CITY, toCity, toPerson } from '../rows';
+import { CITY, toBoardRow, toCity, toPerson } from '../rows';
 import {
   DataError,
   type City,
@@ -88,13 +88,7 @@ export async function getHomeScroll(): Promise<HomeScroll> {
         : {
             position: mine.place,
             outOf: mine.people_count,
-            nearest: nearest.map((row) => ({
-              position: row.place,
-              person: toPerson({ id: row.user_id, name: row.name, username: row.username }),
-              value: row.value,
-              countries: row.countries,
-              daysAway: row.days_away,
-            })),
+            nearest: nearest.map(toBoardRow),
           },
     bestCities: best.flatMap(({ score, city }) => (city ? [{ city: toCity(city), score }] : [])),
     years: yearsOf(trips),
