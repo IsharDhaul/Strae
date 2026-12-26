@@ -3,6 +3,7 @@
 // Home is not here: it stays on the phone (PRD rule 20).
 
 import type { Session } from '@supabase/supabase-js';
+import { openAuthSessionAsync } from 'expo-web-browser';
 
 import type { Database } from '../database-types';
 import { localDay } from '../dates';
@@ -25,6 +26,9 @@ import {
 import { supabase } from '../supabase';
 
 type UserRow = Database['public']['Tables']['users']['Row'];
+/** Supabase only comes back to addresses on its own list, so this one has to be there too. */
+const AFTER_GOOGLE = 'strae://sign-in';
+
 type UserChanges = Database['public']['Tables']['users']['Update'];
 
 /** Null when signed out, and for someone who proved an email or phone but never finished signing up. */
@@ -58,8 +62,35 @@ export async function signInWithCode(to: CodeAddress, code: string): Promise<Sig
   );
 }
 
-export async function signInWithProvider(provider: 'apple' | 'google', identityToken: string): Promise<SignInResult> {
-  return signedIn(await askAuth(supabase.auth.signInWithIdToken({ provider, token: identityToken })));
+export async function signInWithApple(identityToken: string): Promise<SignInResult> {
+  return signedIn(await askAuth(supabase.auth.signInWithIdToken({ provider: 'apple', token: identityToken })));
+}
+
+/**
+ * Opens Google's page over the app and waits for it to close. Null when the person changed their
+ * mind. Phones only: a browser can't open the address it comes back to.
+ */
+export async function signInWithGoogle(): Promise<SignInResult | null> {
+  const { url } = await askAuth(
+    supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: AFTER_GOOGLE, skipBrowserRedirect: true },
+    }),
+  );
+  const page = await openAuthSessionAsync(url, AFTER_GOOGLE);
+  if (page.type !== 'success' || !('url' in page)) return null;
+
+  // Supabase puts its answer after the #.
+  const answer = new URLSearchParams(page.url.split('#')[1]);
+  if (answer.get('error') === 'access_denied') return null;
+  const accessToken = answer.get('access_token');
+  const refreshToken = answer.get('refresh_token');
+  if (!accessToken || !refreshToken) {
+    throw new DataError('failed', answer.get('error_description') ?? 'Google sent no sign-in back');
+  }
+  return signedIn(
+    await askAuth(supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })),
+  );
 }
 
 /** Checks the age and stores the accepted terms. Under 16, nothing is kept. */
