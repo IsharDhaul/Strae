@@ -66,7 +66,12 @@ export async function getGlobe(): Promise<Globe> {
     rings: [...rings.values()],
     routes: trips
       .filter((trip) => trip.stops.length > 1)
-      .map((trip) => ({ pastTripId: trip.id, name: trip.name, cities: trip.stops.map((stop) => stop.city) })),
+      .map((trip) => ({
+        pastTripId: trip.id,
+        name: trip.name,
+        cities: trip.stops.map((stop) => stop.city),
+        modes: trip.stops.slice(1).map((stop) => stop.mode),
+      })),
   };
 }
 
@@ -256,7 +261,7 @@ async function readPastTrips(ids: string[] | null): Promise<PastTrip[]> {
   const onlyThese = ids !== null && ids.length <= 50;
   const request = supabase
     .from('past_trips')
-    .select(`id, name, added_from, trip_id, month, visits(position, days, city:cities(${CITY}))`)
+    .select(`id, name, added_from, trip_id, month, visits(position, days, travel_mode, city:cities(${CITY}))`)
     .order('month', { ascending: false, nullsFirst: false })
     .order('starts_on', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
@@ -272,8 +277,9 @@ async function readPastTrips(ids: string[] | null): Promise<PastTrip[]> {
   return rows
     .filter((row) => !wanted || wanted.has(row.id))
     .map((row) => {
-      const stops = row.visits.map(({ city, days }) => ({
+      const stops = row.visits.map(({ city, days, travel_mode: mode }) => ({
         city: toCity(city),
+        mode,
         days,
         score: cityScores.get(city.id) ?? null,
       }));

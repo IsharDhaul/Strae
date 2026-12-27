@@ -336,11 +336,15 @@ export type Globe = {
   lights: { city: City; pastTripIds: string[] }[];
   /** Places wanted. */
   rings: City[];
-  /** The plane flies these in order, one leg at a time. */
-  routes: { pastTripId: string; name: string; cities: City[] }[];
+  /**
+   * In order. `modes` says how they got to each city after the first, or null when nobody said. The
+   * plane flies only the legs that are flights (`isFlight` in flights.ts).
+   */
+  routes: { pastTripId: string; name: string; cities: City[]; modes: (TransportMode | null)[] }[];
 };
 
-export type PastTripStop = { city: City; days: number | null; score: number | null };
+/** `mode` is how they got there from the stop before, or to the first stop. Null when nobody said. */
+export type PastTripStop = { city: City; mode: TransportMode | null; days: number | null; score: number | null };
 
 /** Any finished trip: found in photos, added by hand, or planned in Strae. */
 export type PastTrip = {
