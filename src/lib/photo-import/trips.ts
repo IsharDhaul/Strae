@@ -186,6 +186,12 @@ export function merge(trips: FoundTrip[], before: FoundTrip, after: FoundTrip): 
   return trips.flatMap((trip) => (trip === before ? [joined] : trip === after ? [] : [trip]));
 }
 
+/** Puts one of its cities right, on every day spent there. */
+export function renameStop(trips: FoundTrip[], trip: FoundTrip, from: City, to: City): FoundTrip[] {
+  const days = trip.days.map((day) => (day.city?.id === from.id ? { ...day, city: to } : day));
+  return trips.map((each) => (each === trip ? { ...trip, days } : each));
+}
+
 /** The second trip starts on `day`, which has to be one of its days with photos, and not the first. */
 export function split(trips: FoundTrip[], trip: FoundTrip, day: Day): FoundTrip[] {
   const parts = [trip.days.filter((each) => each.day < day), trip.days.filter((each) => each.day >= day)];

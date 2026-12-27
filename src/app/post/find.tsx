@@ -63,7 +63,7 @@ function Search({ kind, draft, onChoose }: SearchProps) {
     const timer = setTimeout(() => {
       search(wanted, cityId).then(
         ({ places }) => {
-          const items = places.map((row) => row.what).filter((found) => found.kind === kind);
+          const items = places.map((row) => row.what).filter((found): found is CityOrPlace => found.kind === kind);
           if (current) setResults({ kind: 'found', text: wanted, items });
         },
         (error) => {

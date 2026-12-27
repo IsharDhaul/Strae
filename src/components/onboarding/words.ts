@@ -1,3 +1,4 @@
+import { MILES_AROUND_HOME } from '@/lib/home';
 import { DataError, type CodeAddress, type Day, type FailureReason } from '@/lib/shapes';
 
 /** The ten digits of a US number, however it was typed or filled in. */
@@ -88,4 +89,9 @@ export function spelled(number: number): string {
 export function place(number: number): string {
   const ending = number % 100 >= 11 && number % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][number % 10] ?? 'th');
   return `${number}${ending}`;
+}
+
+/** For a city picked by name that home already covers (PRD rule 20). */
+export function tooNearHome(city: string): string {
+  return `${city} is within ${MILES_AROUND_HOME} miles of home, so it isn’t counted.`;
 }

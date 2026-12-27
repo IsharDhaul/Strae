@@ -86,11 +86,14 @@ function Screens({ isIn }: { isIn: boolean }) {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="been/index" />
         <Stack.Screen name="cards/index" />
+        <Stack.Screen name="city/[city]" />
+        <Stack.Screen name="country/[country]" />
         <Stack.Screen name="creator/[creator]" />
         <Stack.Screen name="creator/[creator]/clips" />
         <Stack.Screen name="friends/index" />
         <Stack.Screen name="notifications/index" />
         <Stack.Screen name="place/[place]" />
+        <Stack.Screen name="place/[place]/clips" />
         <Stack.Screen name="post" />
         <Stack.Screen name="profile/index" />
         <Stack.Screen name="settings/index" />

@@ -15,7 +15,7 @@ import { chip } from '@/components/onboarding/sizes';
 import { Step } from '@/components/onboarding/step';
 import { useHome } from '@/components/onboarding/use-home';
 import { useSaveStep } from '@/components/onboarding/use-save-step';
-import { howMany } from '@/components/onboarding/words';
+import { howMany, tooNearHome } from '@/components/onboarding/words';
 import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
@@ -60,7 +60,7 @@ export default function PlacesByHandScreen() {
 
   const add = (city: City) => {
     if (home && milesBetween(home, city) <= MILES_AROUND_HOME) {
-      setNote(`${city.name} is within ${MILES_AROUND_HOME} miles of home, so it isn’t counted.`);
+      setNote(tooNearHome(city.name));
       return;
     }
     setNote(null);
@@ -86,7 +86,7 @@ export default function PlacesByHandScreen() {
           )
         }
         problem={problem}>
-        <CitySearch label="City or town" isSearch onPick={add} />
+        <CitySearch onPick={add} />
         {note && (
           <Text type="footnote" color="ink2" accessibilityLiveRegion="polite" style={styles.note}>
             {note}

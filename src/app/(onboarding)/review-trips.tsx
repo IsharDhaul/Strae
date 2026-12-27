@@ -12,6 +12,7 @@ import { savePastTrips } from '@/components/onboarding/save-past-trips';
 import { StepHeader } from '@/components/onboarding/step-header';
 import { Tick } from '@/components/onboarding/tick';
 import { TripSheet } from '@/components/onboarding/trip-sheet';
+import { useHome } from '@/components/onboarding/use-home';
 import { useSaveStep } from '@/components/onboarding/use-save-step';
 import { howMany, spelled, tripDates } from '@/components/onboarding/words';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export default function ReviewTripsScreen() {
   const { save, working, problem } = useSaveStep();
   const [open, setOpen] = useState<FoundTrip | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const home = useHome();
   const { trips } = draft;
 
   // The list is lost when the app closes, and reading the photos again is quick.
@@ -121,7 +123,14 @@ export default function ReviewTripsScreen() {
         )}
         style={styles.fill}
       />
-      <TripSheet trip={open} visible={isOpen} trips={trips} onChange={update} onClose={() => setIsOpen(false)} />
+      <TripSheet
+        // Renaming a city makes a new copy of the trip, and the sheet stays open on it.
+        trip={trips.find(({ id }) => id === open?.id) ?? open}
+        visible={isOpen}
+        trips={trips}
+        home={home ?? null}
+        onChange={update}
+        onClose={() => setIsOpen(false)} />
     </View>
   );
 }

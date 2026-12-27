@@ -31,7 +31,6 @@ export default function HomeAreaScreen() {
     return (
       <Step title="Where is home?" done={done}>
         <CitySearch
-          label="City or town"
           onPick={(next) => {
             if (Platform.OS !== 'web') void impactAsync(ImpactFeedbackStyle.Light);
             setPicked(next);

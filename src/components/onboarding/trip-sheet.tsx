@@ -1,18 +1,34 @@
 import { ArrowsMerge } from 'phosphor-react-native/src/icons/ArrowsMerge';
 import { ArrowsSplit } from 'phosphor-react-native/src/icons/ArrowsSplit';
+import { PencilSimple } from 'phosphor-react-native/src/icons/PencilSimple';
 import { Trash } from 'phosphor-react-native/src/icons/Trash';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { PressScale } from '@/components/ui/press-scale';
 import { Row, RowGroup, RowList } from '@/components/ui/row';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { sheet, size, space } from '@/constants/layout';
-import { firstDay, lastDay, merge, nameOf, photosOf, split, splitDays, stopsOf, type FoundTrip } from '@/lib/photo-import/trips';
+import { milesBetween, type City } from '@/lib/cities';
+import { MILES_AROUND_HOME } from '@/lib/home';
+import {
+  firstDay,
+  lastDay,
+  merge,
+  nameOf,
+  photosOf,
+  renameStop,
+  split,
+  splitDays,
+  stopsOf,
+  type FoundTrip,
+} from '@/lib/photo-import/trips';
 
-import { howMany, shortDay, tripDates } from './words';
+import { CitySearch } from './city-search';
+import { howMany, shortDay, tooNearHome, tripDates } from './words';
 
 type TripSheetProps = {
   /** The trip to change. It stays while the sheet slides away */
@@ -20,22 +36,29 @@ type TripSheetProps = {
   visible: boolean;
   /** Oldest first */
   trips: FoundTrip[];
+  home: City | null;
   onChange: (trips: FoundTrip[]) => void;
   onClose: () => void;
 };
 
-/** 1.18: merge a trip with the one beside it, split it at a day, or remove it. */
-export function TripSheet({ trip, visible, trips, onChange, onClose }: TripSheetProps) {
+/** Room for these above the keyboard on the smallest iPhone we support. */
+const mostCities = 3;
+const renameShare = 0.72;
+
+/** 1.18: put a city right, merge a trip with the one beside it, split it at a day, or remove it. */
+export function TripSheet({ trip, visible, trips, home, onChange, onClose }: TripSheetProps) {
   return (
     <Sheet visible={visible} onClose={onClose} title={trip ? nameOf(trip) : ''}>
-      {trip && <Changes key={trip.id} trip={trip} trips={trips} onChange={onChange} onClose={onClose} />}
+      {trip && <Changes key={trip.id} trip={trip} trips={trips} home={home} onChange={onChange} onClose={onClose} />}
     </Sheet>
   );
 }
 
-function Changes({ trip, trips, onChange, onClose }: Omit<TripSheetProps, 'visible' | 'trip'> & { trip: FoundTrip }) {
+function Changes({ trip, trips, home, onChange, onClose }: Omit<TripSheetProps, 'visible' | 'trip'> & { trip: FoundTrip }) {
   const { height } = useWindowDimensions();
   const [splitting, setSplitting] = useState(false);
+  const [renaming, setRenaming] = useState<City | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const beside = nearestTo(trip, trips);
   const days = splitDays(trip);
   const icon = { size: size.icon, color: colors.ink };
@@ -44,6 +67,40 @@ function Changes({ trip, trips, onChange, onClose }: Omit<TripSheetProps, 'visib
     onChange(next);
     onClose();
   };
+
+  if (renaming) {
+    const finish = () => {
+      setRenaming(null);
+      setNote(null);
+    };
+    return (
+      // Tall, so the keyboard never covers the field or what it finds.
+      <View style={[styles.content, { height: height * renameShare }]}>
+        <View style={styles.inset}>
+          <Text type="subhead" color="ink2">
+            {`Which city was it, if not ${renaming.name}?`}
+          </Text>
+          <CitySearch
+            most={mostCities}
+            onPick={(city) => {
+              if (home && milesBetween(home, city) <= MILES_AROUND_HOME) {
+                setNote(tooNearHome(city.name));
+                return;
+              }
+              onChange(renameStop(trips, trip, renaming, city));
+              finish();
+            }}
+          />
+          {note && (
+            <Text type="footnote" color="ink2" accessibilityLiveRegion="polite" style={styles.note}>
+              {note}
+            </Text>
+          )}
+        </View>
+        <Button kind="text" label={`Keep ${renaming.name}`} onPress={finish} />
+      </View>
+    );
+  }
 
   if (splitting) {
     return (
@@ -76,7 +133,19 @@ function Changes({ trip, trips, onChange, onClose }: Omit<TripSheetProps, 'visib
       <ScrollView style={{ maxHeight: height / 3 }}>
         <RowList style={styles.inset}>
           {stopsOf(trip).map(({ city, days: length }) => (
-            <Row key={city.id} title={city.name} subtitle={howMany(length, 'day')} />
+            <Row
+              key={city.id}
+              title={city.name}
+              subtitle={howMany(length, 'day')}
+              trailing={
+                <PressScale
+                  accessibilityLabel={`Change ${city.name}`}
+                  hitSlop={(size.touch - size.iconSmall) / 2}
+                  onPress={() => setRenaming(city)}>
+                  <PencilSimple size={size.iconSmall} color={colors.ink2} />
+                </PressScale>
+              }
+            />
           ))}
         </RowList>
       </ScrollView>
@@ -124,6 +193,9 @@ const styles = StyleSheet.create({
   },
   dates: {
     marginTop: -space.s12,
+  },
+  note: {
+    marginTop: space.s8,
   },
   group: {
     backgroundColor: colors.fill,

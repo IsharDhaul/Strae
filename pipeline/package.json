@@ -11,6 +11,7 @@
     "load": "node places/load-places.ts",
     "cities": "node places/build-cities.ts",
     "metros": "node places/build-metros.ts",
+    "names": "node places/city-names.test.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"**/*.test.ts\""
   },

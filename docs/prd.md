@@ -418,8 +418,17 @@ Section 11 covers how Strae shorts are made.
 
 - One field for places, people and clips, with typo tolerance and a "did you mean" on a miss
 - Results arrive grouped, always in the same order: places, people, clips. A place the user has been shows their own score
+- Cities and countries appear with every letter, from the second one, without waiting for the network. The phone finds them in its own list. Sights, people and clips come from the database
+- **The order of places:**
+  - How well the name matches and how many people live there count together. "Rom" gives Rome, not a village called Rom
+  - A country comes first when someone types its name or a common name for it, such as UK, USA or Holland. It also comes first once half its name, and at least three letters, is typed. It opens the country's page
+  - Under the main city, at most two others with the same name, below well-known cities and sights. Adding a country finds the rest: "Lisbon US"
+  - Accents and capitals don't matter
+  - Where size picks the wrong city for a traveler, such as Valencia in Venezuela, a short list of exceptions decides
 - Before typing: what is being saved this week, and suggestions that each say why
+- The last three searches are kept on the phone and never sent to us
 - A place page has one photograph, "Plan a trip here" and "Want to go", facts specific to the user (flight time from home, what friends made of it) and the place's clips
+- The flight time is an estimate of hours in the air, worked out on the phone from the straight-line distance to the user's main city. It can't say how many stops there are, because we have no flight schedules. It is left out within 50 miles, and under 200 miles only the distance shows
 - A city page shows its best months, with a one-line reason and a link to the source. An agent researches each launch city once in the background and again each year, and a person approves it. The trip agent reads the same answer and never makes up its own
 - A country page has one photograph that best stands for the country. An agent suggests three from photos we have the right to show, such as Wikimedia Commons, and a person picks one. Its credit is kept
 - Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels, and back returns to the page
