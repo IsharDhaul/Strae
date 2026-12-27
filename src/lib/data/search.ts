@@ -69,6 +69,25 @@ export async function getSearchStart(): Promise<SearchStart> {
   };
 }
 
+/**
+ * The city, country or place behind an ID, for a page opened from a link. Nightlife is `not-found` for
+ * someone under 18, because the database leaves the row out.
+ */
+export async function getPageSubject(kind: PageSubject['kind'], id: string): Promise<PageSubject> {
+  switch (kind) {
+    case 'place':
+      return { kind, place: toPlace(await ask(supabase.from('places').select(PLACE).eq('id', id).single())) };
+    case 'city':
+      return { kind, city: toCity(await ask(supabase.from('cities').select(CITY).eq('id', Number(id)).single())) };
+    case 'country': {
+      const row = await ask(
+        supabase.from('cities').select('country_code, country').eq('country_code', id.toUpperCase()).limit(1).single(),
+      );
+      return { kind, countryCode: row.country_code, country: row.country };
+    }
+  }
+}
+
 /** The page's clips come from `getFeed` in feed.ts, with this city, country or place as the source. */
 export async function getPlacePage(what: PageSubject): Promise<PlacePage> {
   const [scores, wants, friends, savedCount, clipCount, myVisits] = await Promise.all([
