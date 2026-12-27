@@ -783,8 +783,11 @@ export type Board =
 // ---------- Search ----------
 
 export type SearchResults = {
-  /** Always shown in this order: places, people, clips. */
-  places: { what: CityOrPlace; myScore: number | null }[];
+  /**
+   * Always shown in this order: places, people, clips. Cities and countries are found on the phone, by
+   * how well the name matches and how big the city is. Sights come from the database.
+   */
+  places: { what: PageSubject; myScore: number | null }[];
   people: FoundPerson[];
   clips: Clip[];
   didYouMean: string | null;

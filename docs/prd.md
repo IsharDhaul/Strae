@@ -418,8 +418,17 @@ Section 11 covers how Strae shorts are made.
 
 - One field for places, people and clips, with typo tolerance and a "did you mean" on a miss
 - Results arrive grouped, always in the same order: places, people, clips. A place the user has been shows their own score
+- Cities and countries appear with every letter, from the second one, without waiting for the network. The phone finds them in its own list. Sights, people and clips come from the database
+- **The order of places:**
+  - How well the name matches and how many people live there count together. "Rom" gives Rome, not a village called Rom
+  - A country comes first when someone types its name or a common name for it, such as UK, USA or Holland. It also comes first once half its name, and at least three letters, is typed. It opens the country's page
+  - Under the main city, at most two others with the same name, below well-known cities and sights. Adding a country finds the rest: "Lisbon US"
+  - Accents and capitals don't matter
+  - Where size picks the wrong city for a traveler, such as Valencia in Venezuela, a short list of exceptions decides
 - Before typing: what is being saved this week, and suggestions that each say why
+- The last three searches are kept on the phone and never sent to us
 - A place page has one photograph, "Plan a trip here" and "Want to go", facts specific to the user (flight time from home, what friends made of it) and the place's clips
+- The flight time is an estimate of hours in the air, worked out on the phone from the straight-line distance to the user's main city. It can't say how many stops there are, because we have no flight schedules. It is left out within 50 miles, and under 200 miles only the distance shows
 - A city page shows its best months, with a one-line reason and a link to the source. An agent researches each launch city once in the background and again each year, and a person approves it. The trip agent reads the same answer and never makes up its own
 - A country page has one photograph that best stands for the country. An agent suggests three from photos we have the right to show, such as Wikimedia Commons, and a person picks one. Its credit is kept
 - Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels, and back returns to the page
@@ -484,6 +493,7 @@ Section 11 covers how Strae shorts are made.
 - Past places are added in onboarding or later in Settings
 - With nothing added, the globe still turns, home is marked, and the two ways to fill it are the only buttons
 - One VoiceOver element that reads the counts, with the places behind a rotor action
+- With Reduce Motion the globe doesn't turn by itself, turning to a place is a short fade, and the plane waits at the end of each leg
 - Loads within 2 seconds and stays smooth on an iPhone 12, including for a user with more than 80 cities
 
 ### R16 · Local creator program · *Later*
@@ -947,7 +957,7 @@ npm test                                  # uses fixtures, needs no keys
 | Trip book pages | Static pages on our own domain, rendered from the same Zod schema as the app |
 | Design packs | Apple in-app purchase through `expo-iap`, checked on our server |
 | Maps | Mapbox through `@rnmapbox/maps`, in our own style from `DESIGN.md`; Apple Maps as a fallback for flat maps |
-| Globe | A night globe with city lights, a dawn edge and routes lifted off the surface (`DESIGN.md` section 5). Confirm Mapbox's globe can draw it; if not, a 3D view |
+| Globe | A night globe with city lights, a dawn edge and routes lifted off the surface (`DESIGN.md` section 5). Our own 3D view, drawn with `@shopify/react-native-skia`, because Mapbox's globe can't lift routes off the surface (tested December 26, 2026) |
 | Backend | Supabase: Postgres, Auth, Storage, Realtime, Edge Functions (TypeScript), Cron, Queues |
 | Postgres extensions | `postgis`, `vector`, `pg_trgm`, `pg_cron`, `pgmq` |
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
@@ -1237,7 +1247,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Past trips come from the photo library, read on the phone | A full globe on day one without typing |
 | Strae shorts from the automated builder are the main source of clips; uploads from users and signed creators come second | We control the supply and the license, and it needs nobody else's approval |
 | No short is made by hand | The effort goes into making the builder work |
-| A development build from day one, no Expo Go | The first screen needs Mapbox, which Expo Go can't run |
+| A development build from day one, no Expo Go | Our maps need Mapbox, which Expo Go can't run |
 | Mux hosts every clip | Chosen over Cloudflare Stream; playback still sits behind one module so it can change |
 | The Black colour scheme, Flat finish, dark only in Phase 1 | Chosen from the five schemes in the mock. Light mode is redesigned later |
 | iPhone only for now | One platform to finish first |
@@ -1276,7 +1286,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 9. What counts as a flight on the Flights board?
 10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
 11. What does the Everyone board count before verified visits exist? This file assumes trips taken since joining.
-12. Can Mapbox draw the night globe in `DESIGN.md`, or does it need a 3D view of our own? Test it first, on an iPhone 12.
+12. Closed: the globe is our own 3D view. Mapbox can't lift routes off its globe (decided December 26, 2026). It still has to prove smooth on an iPhone 12.
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
@@ -1285,6 +1295,10 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 18. Does a member under 18 count in a vote on an 18+ place? Screen 11.13 doesn't ask them to vote and counts only the others, so "more than half" would be of the members who are asked. The vote rule in R28 doesn't say.
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
+21. **To decide next, by all three of us:** how much of an 18+ place should someone under 18 see in their own group's trip? It covers questions 17 and 18. Nothing changes until it is settled.
+    - **Now:** they see "This place is 18+" with no name, photo or other detail, and aren't asked to vote (section 6.3, R19, screens 11.10 to 11.13). The chat leaves them out of the count, but the database still counts them.
+    - **Ishar's proposal:** inside their own trip they see a bar's or club's name, time and pin, with an age label that follows local rules. It never shows in Reels, search or suggestions, and its clips and photos stay hidden. Casinos and adult venues stay hidden everywhere. Everyone's vote counts the same, with three answers: "Yes, I'm in", "Yes, go without me" and "No". Someone under 18 isn't offered "I'm in" for these places.
+    - **If yes:** it changes rule 14, section 6.3, R19, R28 and rule 8 in `CLAUDE.md`, so a second co-founder has to agree. Screens 11.10 to 11.13 are redrawn, and the database rules that hide nightlife and count votes change. A lawyer checks it before launch.
 
 ## 20. Changing this file
 

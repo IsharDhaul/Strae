@@ -1,0 +1,39 @@
+import type { Ref } from 'react';
+
+import type { City, Globe as GlobeData } from '@/lib/shapes';
+
+import type { Place } from './geometry';
+
+export type GlobeHandle = {
+  /** Brings a place to the middle. With Reduce Motion it is a short fade. */
+  turnTo: (place: Place) => void;
+};
+
+export type GlobeProps = {
+  ref?: Ref<GlobeHandle>;
+  /** Null for a bare globe, such as the one behind the welcome screen */
+  data: Pick<GlobeData, 'counts' | 'lights' | 'rings' | 'routes'> | null;
+  /**
+   * Where the tide ring goes. Only ever pass the signed-in person's own home, read from their
+   * phone: nobody else may see it (PRD rule 20).
+   */
+  home?: Place | null;
+  width: number;
+  height: number;
+  /** Half the globe's width. Left out, it nearly fills the space */
+  radius?: number;
+  /** How far down the middle of the globe is. Left out, it is halfway */
+  middle?: number;
+  /** The place facing you at first */
+  start?: Place;
+  /** Degrees a second when nobody touches it. Never turns by itself with Reduce Motion */
+  spin?: number;
+  /** False on a screen nobody can see, to save the battery */
+  active?: boolean;
+  /** False for a globe that is only a backdrop: it can't be turned, and VoiceOver skips it */
+  interactive?: boolean;
+  /** The plane has started another leg. Also called for the first one */
+  onLegChange?: (leg: { index: number; count: number; from: City; to: City; pastTripId: string }) => void;
+  /** Someone tapped a light or a ring, or picked it with VoiceOver. The globe turns there by itself */
+  onPressCity?: (city: City) => void;
+};
