@@ -15,6 +15,7 @@ import { Dock, dockTabs } from '@/components/ui/dock';
 import { PlusSheet } from '@/components/ui/plus-sheet';
 import { colors } from '@/constants/colors';
 import { timings } from '@/constants/motion';
+import { useEntry } from '@/hooks/use-entry';
 import { getTrips } from '@/lib/data/trips';
 
 type RenderTab = typeof defaultTabsSlotRender;
@@ -30,11 +31,19 @@ const renderFadingTab: RenderTab = (descriptor, options: TabsSlotRenderOptions) 
 
 export default function TabsLayout() {
   const [plusOpen, setPlusOpen] = useState(false);
+  const { account, refresh } = useEntry();
+  const lock = account?.postingLockedBy ?? null;
   const segments: string[] = useSegments();
   const openVotes = useOpenVotes();
   const selected = dockTabs.find((tab) => tab.name === segments[1])?.name ?? 'home';
   // An open trip is a map with its own sheet at the bottom, so the dock steps aside.
   const onTrip = segments[2] === '[trip]';
+
+  const openPlus = () => {
+    setPlusOpen(true);
+    // A birthday or a newly confirmed number opens posting without closing the app.
+    void refresh();
+  };
 
   return (
     <Tabs style={styles.root}>
@@ -45,9 +54,12 @@ export default function TabsLayout() {
           <TabTrigger key={name} name={name} href={href} />
         ))}
       </TabList>
-      {/* No screen signs anyone in yet, so nobody is locked out of posting. */}
-      {!onTrip && <Dock selected={selected} openVotes={openVotes} onPlus={() => setPlusOpen(true)} />}
-      <PlusSheet visible={plusOpen} postingLocked={false} onClose={() => setPlusOpen(false)} />
+      {!onTrip && <Dock selected={selected} openVotes={openVotes} onPlus={openPlus} />}
+      <PlusSheet
+        visible={plusOpen}
+        postingLock={lock === 'terms-not-accepted' ? null : lock}
+        onClose={() => setPlusOpen(false)}
+      />
     </Tabs>
   );
 }
