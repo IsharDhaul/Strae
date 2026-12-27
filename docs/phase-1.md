@@ -84,7 +84,7 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 | D7 | Colour scheme and finish | Decided: Black, with the Flat finish. Light mode will be redesigned later, so Phase 1 is dark only | Nothing now |
 | D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pexels gives footage, Pixabay gives music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The server for the nightly run is still to pick | C10's nightly run, until a server is picked |
 | D9 | A domain for the policy pages, community rules and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
-| D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it (PRD open question 21) | Open. All three. Put off on December 26, 2026, to settle next | Nothing now. S7 and S8 follow today's rule, which hides these places. A yes to the proposal means a new piece of work: screens 11.10 to 11.13, and Alex's nightlife and vote rules |
+| D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it | Decided on December 27, 2026: PRD section 6.3 | S16 and B13 |
 
 ## Foundation
 
@@ -134,6 +134,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S13 | M2 | Profile and friends 7.1–7.6 | `src/app/profile/`, `src/app/friends/` | S1 | You can send, accept and open a friend on sample data |
 | S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign. Travel style is built from 11.8 and 11.9, and Privacy from 11.21 and 11.22 | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
 | S15 | M3 | States pass: every empty, loading, failed, offline, under-18 and large-text state in section 9 of the mock | Small fixes inside each area's folder | The area being checked | Each state in the mock has been seen on an iPhone |
+| S16 | M2 | A bar or club in a trip with someone under 18: name, time, pin and age label, and the three-answer vote (PRD section 6.3). Casinos and adult venues keep "This place is 18+" | The 18+ parts of `src/components/trip/`, `src/components/map/` and `src/components/chat/` | S8 merged, and screens 11.10 to 11.13 redrawn | The sample trip shows each case to someone under 18, and a three-answer vote passes |
 
 **What Ishar can run side by side**
 
@@ -165,6 +166,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B10 | M3 | Release: privacy policy and terms pages, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | F4, and everything in M1 | A friend installs Strae from TestFlight |
 | B11 | M2 | Search across places, people and clips, with typo tolerance | `src/lib/data/search.ts`, the search functions in `supabase/migrations/` | Nothing more | "Lisbom" offers Lisbon on an iPhone |
 | B12 | M1 | Upload safety pages on our domain: the upload terms, the public copyright page with its takedown form, the intimate-image removal form that works without an account, and the child-safety reporting process. Also the community rules, which sign-up asks people to accept: they are not written yet, and all three of us read them first | The static site for policy pages | D9. Needs neither F2 nor F3 | A test removal request sent from each form reaches us |
+| B13 | M2 | The database side of S16: who may read a bar's or club's name, time and pin, a way to tell casinos and adult venues apart from bars, the third vote answer, and the local age label | A new migration in `supabase/migrations/`, `src/lib/data/trips.ts`, `src/lib/data/chat.ts` | S8 merged | The database tests show someone under 18 gets a bar only inside their own group's trip, and never a casino or adult venue |
 
 **What Alex can run side by side**
 
