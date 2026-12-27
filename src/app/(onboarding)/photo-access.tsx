@@ -13,7 +13,11 @@ import { askForPhotos } from '@/lib/photo-import/library';
 
 /** What the result looks like, before it is asked for. Not anyone's real trips. */
 const sample = globeOf(
-  (['lisbon', 'rome', 'tokyo', 'mexicoCity', 'newYork'] as const).map((spot) => ({ id: spot, cities: [lit(spot)] })),
+  [
+    { id: 'europe', cities: [lit('lisbon'), lit('rome')] },
+    { id: 'americas', cities: [lit('newYork'), lit('mexicoCity')] },
+    { id: 'japan', cities: [lit('tokyo')] },
+  ],
   null,
 );
 const facing = { latitude: 34, longitude: -30 };
