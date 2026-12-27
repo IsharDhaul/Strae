@@ -5,13 +5,10 @@ import { isSample } from '@/components/trip/sample-trips';
 import { castVote, getChat, sendMessage, voteOnSuggestion, watchChat } from '@/lib/data/chat';
 import { search } from '@/lib/data/search';
 import { addPlaces, getTripLikes, getWantToGo } from '@/lib/data/trips';
-import type { ClipCredit, Person, Place, PlaceOr18Plus } from '@/lib/shapes';
+import type { Place, TripLikes } from '@/lib/shapes';
 
-/**
- * A place from clips the group liked. Null is one that is 18+, for someone under 18 (11.12). Only the
- * sample has those: `getTripLikes` leaves them out.
- */
-export type LikedPlace = { place: PlaceOr18Plus; likedBy: Person[]; clips: ClipCredit[] };
+/** A place from clips the group liked. Null is one that is 18+, for someone under 18 (11.12). */
+export type LikedPlace = TripLikes['places'][number];
 
 export type ChatSource = {
   getChat: typeof getChat;

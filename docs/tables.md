@@ -113,6 +113,7 @@ Seven functions, because the app can't do these itself:
 - **`remove_trip_idea`** drops an idea at once. In a group, only the owner or a contributor can.
 - **`leave_trip`** takes you off a trip. An owner can pick who gets it. Otherwise it goes to whoever joined next.
 - **`get_trip_likes`** is who on the trip liked which clips of its city, only for people on the trip.
+- **`get_hidden_trip_likes`** gives someone under 18 one row for each 18+ place in those clips: who liked it, and never which place or clip.
 
 A budget can be 0, for a trip and for someone's own day.
 

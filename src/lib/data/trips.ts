@@ -205,7 +205,12 @@ export async function deleteTrip(tripId: string): Promise<void> {
 
 /** "From clips the group liked", for this trip's city. */
 export async function getTripLikes(tripId: string): Promise<TripLikes> {
-  const [members, likes] = await Promise.all([readMembers(tripId), readLikes(tripId)]);
+  const [members, likes, hidden] = await Promise.all([
+    readMembers(tripId),
+    readLikes(tripId),
+    // Only someone under 18 gets any. The database never says which place it is.
+    ask(supabase.rpc('get_hidden_trip_likes', { trip_id: tripId })),
+  ]);
   const places = new Map<string, { place: Place; likedBy: Set<string>; clips: ClipCredit[] }>();
   for (const { clip, userIds, shown } of likes) {
     for (const place of shown) {
@@ -216,7 +221,10 @@ export async function getTripLikes(tripId: string): Promise<TripLikes> {
     }
   }
   return {
-    places: [...places.values()]
+    places: [
+      ...places.values(),
+      ...hidden.map(({ liked_by: likedBy }) => ({ place: null, likedBy: new Set(likedBy), clips: [] })),
+    ]
       .sort((a, b) => b.likedBy.size - a.likedBy.size)
       .map((liked) => ({ ...liked, likedBy: members.filter((person) => liked.likedBy.has(person.id)) })),
     members: members.map((person) => ({

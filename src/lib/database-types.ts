@@ -2799,6 +2799,12 @@ export type Database = {
           days_away: number;
         }[];
       };
+      get_hidden_trip_likes: {
+        Args: { trip_id: string };
+        Returns: {
+          liked_by: string[];
+        }[];
+      };
       get_person: {
         Args: { person_id: string };
         Returns: {
