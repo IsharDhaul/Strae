@@ -32,8 +32,8 @@ Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
 - expo-dev-client and Mapbox (`@rnmapbox/maps`), set up and compiled in a cloud simulator build, but not yet run on a phone. Mapbox draws maps and is never a source of hours
 - `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
-- expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
 - expo-file-system, which Expo already builds in: the copy of a trip kept for offline (`src/components/trip/saved-trip.ts`)
+- expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Used on the sign-up screens. Google and email sign-in work on an iPhone; Apple has not been tried
 - The rest of Phase 1's native packages. No code uses them yet, and they have not been compiled or run on a phone. Their permission messages are in `app.json`; keep them true to the PRD:
   - expo-video: the one player for every clip
   - expo-image-picker (system picker) and expo-media-library (photo import, choosing clips to post, saving story cards)

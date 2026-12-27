@@ -10,16 +10,27 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { disabledOpacity, plusCard, radius, size, space } from '@/constants/layout';
+import type { Account } from '@/lib/shapes';
 
 type PlusSheetProps = {
   visible: boolean;
   onClose: () => void;
-  /** Accounts under 18 cannot post. The card stays, locked, with the reason */
-  postingLocked: boolean;
+  /** Why this person can't post, or null. The card stays, locked, with the reason */
+  postingLock: PostingLock | null;
+};
+
+/** Upload terms are not here. Post a clip asks for those itself, so the card has to open. */
+export type PostingLock = Exclude<NonNullable<Account['postingLockedBy']>, 'terms-not-accepted'>;
+
+const lockReasons: Record<PostingLock, string> = {
+  'under-18': 'Opens when you turn 18.',
+  'no-verified-phone': 'Opens when you confirm a US phone number.',
+  strikes: 'Closed, because clips from this account broke the rules.',
 };
 
 /** Plus: the two things you can make (mock 6.1, and 6.2 when posting is locked). */
-export function PlusSheet({ visible, onClose, postingLocked }: PlusSheetProps) {
+export function PlusSheet({ visible, onClose, postingLock }: PlusSheetProps) {
+  const locked = postingLock !== null;
   const open = (href: Href) => {
     onClose();
     router.push(href);
@@ -31,16 +42,16 @@ export function PlusSheet({ visible, onClose, postingLocked }: PlusSheetProps) {
         <PlusCard
           title="Post a clip"
           message={
-            postingLocked
-              ? 'Opens when you turn 18.'
+            postingLock
+              ? lockReasons[postingLock]
               : 'Up to 20 clips, 5 to 90 seconds each. Yours only.'
           }
-          locked={postingLocked}
+          locked={locked}
           onPress={() => open('/post')}
           preview={
             <Image
               source={require('@/assets/images/plus-post-a-clip.jpg')}
-              style={[styles.preview, postingLocked && styles.lockedPreview]}
+              style={[styles.preview, locked && styles.lockedPreview]}
             />
           }
         />
