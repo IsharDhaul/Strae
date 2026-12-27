@@ -84,6 +84,7 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 | D7 | Colour scheme and finish | Decided: Black, with the Flat finish. Light mode will be redesigned later, so Phase 1 is dark only | Nothing now |
 | D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pexels gives footage, Pixabay gives music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The server for the nightly run is still to pick | C10's nightly run, until a server is picked |
 | D9 | A domain for the policy pages, community rules and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
+| D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it (PRD open question 21) | Open. All three. Put off on December 26, 2026, to settle next | Nothing now. S7 and S8 follow today's rule, which hides these places. A yes to the proposal means a new piece of work: screens 11.10 to 11.13, and Alex's nightlife and vote rules |
 
 Ishar enrolling in the Apple Developer Program is now the first thing to do, because nothing runs on a phone without it.
 

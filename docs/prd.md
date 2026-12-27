@@ -1295,6 +1295,10 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 18. Does a member under 18 count in a vote on an 18+ place? Screen 11.13 doesn't ask them to vote and counts only the others, so "more than half" would be of the members who are asked. The vote rule in R28 doesn't say.
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
+21. **To decide next, by all three of us:** how much of an 18+ place should someone under 18 see in their own group's trip? It covers questions 17 and 18. Nothing changes until it is settled.
+    - **Now:** they see "This place is 18+" with no name, photo or other detail, and aren't asked to vote (section 6.3, R19, screens 11.10 to 11.13). The chat leaves them out of the count, but the database still counts them.
+    - **Ishar's proposal:** inside their own trip they see a bar's or club's name, time and pin, with an age label that follows local rules. It never shows in Reels, search or suggestions, and its clips and photos stay hidden. Casinos and adult venues stay hidden everywhere. Everyone's vote counts the same, with three answers: "Yes, I'm in", "Yes, go without me" and "No". Someone under 18 isn't offered "I'm in" for these places.
+    - **If yes:** it changes rule 14, section 6.3, R19, R28 and rule 8 in `CLAUDE.md`, so a second co-founder has to agree. Screens 11.10 to 11.13 are redrawn, and the database rules that hide nightlife and count votes change. A lawyer checks it before launch.
 
 ## 20. Changing this file
 
