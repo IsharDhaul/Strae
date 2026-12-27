@@ -1,4 +1,4 @@
-// New trip (mock 4.14). It starts from nothing, a clip, a saved place or a draft, and the way in only
+// New trip (mock 4.14). It starts from nothing, a clip, a city, a saved place or a draft, and the way in only
 // decides what is filled in. A field opens in place: Where and Starting from become a search, and When
 // becomes the calendar's month.
 
@@ -24,13 +24,13 @@ import { colors } from '@/constants/colors';
 import { sheet, size, space } from '@/constants/layout';
 import { getAccount } from '@/lib/data/account';
 import { getClip } from '@/lib/data/feed';
-import { search } from '@/lib/data/search';
+import { getPageSubject, search } from '@/lib/data/search';
 import { createInvite, createTrip, getLikedClipCount, getTrip, getWantToGo, updateTrip } from '@/lib/data/trips';
 import { today } from '@/lib/dates';
 import type { City, Day, NewTrip, Person, StartsFrom, Trip, TripDates, WantToGo } from '@/lib/shapes';
 
-export const startKinds = ['nothing', 'clip', 'want-to-go', 'draft'] as const;
-/** `id` is the clip, the Want to go entry or the trip. */
+export const startKinds = ['nothing', 'clip', 'city', 'want-to-go', 'draft'] as const;
+/** `id` is the clip, the city, the Want to go entry or the trip. */
 export type Start = { from: (typeof startKinds)[number]; id: string };
 
 type NewTripSheetProps = {
@@ -75,6 +75,10 @@ async function fillFrom({ from, id }: Start): Promise<Filled> {
     case 'clip': {
       const { city } = await getClip(id);
       return { ...blank, city, startedFrom: { kind: 'clip', clipId: id } };
+    }
+    case 'city': {
+      const what = await getPageSubject('city', id);
+      return what.kind === 'city' ? { ...blank, city: what.city } : blank;
     }
     case 'want-to-go': {
       const entry = (await getWantToGo()).find((saved) => saved.id === id);
