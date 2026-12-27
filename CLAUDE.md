@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-The repo is still the Expo starter app. The database tables are in the real Supabase project. Only the cities and places are filled in. There is no feed, sign-in or itinerary code, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+Many screens are built and run on an iPhone: sign-up to the username, the globe, Reels, Trips, a trip, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting uploads nothing, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -32,10 +32,10 @@ Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
 - expo-dev-client and Mapbox (`@rnmapbox/maps`), in the build that runs on Ishar's iPhone. Mapbox draws maps and is never a source of hours
 - `@shopify/react-native-skia`, which draws the globe in `src/components/globe/`. Use that globe; never make a second one. It runs on Ishar's iPhone, and needs a build made on or after 26 December's globe build
-- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
+- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes
 - expo-file-system, which Expo already builds in: the copy of a trip kept for offline (`src/components/trip/saved-trip.ts`)
 - expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Used on the sign-up screens. Google and email sign-in work on an iPhone; Apple has not been tried
-- The rest of Phase 1's native packages. No code uses them yet, and they have not been compiled or run on a phone. Their permission messages are in `app.json`; keep them true to the PRD:
+- The rest of Phase 1's native packages, all in the iPhone build. Reels and Post a clip use expo-video, expo-image-picker and expo-media-library; check before assuming the others are in use. Their permission messages are in `app.json`; keep them true to the PRD:
   - expo-video: the one player for every clip
   - expo-image-picker (system picker) and expo-media-library (photo import, choosing clips to post, saving story cards)
   - expo-location: only while the app is open. No background location
