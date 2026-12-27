@@ -581,6 +581,10 @@ export type JourneyLeg = {
   routeLine: RouteLine | null;
   /** For one person. */
   fare: Price | null;
+  /** What the reveal calls this leg, such as "Down the Grand Canal". Left out, the ends name it. */
+  title?: string;
+  /** Places the line passes on the way, named on the reveal's map. */
+  passes?: { name: string; latitude: number; longitude: number }[];
 };
 
 /** Only ever a plan that passed the validator (PRD rule 11). */

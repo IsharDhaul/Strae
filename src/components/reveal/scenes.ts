@@ -76,7 +76,7 @@ function journeyScene(leg: JourneyLeg): Scene | null {
   const card: Card = {
     kind: 'journey',
     mode: leg.mode,
-    title: isWithinCity ? `${MODE_WORDS[leg.mode]} to ${to}` : `${nameOf(leg.from)} to ${nameOf(leg.to)}`,
+    title: leg.title ?? (isWithinCity ? `${MODE_WORDS[leg.mode]} to ${to}` : `${nameOf(leg.from)} to ${nameOf(leg.to)}`),
     detail: isWithinCity ? `${service}, from ${from}` : `${service}, ${weekdayName(leg.day)} ${clock(leg.departsAt)}`,
     facts,
   };
@@ -87,6 +87,12 @@ function journeyScene(leg: JourneyLeg): Scene | null {
     bounds,
     pins: [
       { id: `${leg.id}-from`, at: line[0], name: isWithinCity ? from : nameOf(leg.from), number: null },
+      ...(leg.passes ?? []).map(({ name, latitude, longitude }): RevealPin => ({
+        id: `${leg.id}-${name}`,
+        at: [longitude, latitude],
+        name,
+        number: null,
+      })),
       { id: `${leg.id}-to`, at: line[line.length - 1], name: isWithinCity ? to : nameOf(leg.to), number: null },
     ],
     opening: card,
