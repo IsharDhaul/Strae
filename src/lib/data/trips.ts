@@ -94,6 +94,7 @@ export async function getTrip(tripId: string): Promise<Trip> {
     ...summary,
     ownerId: row.owner_id ?? '',
     contributorIds: row.members.filter((member) => member.is_contributor).map((member) => member.user_id),
+    joinedAt: Object.fromEntries(row.members.map((member) => [member.user_id, member.joined_at])),
     budget: toMoney(row.budget_amount, row.budget_currency),
     startsFrom: row.starts_from ? { kind: 'city', city: toCity(row.starts_from) } : { kind: 'home' },
     straeMaySuggest: row.strae_may_suggest,
@@ -371,7 +372,7 @@ export async function removeStop(tripId: string, stopId: string): Promise<PlanCh
 
 // ---------- Trips ----------
 
-const SUMMARY = `id, name, starts_on, ends_on, plan_checked_at, city:cities!trips_city_id_fkey(${CITY}), members:trip_members(user_id, is_contributor, vote_notifications, keep_offline, person:people!trip_members_user_id_fkey(${PERSON})), polls:trip_polls(id), ideas:trip_ideas(id)` as const;
+const SUMMARY = `id, name, starts_on, ends_on, plan_checked_at, city:cities!trips_city_id_fkey(${CITY}), members:trip_members(user_id, joined_at, is_contributor, vote_notifications, keep_offline, person:people!trip_members_user_id_fkey(${PERSON})), polls:trip_polls(id), ideas:trip_ideas(id)` as const;
 
 type SummaryRow = {
   id: string;
