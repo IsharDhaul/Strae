@@ -1,19 +1,19 @@
 // The frame around every step after Welcome: the globe's place, Back with the progress line, a
 // title, and one button that stays above the keyboard.
 
-import { router } from 'expo-router';
-import { CaretLeft } from 'phosphor-react-native/src/icons/CaretLeft';
-import type { ReactNode } from 'react';
+import { useNavigation } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { NavButton } from '@/components/ui/nav-button';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
-import { navMargin, radius, screenMargin, size, space } from '@/constants/layout';
+import { screenMargin, size, space } from '@/constants/layout';
 
-import { GlobePlace } from './globe-place';
-import { aboveKeyboard, horizon, progress, textInset } from './sizes';
+import { GlobePlace, type GlobePlaceProps } from './globe-place';
+import { useGlobePlace } from './globe-stage';
+import { aboveKeyboard, horizon, textInset } from './sizes';
+import { StepHeader } from './step-header';
 
 type StepProps = {
   title: string;
@@ -22,51 +22,41 @@ type StepProps = {
   done?: number;
   /** Off once going back could change nothing */
   canGoBack?: boolean;
+  /** The globe over the words. Left out, it is the horizon */
+  globe?: GlobePlaceProps;
+  /** A button at the top right, such as Skip */
+  end?: ReactNode;
   /** What went wrong, in red under the content */
   problem?: string | null;
   children?: ReactNode;
   footer?: ReactNode;
 };
 
-export function Step({ title, message, done, canGoBack = true, problem, children, footer }: StepProps) {
+export function Step({ title, message, done, canGoBack = true, globe = { at: 'horizon' }, end, problem, children, footer }: StepProps) {
   const { height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const isStop = done === undefined;
+  const { words } = useGlobePlace(globe.at);
+  // Someone who comes back to finish starts here, with no step before it. Later steps don't change that.
+  const navigation = useNavigation();
+  const [hasBefore] = useState(() => (navigation.getState()?.index ?? 0) > 0);
   const underFooter = bottom + space.s8;
 
   return (
     <View style={styles.screen}>
-      <GlobePlace at="horizon" />
+      <GlobePlace {...globe} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         // The room kept for the home indicator is not needed above a keyboard.
         keyboardVerticalOffset={aboveKeyboard - underFooter}
         style={styles.fill}>
-        <View style={[styles.header, { marginTop: top }]}>
-          {!isStop && canGoBack && (
-            <NavButton
-              label="Back"
-              icon={<CaretLeft size={size.iconSmall} color={colors.ink} weight="bold" />}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
-            />
-          )}
-          {!isStop && (
-            <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel="Setting up your account"
-              accessibilityValue={{ min: 0, max: 100, now: Math.round(done * 100) }}
-              style={[styles.track, !canGoBack && styles.trackAlone]}>
-              <View style={[styles.done, { width: `${done * 100}%` }]} />
-            </View>
-          )}
-        </View>
+        <StepHeader done={done} canGoBack={!isStop && canGoBack && hasBefore} end={end} />
         <ScrollView
           alwaysBounceVertical={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
-            { paddingTop: Math.max(space.s24, height * (isStop ? horizon.stopTitle : horizon.title) - top - size.navButton) },
+            { paddingTop: Math.max(space.s24, (isStop ? height * horizon.stopTitle : words) - top - size.navButton) },
           ]}
           style={styles.fill}>
           <Text type="title1" accessibilityRole="header">
@@ -97,30 +87,6 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: progress.gap,
-    height: size.navButton,
-    paddingLeft: navMargin,
-    paddingRight: navMargin + progress.end,
-  },
-  track: {
-    flex: 1,
-    height: progress.height,
-    borderRadius: radius.capsule,
-    backgroundColor: colors.grabber,
-    overflow: 'hidden',
-  },
-  // Keeps the line where it was on the steps that have a Back button.
-  trackAlone: {
-    marginLeft: size.navButton + progress.gap,
-  },
-  done: {
-    height: '100%',
-    borderRadius: radius.capsule,
-    backgroundColor: colors.ink,
   },
   content: {
     flexGrow: 1,

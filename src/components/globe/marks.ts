@@ -30,8 +30,6 @@ const drawn = {
 const strength = { route: 0.26, leg: 0.9 };
 /** Marks fade out as they near the edge. */
 const fade = { gone: 0.04, over: 0.25 };
-/** Names never crowd the globe: the current leg's first, then the rest while there is room. */
-const mostNames = 3;
 const nameGap = 9;
 const planeShape =
   'M0-9.5c1 0 1.7 1.2 1.7 3v3.4l7.6 4.6v2l-7.6-2.3v3.6l2.3 1.8v1.6L0 6.6l-4 1.2V6.2l2.3-1.8V.8l-7.6 2.3v-2l7.6-4.6v-3.4c0-1.8.7-3 1.7-3z';
@@ -103,8 +101,12 @@ export type Scene = {
   routes: Arc[];
   /** The leg being flown, and how far along it the plane is */
   leg: { arc: Arc; share: number; planeOpacity: number } | null;
-  /** Which marks are named first: the two ends of that leg */
+  /** A route being drawn from its start, up to this share of it */
+  drawing: { arcs: Arc[]; share: number; opacity: number } | null;
+  /** Which marks are named first: the two ends of that leg, or the newest trip */
   namedFirst: number[];
+  /** Names never crowd the globe. The rest follow while there is room, up to this many */
+  mostNames: number;
 };
 
 type Box = [number, number, number, number];
@@ -116,15 +118,16 @@ function overlaps(a: Box, b: Box) {
 
 export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>) {
   'worklet';
-  const { width, height, x, y, radius, turn, marks, nameWidths, routes, leg, namedFirst } = scene;
+  const { width, height, x, y, radius, turn, marks, nameWidths, routes, leg, drawing, namedFirst, mostNames } = scene;
   const recorder = Skia.PictureRecorder();
   const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, width, height));
 
-  const pathOf = (arcs: Arc[]) => {
+  const pathOf = (arcs: Arc[], share = 1) => {
     const path = Skia.PathBuilder.Make();
+    let left = arcs.reduce((sum, { points }) => sum + points.length, 0) * share;
     for (const { points } of arcs) {
       let isOpen = false;
-      for (let i = 0; i < points.length; i += 3) {
+      for (let i = 0; i < points.length && left > 0; i += 3, left -= 3) {
         const seen = see(turn, points[i], points[i + 1], points[i + 2]);
         if (!inSight(seen)) {
           isOpen = false;
@@ -140,6 +143,11 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
   };
 
   canvas.drawPath(pathOf(routes), brushes.route);
+  if (drawing) {
+    brushes.leg.setAlphaf(strength.leg * drawing.opacity);
+    canvas.drawPath(pathOf(drawing.arcs, drawing.share), brushes.leg);
+    brushes.leg.setAlphaf(strength.leg);
+  }
 
   const taken: Box[] = [];
   if (leg) {

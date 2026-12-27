@@ -11,34 +11,38 @@ import {
   Picture,
   Rect,
   Shader,
-  useImage,
   vec,
 } from '@shopify/react-native-skia';
 import { useCallback, useEffect, useImperativeHandle, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { colors } from '@/constants/colors';
 import { size, space } from '@/constants/layout';
-import { timings } from '@/constants/motion';
+import { springConfig, springs, timings } from '@/constants/motion';
 import type { City } from '@/lib/shapes';
 
+import { useGlobeCamera } from './camera';
 import { makeEarth } from './earth';
 import { makeArc, see, toVector, turnTo } from './geometry';
 import { drawMarks, makeBrushes, type Mark } from './marks';
+import { usePictures } from './pictures';
 import type { GlobeProps } from './props';
 import { describeGlobe, placeActions } from './spoken';
 import { useGlobeMotion } from './use-globe-motion';
 
+export { useGlobeCamera, type GlobeCamera } from './camera';
 export type { GlobeHandle, GlobeProps } from './props';
 
-const pictures = {
-  land: require('@/assets/globe/land.jpg'),
-  lights: require('@/assets/globe/lights.jpg'),
-  glow: require('@/assets/globe/glow.jpg'),
-};
 const sampling = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
 const earth = makeEarth();
 /** The screen's colour, and the same colour see-through */
@@ -60,15 +64,20 @@ export function Globe({
   middle = height / 2,
   start = mockStart,
   spin = mockSpin,
+  camera,
+  move = springs.globe,
+  plane = true,
+  newest,
+  names = 3,
+  nameHome = false,
   active = true,
   interactive = true,
   onLegChange,
+  onTurned,
   onPressCity,
 }: GlobeProps) {
-  const land = useImage(pictures.land);
-  const lights = useImage(pictures.lights);
-  const glow = useImage(pictures.glow);
-  const isReady = land !== null && lights !== null && glow !== null;
+  const pictures = usePictures();
+  const isReady = pictures !== null;
 
   const { fontScale } = useWindowDimensions();
   const brushes = useMemo(() => makeBrushes(Math.min(largestText, fontScale)), [fontScale]);
@@ -79,11 +88,18 @@ export function Globe({
     const seen = new Map(legs.map(({ from, to }, i) => [[from.id, to.id].sort().join(), arcs[i]]));
     return [...seen.values()];
   }, [arcs, legs]);
-  const marks = useMemo(() => marksOf(data, home), [data, home]);
+  const marks = useMemo(() => marksOf(data, home, nameHome), [data, home, nameHome]);
   const legEnds = useMemo(
     () => legs.map((leg) => [leg.to, leg.from].map(({ id }) => marks.findIndex(({ city }) => city?.id === id))),
     [legs, marks],
   );
+  const newestArcs = useMemo(() => arcs.filter((_, i) => legs[i].pastTripId === newest), [arcs, legs, newest]);
+  const newestMarks = useMemo(() => {
+    const ids = new Set(
+      (data?.lights ?? []).filter(({ pastTripIds }) => newest && pastTripIds.includes(newest)).map(({ city }) => city.id),
+    );
+    return marks.flatMap(({ city }, i) => (city && ids.has(city.id) ? [i] : []));
+  }, [data, marks, newest]);
   const nameWidths = useMemo(
     () => marks.map(({ name }) => (name === null ? 0 : brushes.font.measureText(name).width)),
     [brushes, marks],
@@ -97,18 +113,50 @@ export function Globe({
   );
   useEffect(() => onLeg(0), [onLeg]);
 
-  const { latitude, longitude, zoom, legIndex, legAge, legMs, opacity, reducedMotion, pan, pinch, turnToPlace } =
-    useGlobeMotion({ start, radius, spin, legCount: legs.length, active: active && isReady, onLeg });
+  const own = useGlobeCamera({ start, radius, middle });
+  const view = camera ?? own;
+  const { latitude, longitude, zoom } = view;
+  const { legIndex, legAge, legMs, opacity, reducedMotion, pan, pinch, turnToPlace } = useGlobeMotion({
+    camera: view,
+    radius,
+    spin,
+    legCount: plane ? legs.length : 0,
+    active: active && isReady,
+    onLeg,
+    onTurned,
+  });
+
+  // Moves to where this screen wants it. The screen before may have left it somewhere else.
+  const { radius: shownRadius, middle: shownMiddle } = view;
+  useEffect(() => {
+    if (!active) return;
+    const go = (to: number) => (reducedMotion ? to : withSpring(to, springConfig(move)));
+    shownRadius.set(go(radius));
+    shownMiddle.set(go(middle));
+    if (camera) zoom.set(go(1));
+  }, [active, camera, middle, move, radius, reducedMotion, shownMiddle, shownRadius, zoom]);
+
+  const drawn = useSharedValue(1);
+  useEffect(() => {
+    if (!newest) return;
+    drawn.set(0);
+    drawn.set(
+      withTiming(1, {
+        duration: (reducedMotion ? timings.reducedMotionFade : timings.routeMin) * 1000,
+        easing: Easing.inOut(Easing.quad),
+      }),
+    );
+  }, [drawn, newest, reducedMotion]);
 
   useImperativeHandle(ref, () => ({ turnTo: (place) => scheduleOnUI(turnToPlace, place) }));
 
   const uniforms = useDerivedValue(() => {
     const [right, up, near] = turnTo({ latitude: latitude.get(), longitude: longitude.get() });
-    return { middle: [width / 2, middle], radius: radius * zoom.get(), right, up, near };
+    return { middle: [width / 2, shownMiddle.get()], radius: shownRadius.get() * zoom.get(), right, up, near };
   });
 
   const picture = useDerivedValue(() => {
-    const arc = arcs[legIndex.get()];
+    const arc = plane ? arcs[legIndex.get()] : undefined;
     // With Reduce Motion the plane waits where the leg ends, and fades in there.
     const planeOpacity = reducedMotion ? Math.min(1, legAge.get() / (timings.reducedMotionFade * 1000)) : 1;
     const share = reducedMotion ? 1 : legAge.get() / legMs;
@@ -117,14 +165,19 @@ export function Globe({
         width,
         height,
         x: width / 2,
-        y: middle,
-        radius: radius * zoom.get(),
+        y: shownMiddle.get(),
+        radius: shownRadius.get() * zoom.get(),
         turn: turnTo({ latitude: latitude.get(), longitude: longitude.get() }),
         marks,
         nameWidths,
         routes,
         leg: arc ? { arc, share, planeOpacity } : null,
-        namedFirst: legEnds[legIndex.get()] ?? [],
+        drawing:
+          newestArcs.length > 0
+            ? { arcs: newestArcs, share: reducedMotion ? 1 : drawn.get(), opacity: reducedMotion ? drawn.get() : 1 }
+            : null,
+        namedFirst: newest ? newestMarks : plane ? (legEnds[legIndex.get()] ?? []) : [],
+        mostNames: names,
       },
       brushes,
     );
@@ -143,14 +196,14 @@ export function Globe({
       'worklet';
       if (!onPressCity) return;
       const turn = turnTo({ latitude: latitude.get(), longitude: longitude.get() });
-      const shownRadius = radius * zoom.get();
+      const zoomed = radius * zoom.get();
       // The touch square starts at the globe's top left corner, not the picture's.
       let nearest = -1;
       let nearestDistance: number = size.touch / 2;
       marks.forEach(({ at, city }, index) => {
         const [x, y, z] = see(turn, at[0], at[1], at[2]);
         if (city === null || z < 0.1) return;
-        const distance = Math.hypot(x * shownRadius + radius - event.x, radius - y * shownRadius - event.y);
+        const distance = Math.hypot(x * zoomed + radius - event.x, radius - y * zoomed - event.y);
         if (distance < nearestDistance) {
           nearest = index;
           nearestDistance = distance;
@@ -164,7 +217,8 @@ export function Globe({
   });
   const gestures = useSimultaneousGestures(pan, pinch, tap);
 
-  const shown = useSharedValue(0);
+  // Already in for a second globe, which then has to be there from its first frame.
+  const shown = useSharedValue(isReady ? 1 : 0);
   useEffect(() => {
     if (isReady) shown.set(withTiming(1, { duration: timings.slowFade * 1000 }));
   }, [isReady, shown]);
@@ -181,13 +235,13 @@ export function Globe({
 
   const globe = (
     <Animated.View pointerEvents="none" style={[{ width, height }, fade]}>
-      {isReady && (
+      {pictures && (
         <Canvas style={{ width, height }}>
           <Fill>
             <Shader source={earth} uniforms={uniforms}>
-              <ImageShader image={land} fit="none" tx="repeat" ty="clamp" sampling={sampling} />
-              <ImageShader image={lights} fit="none" tx="repeat" ty="clamp" sampling={sampling} />
-              <ImageShader image={glow} fit="none" tx="repeat" ty="clamp" sampling={sampling} />
+              <ImageShader image={pictures.land} fit="none" tx="repeat" ty="clamp" sampling={sampling} />
+              <ImageShader image={pictures.lights} fit="none" tx="repeat" ty="clamp" sampling={sampling} />
+              <ImageShader image={pictures.glow} fit="none" tx="repeat" ty="clamp" sampling={sampling} />
             </Shader>
           </Fill>
           <Picture picture={picture} />
@@ -240,14 +294,14 @@ function legsOf(data: GlobeProps['data']): { from: City; to: City; pastTripId: s
   );
 }
 
-function marksOf(data: GlobeProps['data'], home: GlobeProps['home']): Mark[] {
+function marksOf(data: GlobeProps['data'], home: GlobeProps['home'], nameHome: boolean): Mark[] {
   const been = (data?.lights ?? []).map(({ city }): Mark => ({ kind: 'light', at: toVector(city), name: city.name, city }));
   // Somewhere been and wanted again is a light.
   const beenIds = new Set((data?.lights ?? []).map(({ city }) => city.id));
   const wanted = (data?.rings ?? [])
     .filter(({ id }) => !beenIds.has(id))
     .map((city): Mark => ({ kind: 'ring', at: toVector(city), name: null, city }));
-  const own: Mark[] = home ? [{ kind: 'home', at: toVector(home), name: null, city: null }] : [];
+  const own: Mark[] = home ? [{ kind: 'home', at: toVector(home), name: nameHome ? 'Home' : null, city: null }] : [];
   return [...been, ...wanted, ...own];
 }
 

@@ -3,6 +3,8 @@
 
 import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 
+import type { City } from '@/lib/cities';
+import type { FoundTrip } from '@/lib/photo-import/trips';
 import type { CodeAddress, Day } from '@/lib/shapes';
 
 type Draft = {
@@ -13,9 +15,24 @@ type Draft = {
   birthDate: Day | null;
   /** The sign-up sheet shows the terms. "I have an account" goes past it */
   sawTerms: boolean;
+  /** What the photo import found, oldest first, with any changes made in the review */
+  trips: FoundTrip[];
+  /** Cities added by hand, in the order they were added */
+  places: City[];
+  /** Past trips already saved from here, so going back and changing one doesn't save it twice */
+  savedIds: string[];
 };
 
-const empty: Draft = { address: null, sentAt: 0, suggestedName: '', birthDate: null, sawTerms: false };
+const empty: Draft = {
+  address: null,
+  sentAt: 0,
+  suggestedName: '',
+  birthDate: null,
+  sawTerms: false,
+  trips: [],
+  places: [],
+  savedIds: [],
+};
 
 type DraftValue = { draft: Draft; change: (changes: Partial<Draft>) => void; clear: () => void };
 

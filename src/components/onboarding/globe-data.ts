@@ -1,0 +1,62 @@
+// What onboarding's globe shows: lights for the cities of each trip, and routes out from home and
+// back. Only ever drawn for the person themselves, because it shows where home is (PRD rule 20).
+
+import type { GlobeProps } from '@/components/globe';
+import { milesBetween, type City as ListedCity } from '@/lib/cities';
+import { stopsOf, type FoundTrip } from '@/lib/photo-import/trips';
+import type { City } from '@/lib/shapes';
+
+type GlobeData = NonNullable<GlobeProps['data']>;
+type Trip = { id: string; cities: (ListedCity | City)[] };
+
+/** Places this close together all show at once when the globe faces one of them. */
+const sideMiles = 4000;
+
+const shown = (city: ListedCity | City): City => ({ region: null, photo: null, ...city });
+
+export function globeOf(trips: Trip[], home: ListedCity | null): GlobeData {
+  const lights = new Map<number, GlobeData['lights'][number]>();
+  for (const { id, cities } of trips) {
+    for (const city of cities) {
+      const light = lights.get(city.id) ?? { city: shown(city), pastTripIds: [] };
+      light.pastTripIds.push(id);
+      lights.set(city.id, light);
+    }
+  }
+  return {
+    counts: { cities: 0, countries: 0, daysAway: null, miles: 0 },
+    lights: [...lights.values()],
+    rings: [],
+    routes: trips.map(({ id, cities }) => ({
+      pastTripId: id,
+      name: '',
+      cities: (home ? [home, ...cities, home] : cities).map(shown),
+    })),
+  };
+}
+
+export const tripsOnGlobe = (trips: FoundTrip[]): Trip[] =>
+  trips.map((trip) => ({ id: trip.id, cities: stopsOf(trip).map(({ city }) => city) }));
+
+/** The middle of some places, for the globe to face. Null for none. */
+function middleOf(places: { latitude: number; longitude: number }[]) {
+  if (places.length === 0) return null;
+  const radians = Math.PI / 180;
+  let [x, y, z] = [0, 0, 0];
+  for (const { latitude, longitude } of places) {
+    x += Math.cos(latitude * radians) * Math.cos(longitude * radians);
+    y += Math.cos(latitude * radians) * Math.sin(longitude * radians);
+    z += Math.sin(latitude * radians);
+  }
+  return { latitude: Math.atan2(z, Math.hypot(x, y)) / radians, longitude: Math.atan2(y, x) / radians };
+}
+
+/** Faces as many of these places as one side of the Earth can show. */
+export function bestView(places: { latitude: number; longitude: number }[]) {
+  let most: typeof places = [];
+  for (const place of places) {
+    const near = places.filter((other) => milesBetween(place, other) < sideMiles);
+    if (near.length > most.length) most = near;
+  }
+  return middleOf(most);
+}

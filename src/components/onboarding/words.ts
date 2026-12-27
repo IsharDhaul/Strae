@@ -52,3 +52,40 @@ export function problemWith(error: unknown, otherwise: string): string {
       return otherwise;
   }
 }
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function shortDay(day: Day, parts: 'day' | 'month' | 'year' = 'year'): string {
+  const [year, month, date] = day.split('-').map(Number);
+  if (parts === 'day') return `${date}`;
+  return parts === 'month' ? `${date} ${months[month - 1]}` : `${date} ${months[month - 1]} ${year}`;
+}
+
+/** "3 to 11 Apr 2025", saying the month and year twice only when they differ. */
+export function tripDates(first: Day, last: Day): string {
+  if (first === last) return shortDay(last);
+  const parts = first.slice(0, 7) === last.slice(0, 7) ? 'day' : first.slice(0, 4) === last.slice(0, 4) ? 'month' : 'year';
+  return `${shortDay(first, parts)} to ${shortDay(last)}`;
+}
+
+/** "Dec 2021" */
+export function monthOf(day: Day): string {
+  return `${months[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+}
+
+export function howMany(number: number, one: string, many = `${one}s`): string {
+  return `${number.toLocaleString('en-US')} ${number === 1 ? one : many}`;
+}
+
+const small = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+
+/** A number that starts a sentence. */
+export function spelled(number: number): string {
+  return small[number] ?? number.toLocaleString('en-US');
+}
+
+/** 1st, 2nd, 3rd, 11th */
+export function place(number: number): string {
+  const ending = number % 100 >= 11 && number % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][number % 10] ?? 'th');
+  return `${number}${ending}`;
+}
