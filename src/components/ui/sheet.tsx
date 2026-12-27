@@ -32,6 +32,10 @@ export type SheetProps = {
   title: string;
   /** For a tall sheet that is a page of its own, such as New trip. Every other sheet floats */
   edgeToEdge?: boolean;
+  /** Takes the place of the title and the close button. `title` is then only read aloud */
+  header?: ReactNode;
+  /** Lets a photograph reach the edges. The content brings its own padding */
+  flush?: boolean;
   children: ReactNode;
 };
 
@@ -72,6 +76,8 @@ function SheetSurface({
   onClosed,
   title,
   edgeToEdge = false,
+  header,
+  flush = false,
   children,
 }: SheetProps & { onClosed: () => void }) {
   const reducedMotion = useReducedMotion();
@@ -162,25 +168,28 @@ function SheetSurface({
       <GestureDetector gesture={pan}>
         <Animated.View
           accessibilityViewIsModal
+          accessibilityLabel={header === undefined ? undefined : title}
           onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
           style={[styles.place, edgeToEdge && styles.edgePlace, sheetStyle]}>
           <Glass
             kind="raised"
             radius={edgeToEdge ? radius.screen : radius.floatingSheet}
-            style={[styles.sheet, edgeToEdge && styles.edgeSheet]}>
+            style={[styles.sheet, edgeToEdge && styles.edgeSheet, flush && styles.flushSheet]}>
             <View style={styles.grabber} />
-            <View style={styles.header}>
-              <Text type="title2" accessibilityRole="header" style={styles.title}>
-                {title}
-              </Text>
-              <PressScale
-                accessibilityLabel="Close"
-                hitSlop={(size.touch - sheet.close) / 2}
-                onPress={onClose}
-                style={styles.close}>
-                <X size={sheet.closeIcon} color={colors.ink2} weight="bold" />
-              </PressScale>
-            </View>
+            {header !== undefined ? header : (
+              <View style={styles.header}>
+                <Text type="title2" accessibilityRole="header" style={styles.title}>
+                  {title}
+                </Text>
+                <PressScale
+                  accessibilityLabel="Close"
+                  hitSlop={(size.touch - sheet.close) / 2}
+                  onPress={onClose}
+                  style={styles.close}>
+                  <X size={sheet.closeIcon} color={colors.ink2} weight="bold" />
+                </PressScale>
+              </View>
+            )}
             {children}
           </Glass>
         </Animated.View>
@@ -217,9 +226,14 @@ const styles = StyleSheet.create({
   edgeSheet: {
     paddingBottom: sheet.paddingBottom + radius.screen,
   },
+  flushSheet: {
+    paddingTop: 0,
+    paddingHorizontal: 0,
+  },
   grabber: {
     position: 'absolute',
     top: sheet.grabber.top,
+    zIndex: 1,
     alignSelf: 'center',
     width: sheet.grabber.width,
     height: sheet.grabber.height,
