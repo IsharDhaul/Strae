@@ -4,7 +4,6 @@ import { AirplaneTilt } from 'phosphor-react-native/src/icons/AirplaneTilt';
 import { Boat } from 'phosphor-react-native/src/icons/Boat';
 import { Bus } from 'phosphor-react-native/src/icons/Bus';
 import { Car } from 'phosphor-react-native/src/icons/Car';
-import { Moon } from 'phosphor-react-native/src/icons/Moon';
 import { PersonSimpleWalk } from 'phosphor-react-native/src/icons/PersonSimpleWalk';
 import { Plus } from 'phosphor-react-native/src/icons/Plus';
 import { Subway } from 'phosphor-react-native/src/icons/Subway';
@@ -12,6 +11,7 @@ import { Train } from 'phosphor-react-native/src/icons/Train';
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { MoonTile } from '@/components/trip/hidden-place';
 import { stopRow } from '@/components/trip/sizes';
 import { clock, distanceText, moneyText, shortDay, weekdayName } from '@/components/trip/words';
 import { IconButton } from '@/components/trips/icon-button';
@@ -20,7 +20,7 @@ import { counted } from '@/components/trips/words';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
-import { radius, screenMargin, size, space } from '@/constants/layout';
+import { radius, screenMargin, space } from '@/constants/layout';
 import type { PlanDay, Stop, TransportMode } from '@/lib/shapes';
 
 const modes: Record<TransportMode, { Icon: typeof Bus; word: string }> = {
@@ -121,9 +121,7 @@ function HiddenStopRow({ stop, number }: { stop: Stop; number: number }) {
           The others can see it.
         </Text>
       </View>
-      <View style={styles.moon}>
-        <Moon size={size.iconSmall} color={colors.ink2} />
-      </View>
+      <MoonTile size={stopRow.thumbnail} radius={stopRow.thumbnailRadius} />
     </View>
   );
 }
@@ -204,14 +202,6 @@ const styles = StyleSheet.create({
   words: {
     flex: 1,
     paddingBottom: space.s12,
-  },
-  moon: {
-    width: stopRow.thumbnail,
-    height: stopRow.thumbnail,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: stopRow.thumbnailRadius,
-    backgroundColor: colors.s3,
   },
   way: {
     flexDirection: 'row',
