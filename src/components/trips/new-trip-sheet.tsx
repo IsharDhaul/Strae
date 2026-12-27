@@ -308,7 +308,7 @@ type CityFieldProps = { label: string } & (
 type Choice = { key: string; name: string; detail: string; pick: () => void };
 
 /** A field being filled in: your saved places first, then whatever matches as you type. */
-function CityField(props: CityFieldProps) {
+export function CityField(props: CityFieldProps) {
   const [text, setText] = useState('');
   const [saved, setSaved] = useState<WantToGo[]>([]);
   const [found, setFound] = useState<{ text: string; cities: City[] } | null>(null);
@@ -425,7 +425,7 @@ function CityField(props: CityFieldProps) {
 }
 
 /** First tap leaves, second tap comes back. A day before the first starts again. */
-function DatePicker({ dates, onPick }: { dates: TripDates | null; onPick: (dates: TripDates | null) => void }) {
+export function DatePicker({ dates, onPick }: { dates: TripDates | null; onPick: (dates: TripDates | null) => void }) {
   const now = today();
   const [month, setMonth] = useState(monthOf(dates?.startsOn ?? now));
   const [leaves, setLeaves] = useState<Day | null>(null);
