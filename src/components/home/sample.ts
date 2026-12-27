@@ -5,7 +5,7 @@ import { allMileRows, type HomeData } from '@/components/home/data';
 import { findCity } from '@/lib/cities';
 import { today } from '@/lib/dates';
 import { dayFromNow, monthsAgo } from '@/lib/sample/tools';
-import type { City, Miles, PastTrip, Person } from '@/lib/shapes';
+import type { City, Miles, PastTrip, Person, TransportMode } from '@/lib/shapes';
 
 export const sampleNames = ['trips', 'first-day', 'empty'] as const;
 export type SampleName = (typeof sampleNames)[number];
@@ -39,14 +39,14 @@ function build(name: SampleName): HomeData {
   const osaka = city(34.6937, 135.5023);
   const venice = city(45.4408, 12.3155);
 
-  const trip = (id: string, title: string, monthsBack: number, stops: [City, number, number | null][]): PastTrip => ({
+  const trip = (id: string, title: string, monthsBack: number, stops: [City, number, number | null, TransportMode | null][]): PastTrip => ({
     id: `sample-past-${id}`,
     name: `Sample: ${title}`,
     addedFrom: 'photos',
     tripId: null,
     month: monthsAgo(monthsBack),
     days: stops.reduce((sum, [, days]) => sum + days, 0),
-    stops: stops.map(([at, days, score]) => ({ city: at, days, score })),
+    stops: stops.map(([at, days, score, mode]) => ({ city: at, mode, days, score })),
     score: null,
   });
   // Newest first, as the real list is.
@@ -54,12 +54,12 @@ function build(name: SampleName): HomeData {
     name === 'empty'
       ? []
       : [
-          trip('japan', 'Tokyo to Osaka', 20, [[tokyo, 4, 8.5], [kyoto, 3, 9.6], [osaka, 2, 7.4]]),
-          trip('italy', 'Barcelona to Florence', 27, [[barcelona, 3, 8.1], [rome, 4, 8.6], [florence, 2, null]]),
-          trip('chicago', 'Chicago', 31, [[chicago, 3, null]]),
-          trip('iberia', 'Lisbon to Madrid', 42, [[lisbon, 3, 9.1], [porto, 2, 8.0], [seville, 3, null], [madrid, 2, null]]),
-          trip('new-york', 'New York', 50, [[newYork, 3, null]]),
-          trip('mexico', 'Mexico City to Oaxaca', 60, [[mexicoCity, 4, 8.2], [oaxaca, 3, 8.9]]),
+          trip('japan', 'Tokyo to Osaka', 20, [[tokyo, 4, 8.5, 'plane'], [kyoto, 3, 9.6, 'train'], [osaka, 2, 7.4, 'train']]),
+          trip('italy', 'Barcelona to Florence', 27, [[barcelona, 3, 8.1, 'plane'], [rome, 4, 8.6, 'plane'], [florence, 2, null, 'train']]),
+          trip('chicago', 'Chicago', 31, [[chicago, 3, null, null]]),
+          trip('iberia', 'Lisbon to Madrid', 42, [[lisbon, 3, 9.1, 'plane'], [porto, 2, 8.0, 'train'], [seville, 3, null, 'bus'], [madrid, 2, null, 'train']]),
+          trip('new-york', 'New York', 50, [[newYork, 3, null, 'train']]),
+          trip('mexico', 'Mexico City to Oaxaca', 60, [[mexicoCity, 4, 8.2, 'plane'], [oaxaca, 3, 8.9, 'bus']]),
         ];
   const visited = trips.flatMap((past) => past.stops.map((stop) => ({ city: stop.city, pastTripIds: [past.id] })));
 

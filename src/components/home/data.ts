@@ -151,11 +151,20 @@ export function allMileRows({ legs, mainCityLegs }: Miles, mainCity: City | null
 export function globeDataOf({ globe, trips, mainCity }: HomeData): Globe {
   const routes = [...trips].reverse().flatMap(({ id, name, stops }) => {
     const cities = stops.map((stop) => stop.city);
+    // How they got to each city after the first, which decides what the plane flies.
+    const modes = stops.slice(1).map((stop) => stop.mode);
     if (mainCity && cities.length > 0) {
-      if (cities[0].id !== mainCity.id) cities.unshift(mainCity);
-      if (cities[cities.length - 1].id !== mainCity.id) cities.push(mainCity);
+      if (cities[0].id !== mainCity.id) {
+        cities.unshift(mainCity);
+        modes.unshift(stops[0].mode);
+      }
+      if (cities[cities.length - 1].id !== mainCity.id) {
+        cities.push(mainCity);
+        // Nobody is asked how they got home.
+        modes.push(null);
+      }
     }
-    return cities.length > 1 ? [{ pastTripId: id, name, cities }] : [];
+    return cities.length > 1 ? [{ pastTripId: id, name, cities, modes }] : [];
   });
   return { ...globe, routes };
 }
