@@ -88,6 +88,15 @@ export function allCities(): City[] {
   return Object.keys(cells).flatMap(readCell).map(withoutRadius);
 }
 
+/** For names.ts, which reads every name once. A row's place in its square stays the same while the app is open. */
+export const cellKeys = Object.keys(cells);
+export const linesIn = (key: string): string[] => cells[key]?.split('\n') ?? [];
+export const cityAt = (key: string, row: number): City => withoutRadius(readCell(key)[row]);
+export const allCountries = Object.entries(data.countries).map(([countryCode, country]) => ({
+  countryCode,
+  country: country.trim(),
+}));
+
 function withoutRadius({ radiusKm: _, ...city }: ListedCity): City {
   return city;
 }
