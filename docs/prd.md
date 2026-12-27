@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 26, 2026 · **Status:** in development
+**Last updated:** December 27, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -97,7 +97,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 **People and safety**
 
 13. **No messages outside trip chats.** Creators can't message users, and there is no table for it.
-14. **Under 16 can't join.** Ages 16–17 get no booking links, no nightlife, no posting, no location tracking, friends-only boards, and a globe only friends they approve can see.
+14. **Under 16 can't join.** Ages 16–17 get no booking links, no nightlife outside their own group's trip (section 6.3), no posting, no location tracking, friends-only boards, and a globe only friends they approve can see.
 15. **Never show where someone is now.** Friends see a trip only after it ends, unless they are in its group.
 16. **Store cities, never coordinates or routes.** A past trip keeps its month and number of days; its exact dates and photos stay on the phone, unless the user later picks photos for a trip book (R32). A trip planned in Strae keeps its dates. Never sell location data.
 17. **No names, emails, phone numbers or home addresses go to an AI model.** Ask permission before the first AI plan.
@@ -266,7 +266,10 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy. The screen says that votes close after 48 hours, as a fact and not a choice.
 - **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. An owner who leaves can pick the next owner. If they don't, or they delete their account, the trip passes to whoever joined first after them. The sheet for picking names that person, and the app asks once more before the owner leaves, saying who gets the trip (screens 11.14 to 11.17).
 - **Dropping an idea.** In a group, the owner or a contributor can drop a place from the trip's ideas, even one the group voted for, with no new vote. Taking a stop out of a plan is still a vote.
-- **Nightlife in a trip with someone under 18.** They see "This place is 18+" on the stop, idea or vote, with no name, photo or other detail. The stop keeps its time and the vote keeps its count and closing time. It is drawn calm, not as an error (screens 11.10 to 11.13).
+- **Nightlife in a trip with someone under 18.** Inside their own group's trip, they see a bar's or club's name, time and map pin, with an age label that follows the rules where the place is. Its clips and photos stay hidden, and it never shows for them in Reels, search or suggestions. They can't propose one, and the planner never adds one by itself to a trip with someone under 18. If nobody in the trip is 18 or over, nightlife stays hidden.
+- **Casinos and adult venues** stay hidden from everyone under 18, in trips too. There they see "This place is 18+" on the stop, idea or vote, with no name, photo, pin or other detail. It is drawn calm, not as an error.
+- **A vote on a bar or club** has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both kinds of yes count the same, and so does everyone's vote. Someone under 18 isn't offered "Yes, I'm in".
+- Until screens 11.10 to 11.13 are redrawn and built, the app keeps hiding all nightlife under 18.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade. The day travelled on foot is the first one after arriving that has more than one stop, and the plan opens on that day. Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
@@ -521,7 +524,8 @@ Section 11 covers how Strae shorts are made.
 - Under-16s can't join
 - Users aged 16–17 can browse, like and join trip chats by invite only
 - No booking links (an adult member books)
-- Nightlife, bars and clubs hidden
+- Nightlife, bars and clubs hidden, except a bar's or club's name, time and pin inside their own group's trip (section 6.3)
+- Casinos and adult venues hidden everywhere
 - Cannot post public clips; story cards still work
 - Cannot choose Everyone in who can see it, and the Everyone board is locked
 - The birthday cannot be changed in the app
@@ -589,6 +593,7 @@ Section 11 covers how Strae shorts are made.
 - Add to trip on every reel, listing the user's trips nearest first
 - In a group trip it starts a vote and tells all members; a clip with several places puts all of them to the vote
 - Passes once more than half of members say yes, or by the majority of votes cast after 48 hours, with ties left out
+- A vote on a bar or club has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both yeses count the same, and someone under 18 isn't offered the first (section 6.3)
 - Solo trips add at once
 - With no dates yet, places go to the trip's ideas list instead of a day
 - The agent places the stop, and its own suggestions go through the same vote
@@ -1180,7 +1185,7 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 1. Banned-field test (section 9)
 2. Two-strangers access test (section 14)
 3. 50-trip planner test set, for planner changes (section 10)
-4. Under-18 test accounts (16 and 17): no booking links, no nightlife, invite-only chats, no posting, no Everyone choice or board
+4. Under-18 test accounts (16 and 17): no booking links, no nightlife outside their own group's trip, invite-only chats, no posting, no Everyone choice or board
 5. Partner links and prices checked in the Viator and GetYourGuide test environments
 
 ## 17. Analytics events
@@ -1291,14 +1296,11 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
 16. Closed: hours come from OpenStreetMap first, then venues' own websites. Ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
-17. Does someone under 18 see a map pin for an 18+ stop? Screen 11.11 draws the pin with its number and no label, but its position still shows where the place is. Sending no position for that stop would be the safer rule.
-18. Does a member under 18 count in a vote on an 18+ place? Screen 11.13 doesn't ask them to vote and counts only the others, so "more than half" would be of the members who are asked. The vote rule in R28 doesn't say.
+17. Closed: yes for a bar or club in their own group's trip, no for a casino or adult venue (decided December 27, 2026).
+18. Closed: yes. Everyone's vote counts the same (decided December 27, 2026).
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
-21. **To decide next, by all three of us:** how much of an 18+ place should someone under 18 see in their own group's trip? It covers questions 17 and 18. Nothing changes until it is settled.
-    - **Now:** they see "This place is 18+" with no name, photo or other detail, and aren't asked to vote (section 6.3, R19, screens 11.10 to 11.13). The chat leaves them out of the count, but the database still counts them.
-    - **Ishar's proposal:** inside their own trip they see a bar's or club's name, time and pin, with an age label that follows local rules. It never shows in Reels, search or suggestions, and its clips and photos stay hidden. Casinos and adult venues stay hidden everywhere. Everyone's vote counts the same, with three answers: "Yes, I'm in", "Yes, go without me" and "No". Someone under 18 isn't offered "I'm in" for these places.
-    - **If yes:** it changes rule 14, section 6.3, R19, R28 and rule 8 in `CLAUDE.md`, so a second co-founder has to agree. Screens 11.10 to 11.13 are redrawn, and the database rules that hide nightlife and count votes change. A lawyer checks it before launch.
+21. Closed: Ishar's proposal, agreed by all three of us (decided December 27, 2026). The rule is in section 6.3. A lawyer checks it before launch.
 
 ## 20. Changing this file
 
@@ -1336,6 +1338,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-27 | Someone under 18 sees a bar's or club's name, time and pin inside their own group's trip, and votes on it with everyone else. Casinos and adult venues stay hidden. Closes open questions 17, 18 and 21 |
 | 2026-12-26 | The globe's plane flies only legs that were flights: known to be a plane, or 300 miles or more when nobody said. Only for the drawing; open question 9 stays open |
 | 2026-12-26 | From building screens 1.1 to 1.8: the birth date wheel has to be turned before Continue works, and the name step has no Back |
 | 2026-12-26 | From drawing the added screens (11.1 to 11.22): how the budget slider goes back to "Not set" and treats typed amounts, what an 18+ stop and vote keep, and the last check before an owner leaves. Four questions they raised are open, 17 to 20 |
