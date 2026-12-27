@@ -34,7 +34,7 @@ Already ruled out:
 
 - Money never affects what you see. Feed ranking and the trip agent have no access to commission, revenue or creator earnings.
 - Names, emails, phone numbers and home addresses never go to an AI model.
-- Under-18 accounts see no nightlife and no booking links, and cannot post publicly.
+- Under-18 accounts see no nightlife and no booking links, and cannot post publicly. Inside their own group's trip they do see a bar's or club's name, time and pin.
 - Every clip has a license or opt-in record.
 
 ## Open questions

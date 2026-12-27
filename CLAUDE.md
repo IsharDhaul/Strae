@@ -98,7 +98,7 @@ If a request would break one of these, stop and say which.
 5. The trip agent only uses places from our database. No plan is shown until our code has validated it.
 6. Names, emails, phone numbers and home addresses never go to an AI model.
 7. Every Supabase table has row-level security, which controls who can read or change each row.
-8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. Phase 1 has no booking links for anyone.
+8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. The one exception is a bar's or club's name, time and pin inside their own group's trip (PRD section 6.3). Phase 1 has no booking links for anyone.
 9. No secrets in the repo. Keys go in `.env`. Anything named `EXPO_PUBLIC_` ships inside the app, so anyone can read it.
 10. Data from Meta's API is never sold.
 
