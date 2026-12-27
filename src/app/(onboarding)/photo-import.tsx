@@ -87,7 +87,16 @@ export default function PhotoImportScreen() {
 
   const page = (
     <GlobePage
-      globe={{ at: 'high', data, home, facing, newest: newest?.id, names: newest ? 3 : isLimited ? 5 : 0 }}
+      globe={{
+        at: 'high',
+        data,
+        home,
+        facing,
+        // While photos are read, each new route draws itself. The plane follows once they are all in.
+        plane: phase === 'done',
+        newest: newest?.id,
+        names: newest ? 3 : isLimited ? 5 : 0,
+      }}
       done={0.94}
       canGoBack={phase !== 'reading' && (isLimited || trips.length === 0)}
       problem={problem}

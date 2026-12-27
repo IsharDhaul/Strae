@@ -23,7 +23,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const isFocused = useIsFocused();
   const [caption, setCaption] = useState('');
-  const onLegChange = useCallback(({ from, to }: Leg) => setCaption(`${from.name} to ${to.name}`), []);
+  const onLegChange = useCallback((leg: Leg) => setCaption(leg ? `${leg.from.name} to ${leg.to.name}` : ''), []);
 
   return (
     <View style={styles.screen}>

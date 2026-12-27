@@ -166,7 +166,7 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 | In Phase 1 | Comes later |
 | --- | --- |
 | **Onboarding:** Apple, Google, email or phone; birth date; name and username; home; two question screens; photo import or places by hand; who can see it | Apple's age signal read at sign-up (before public launch) |
-| **Home globe:** a light per past city, the plane flying past routes, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
+| **Home globe:** a light per past city, a line per past route, the plane on those that were flights, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
 | **Reels:** For You and Following, likes, share, a creator page, report | |
 | **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
 | **Strae shorts, the main source of clips:** quick clips, lists and guides from the automated builder, a review queue where a person approves each one, and a nightly run, with the "From Strae" badge and credits | Publishing a format without a person, which would mean changing rule 9 |
@@ -204,7 +204,7 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 
 | Place | Shows |
 | --- | --- |
-| Home | The globe of past trips with a plane flying your routes; cities, countries, days away and miles; rank among friends; the next trip. Scrolling takes the globe away and leaves your standing among friends, best cities, the years and what friends did lately |
+| Home | The globe of past trips with a plane flying your flights; cities, countries, days away and miles; rank among friends; the next trip. Scrolling takes the globe away and leaves your standing among friends, best cities, the years and what friends did lately |
 | Search | One field for places, people and clips; what is being saved this week; suggestions that each say why. A result opens a place page, a person or a clip |
 | Plus | Not a tab. It opens a sheet with two choices: post a clip, or make a story card. Nothing is selected in the dock |
 | Trips | The next trip, largest; trips still forming; where you've been; where you want to go. Been stays at the top left and Want to go at the top right |
@@ -284,7 +284,7 @@ Creators who sign in with their license email get the badge automatically; if th
 
 ### 6.5 Home, miles and location (R15, R29)
 
-- **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
+- **The globe** is yours to turn. Every past route is a line. A plane flies the ones that were flights, one leg at a time, and a caption says which one. If it is known how someone traveled a leg, only "plane" counts as a flight. If it isn't known, 300 miles or more in a straight line does. Other legs keep their line, and the plane and the caption skip them. With no flights, the routes show and there is no plane. The same rule holds on the photo import and on the globe at the end of onboarding. It is only for the drawing (open question 9). Places been are lights, places wanted are rings, and home is a ring only the owner sees.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
 - **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. A journey counted automatically and also added as a trip counts once: the trip's miles are used. Friends see an automatically counted city 31 days after the app was last opened on that journey, because nothing says when someone has left. Under 18 the offer is not shown.
@@ -485,7 +485,7 @@ Section 11 covers how Strae shorts are made.
 
 ### R15 · Home globe · *Phase 1, completed later*
 
-- The app opens on a 3D globe with a light for every visited city and a plane flying past routes one leg at a time
+- The app opens on a 3D globe with a light for every visited city, a line for every past route, and a plane flying the routes that were flights, one leg at a time
 - Cities, countries, days away and miles, with rank among friends and the next trip
 - Scrolling down shows standing among friends, best cities, the years and friends' recent activity
 - Tapping a light turns the globe to it and opens that place; each past trip has its own page
@@ -493,7 +493,7 @@ Section 11 covers how Strae shorts are made.
 - Past places are added in onboarding or later in Settings
 - With nothing added, the globe still turns, home is marked, and the two ways to fill it are the only buttons
 - One VoiceOver element that reads the counts, with the places behind a rotor action
-- With Reduce Motion the globe doesn't turn by itself, turning to a place is a short fade, and the plane waits at the end of each leg
+- With Reduce Motion the globe doesn't turn by itself, turning to a place is a short fade, and the plane waits at the end of each flight
 - Loads within 2 seconds and stays smooth on an iPhone 12, including for a user with more than 80 cities
 
 ### R16 · Local creator program · *Later*
@@ -1283,7 +1283,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 6. Closed for Phase 1: nothing comes from Instagram. Strae shorts are the main source, and uploads from users and signed creators come second (decided December 24, 2026).
 7. Closed: the Black scheme with the Flat finish (decided December 24, 2026). Light mode will be redesigned later, so Phase 1 ships dark only.
 8. Are the people in a trip your friends automatically? The mock's first-day rank counts the friends who invited you. Until this is settled, joining a trip sends no friend request.
-9. What counts as a flight on the Flights board?
+9. What counts as a flight on the Flights board? Open, for all three of us. The globe already has a rule for where it draws the plane (section 6.5), but that is only for the drawing. Until we decide, it doesn't settle what the board counts, and the board doesn't use it.
 10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
 11. What does the Everyone board count before verified visits exist? This file assumes trips taken since joining.
 12. Closed: the globe is our own 3D view. Mapbox can't lift routes off its globe (decided December 26, 2026). It still has to prove smooth on an iPhone 12.
@@ -1336,6 +1336,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | The globe's plane flies only legs that were flights: known to be a plane, or 300 miles or more when nobody said. Only for the drawing; open question 9 stays open |
 | 2026-12-26 | From building screens 1.1 to 1.8: the birth date wheel has to be turned before Continue works, and the name step has no Back |
 | 2026-12-26 | From drawing the added screens (11.1 to 11.22): how the budget slider goes back to "Not set" and treats typed amounts, what an 18+ stop and vote keep, and the last check before an owner leaves. Four questions they raised are open, 17 to 20 |
 | 2026-12-26 | Agreed with the F3 contract: a main city people can change, dropping voted ideas, picking the next owner, a switch for being found by phone number, best months and country photos picked by an agent and approved by a person, what a view is, the budget sliders' steps, "This place is 18+", and no ranking notifications in Phase 1 |

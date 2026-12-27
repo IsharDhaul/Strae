@@ -6,6 +6,7 @@ import type { Spring } from '@/constants/motion';
 
 import type { GlobeCamera } from './camera';
 import type { Place } from './geometry';
+import type { Leg } from './legs';
 
 export type GlobeHandle = {
   /** Brings a place to the middle. With Reduce Motion it is a short fade. */
@@ -35,7 +36,7 @@ export type GlobeProps = {
   camera?: GlobeCamera;
   /** How it moves there. Left out, it is the globe's own spring */
   move?: Spring;
-  /** False hides the plane. The routes stay */
+  /** False hides the plane. It only ever flies legs that are flights, and the routes stay either way */
   plane?: boolean;
   /** The past trip just found: its route is drawn from the start, brighter than the rest */
   newest?: string;
@@ -47,8 +48,11 @@ export type GlobeProps = {
   active?: boolean;
   /** False for a globe that is only a backdrop: it can't be turned, and VoiceOver skips it */
   interactive?: boolean;
-  /** The plane has started another leg. Also called for the first one */
-  onLegChange?: (leg: { index: number; count: number; from: City; to: City; pastTripId: string }) => void;
+  /**
+   * The plane has started another flight. Also called for the first one, and with null when there is
+   * nothing to fly. `index` and `count` are among the flights only.
+   */
+  onLegChange?: (leg: (Leg & { index: number; count: number }) | null) => void;
   /** Someone turned it with a finger */
   onTurned?: () => void;
   /** Someone tapped a light or a ring, or picked it with VoiceOver. The globe turns there by itself */

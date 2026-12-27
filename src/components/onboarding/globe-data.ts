@@ -4,10 +4,11 @@
 import type { GlobeProps } from '@/components/globe';
 import { milesBetween, type City as ListedCity } from '@/lib/cities';
 import { stopsOf, type FoundTrip } from '@/lib/photo-import/trips';
-import type { City } from '@/lib/shapes';
+import type { City, TransportMode } from '@/lib/shapes';
 
 type GlobeData = NonNullable<GlobeProps['data']>;
-type Trip = { id: string; cities: (ListedCity | City)[] };
+/** `modes` says how they got to each city, where the phone knows. Photos and places added by hand don't say. */
+type Trip = { id: string; cities: (ListedCity | City)[]; modes?: (TransportMode | null)[] };
 
 /** Places this close together all show at once when the globe faces one of them. */
 const sideMiles = 4000;
@@ -27,10 +28,12 @@ export function globeOf(trips: Trip[], home: ListedCity | null): GlobeData {
     counts: { cities: 0, countries: 0, daysAway: null, miles: 0 },
     lights: [...lights.values()],
     rings: [],
-    routes: trips.map(({ id, cities }) => ({
+    routes: trips.map(({ id, cities, modes = cities.map(() => null) }) => ({
       pastTripId: id,
       name: '',
       cities: (home ? [home, ...cities, home] : cities).map(shown),
+      // Nobody is asked how they got home.
+      modes: home ? [...modes, null] : modes.slice(1),
     })),
   };
 }

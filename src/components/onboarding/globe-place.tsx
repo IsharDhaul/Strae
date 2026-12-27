@@ -10,7 +10,7 @@ import type { globeAt } from './sizes';
 
 export type GlobePlaceProps = Pick<
   GlobeProps,
-  'home' | 'nameHome' | 'newest' | 'names' | 'spin' | 'interactive' | 'move' | 'onTurned'
+  'home' | 'nameHome' | 'newest' | 'names' | 'plane' | 'spin' | 'interactive' | 'move' | 'onTurned'
 > & {
   at: keyof typeof globeAt;
   data?: GlobeProps['data'];
@@ -22,7 +22,7 @@ export type GlobePlaceProps = Pick<
 const leaveAfterMs = 700;
 
 /** Onboarding's globe, behind everything else on a step. Nothing on the screen depends on it. */
-export function GlobePlace({ at, data = null, facing = null, spin = 0, interactive = false, ...rest }: GlobePlaceProps) {
+export function GlobePlace({ at, data = null, facing = null, plane = false, spin = 0, interactive = false, ...rest }: GlobePlaceProps) {
   const { width, height } = useWindowDimensions();
   const { radius, middle } = useGlobePlace(at);
   const camera = useStageCamera();
@@ -58,7 +58,7 @@ export function GlobePlace({ at, data = null, facing = null, spin = 0, interacti
           radius={radius}
           middle={middle}
           spin={spin}
-          plane={false}
+          plane={plane}
           active={isFocused}
           interactive={interactive}
           {...rest}

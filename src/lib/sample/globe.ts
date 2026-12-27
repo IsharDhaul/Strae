@@ -11,8 +11,8 @@ export const samplePastTrips: PastTrip[] = [
     month: monthsAgo(9),
     days: 9,
     stops: [
-      { city: osaka, days: 3, score: null },
-      { city: kyoto, days: 6, score: 9.4 },
+      { city: osaka, mode: null, days: 3, score: null },
+      { city: kyoto, mode: null, days: 6, score: 9.4 },
     ],
     score: 9.1,
   },
@@ -24,8 +24,8 @@ export const samplePastTrips: PastTrip[] = [
     month: monthsAgo(1),
     days: 5,
     stops: [
-      { city: porto, days: 2, score: 5.2 },
-      { city: lisbon, days: 3, score: 8.1 },
+      { city: porto, mode: 'plane', days: 2, score: 5.2 },
+      { city: lisbon, mode: 'train', days: 3, score: 8.1 },
     ],
     score: null,
   },
@@ -37,7 +37,7 @@ export const samplePastTrips: PastTrip[] = [
     tripId: null,
     month: null,
     days: null,
-    stops: [{ city: hanoi, days: null, score: null }],
+    stops: [{ city: hanoi, mode: null, days: null, score: null }],
     score: null,
   },
 ];
@@ -51,9 +51,9 @@ export const sampleGlobe: Globe = {
   })),
   rings: [marrakech],
   routes: [
-    { pastTripId: 'sample-past-portugal', name: 'Sample past trip to Portugal', cities: [porto, lisbon] },
-    { pastTripId: 'sample-past-hanoi', name: 'Sample past trip to Hanoi', cities: [lisbon, hanoi, lisbon] },
-    { pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', cities: [osaka, kyoto] },
+    { pastTripId: 'sample-past-portugal', name: 'Sample past trip to Portugal', cities: [porto, lisbon], modes: ['train'] },
+    { pastTripId: 'sample-past-hanoi', name: 'Sample past trip to Hanoi', cities: [lisbon, hanoi, lisbon], modes: [null, null] },
+    { pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', cities: [osaka, kyoto], modes: [null] },
   ],
 };
 

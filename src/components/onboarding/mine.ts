@@ -19,7 +19,7 @@ export async function getMine(home: ListedCity | null): Promise<Mine> {
     daysAway: trips.length > 0 && known.length === 0 ? null : known.reduce((sum, days) => sum + days, 0),
   };
   const data = globeOf(
-    trips.map(({ id, stops }) => ({ id, cities: stops.map(({ city }) => city) })),
+    trips.map(({ id, stops }) => ({ id, cities: stops.map(({ city }) => city), modes: stops.map(({ mode }) => mode) })),
     home,
   );
   return {

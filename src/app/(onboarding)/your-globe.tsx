@@ -47,7 +47,7 @@ export default function YourGlobeScreen() {
 
   return (
     <GlobePage
-      globe={{ at: 'end', data: mine?.data, home, facing: mine?.facing, names: 0, spin: spins.slow, interactive: true }}
+      globe={{ at: 'end', data: mine?.data, home, facing: mine?.facing, plane: true, names: 0, spin: spins.slow, interactive: true }}
       problem={problem}
       footer={
         <Button label="Enter Strae" working={working} onPress={() => void save({ onboardingStep: 'done' }, () => {})} />

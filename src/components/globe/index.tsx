@@ -29,11 +29,11 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { colors } from '@/constants/colors';
 import { size, space } from '@/constants/layout';
 import { springConfig, springs, timings } from '@/constants/motion';
-import type { City } from '@/lib/shapes';
 
 import { useGlobeCamera } from './camera';
 import { makeEarth } from './earth';
 import { makeArc, see, toVector, turnTo } from './geometry';
+import { flightsOf, legsOf } from './legs';
 import { drawMarks, makeBrushes, type Mark } from './marks';
 import { usePictures } from './pictures';
 import type { GlobeProps } from './props';
@@ -81,17 +81,19 @@ export function Globe({
 
   const { fontScale } = useWindowDimensions();
   const brushes = useMemo(() => makeBrushes(Math.min(largestText, fontScale)), [fontScale]);
-  const legs = useMemo(() => legsOf(data), [data]);
+  const legs = useMemo(() => legsOf(data?.routes ?? []), [data]);
   const arcs = useMemo(() => legs.map(({ from, to }) => makeArc(from, to)), [legs]);
   // There and back is one line.
   const routes = useMemo(() => {
     const seen = new Map(legs.map(({ from, to }, i) => [[from.id, to.id].sort().join(), arcs[i]]));
     return [...seen.values()];
   }, [arcs, legs]);
+  const flights = useMemo(() => (plane ? flightsOf(legs) : []), [legs, plane]);
+  const flightArcs = useMemo(() => flights.map(({ from, to }) => makeArc(from, to)), [flights]);
   const marks = useMemo(() => marksOf(data, home, nameHome), [data, home, nameHome]);
-  const legEnds = useMemo(
-    () => legs.map((leg) => [leg.to, leg.from].map(({ id }) => marks.findIndex(({ city }) => city?.id === id))),
-    [legs, marks],
+  const flightEnds = useMemo(
+    () => flights.map((leg) => [leg.to, leg.from].map(({ id }) => marks.findIndex(({ city }) => city?.id === id))),
+    [flights, marks],
   );
   const newestArcs = useMemo(() => arcs.filter((_, i) => legs[i].pastTripId === newest), [arcs, legs, newest]);
   const newestMarks = useMemo(() => {
@@ -107,9 +109,9 @@ export function Globe({
 
   const onLeg = useCallback(
     (index: number) => {
-      if (legs[index]) onLegChange?.({ index, count: legs.length, ...legs[index] });
+      onLegChange?.(flights[index] ? { index, count: flights.length, ...flights[index] } : null);
     },
-    [legs, onLegChange],
+    [flights, onLegChange],
   );
   useEffect(() => onLeg(0), [onLeg]);
 
@@ -120,7 +122,7 @@ export function Globe({
     camera: view,
     radius,
     spin,
-    legCount: plane ? legs.length : 0,
+    legCount: flights.length,
     active: active && isReady,
     onLeg,
     onTurned,
@@ -156,7 +158,7 @@ export function Globe({
   });
 
   const picture = useDerivedValue(() => {
-    const arc = plane ? arcs[legIndex.get()] : undefined;
+    const arc = flightArcs[legIndex.get()];
     // With Reduce Motion the plane waits where the leg ends, and fades in there.
     const planeOpacity = reducedMotion ? Math.min(1, legAge.get() / (timings.reducedMotionFade * 1000)) : 1;
     const share = reducedMotion ? 1 : legAge.get() / legMs;
@@ -176,7 +178,7 @@ export function Globe({
           newestArcs.length > 0
             ? { arcs: newestArcs, share: reducedMotion ? 1 : drawn.get(), opacity: reducedMotion ? drawn.get() : 1 }
             : null,
-        namedFirst: newest ? newestMarks : plane ? (legEnds[legIndex.get()] ?? []) : [],
+        namedFirst: newest ? newestMarks : (flightEnds[legIndex.get()] ?? []),
         mostNames: names,
       },
       brushes,
@@ -284,13 +286,6 @@ export function Globe({
         />
       </GestureDetector>
     </View>
-  );
-}
-
-/** Every hop between two cities of a trip, in the order the plane flies them. */
-function legsOf(data: GlobeProps['data']): { from: City; to: City; pastTripId: string }[] {
-  return (data?.routes ?? []).flatMap(({ cities, pastTripId }) =>
-    cities.slice(1).map((to, i) => ({ from: cities[i], to, pastTripId })),
   );
 }
 
