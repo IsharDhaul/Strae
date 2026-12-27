@@ -418,6 +418,13 @@ Section 11 covers how Strae shorts are made.
 
 - One field for places, people and clips, with typo tolerance and a "did you mean" on a miss
 - Results arrive grouped, always in the same order: places, people, clips. A place the user has been shows their own score
+- Cities and countries appear with every letter, from the second one, without waiting for the network. The phone finds them in its own list. Sights, people and clips come from the database
+- **The order of places:**
+  - How well the name matches and how many people live there count together. "Rom" gives Rome, not a village called Rom
+  - A country comes first when someone types its name or a common name for it, such as UK, USA or Holland. It also comes first once half its name, and at least three letters, is typed. It opens the country's page
+  - Under the main city, at most two others with the same name, below well-known cities and sights. Adding a country finds the rest: "Lisbon US"
+  - Accents and capitals don't matter
+  - Where size picks the wrong city for a traveler, such as Valencia in Venezuela, a short list of exceptions decides
 - Before typing: what is being saved this week, and suggestions that each say why
 - The last three searches are kept on the phone and never sent to us
 - A place page has one photograph, "Plan a trip here" and "Want to go", facts specific to the user (flight time from home, what friends made of it) and the place's clips
