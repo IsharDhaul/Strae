@@ -11,7 +11,7 @@ Phase 1 is every screen in the mock, working on an iPhone with real data behind 
 
 ## Three choices that shape this plan
 
-1. **No Expo Go.** We use a development build from the first day, because the app opens on the globe and Expo Go can't run Mapbox.
+1. **No Expo Go.** We use a development build from the first day, because Expo Go can't run Mapbox.
 2. **Our own shorts are the main source of clips.** The automated builder in PRD section 11 makes them, and a person approves each one. Nobody makes a short by hand. The builder is Ishaan's first piece and needs almost nothing before it starts.
 3. **Uploads come second, and they are in the first milestone.** Any adult with a confirmed US phone number can post, and so can creators we have signed. A person checks every clip.
 
@@ -120,7 +120,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 
 | ID | Milestone | Builds (mock screens) | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
-| S1 | M1 | The globe: night lights, dawn edge, lights and rings, routes, the plane, turning with the finger. Starts by testing whether Mapbox can draw it (PRD open question 12) | `src/components/globe/` | F4 | The sample globe turns smoothly on an iPhone 12 and passes VoiceOver |
+| S1 | M1 | The globe: night lights, dawn edge, lights and rings, routes, the plane, turning with the finger. Our own 3D view, not Mapbox (PRD open question 12) | `src/components/globe/` | F4 | The sample globe turns smoothly on an iPhone 12 and passes VoiceOver |
 | S2 | M1 | Onboarding 1.1–1.26, including the photo import that runs on the phone. "Who can see it" is built from 11.19 and 11.20 | `src/app/(onboarding)/`, `src/lib/photo-import/` | S1 | A new person goes from welcome to a full globe on your iPhone, by each of the three photo answers |
 | S3 | M1 | Home 2.1–2.9: globe, counts, scroll, a place, a past trip, miles | `src/app/(tabs)/home/` | S1 | Home matches the mock in both states: first day and with trips |
 | S4 | M2 | Search 3.1–3.4 and the place page | `src/app/(tabs)/search/`, `src/app/place/` | Nothing more | You can search, miss, and open a place |
@@ -141,7 +141,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | When | Worktrees that can be open together | Why they don't collide |
 |---|---|---|
 | During the foundation | F1 and F4. F3 once the table list is agreed | F1 is screens and tokens, F4 is build settings, F3 is `src/lib/` |
-| First round, M1 | S1, S5, S6, S7 and S11, all at once | Each owns a different route or component folder. S1 and S7 are the two that need Mapbox from F4 |
+| First round, M1 | S1, S5, S6, S7 and S11, all at once | Each owns a different route or component folder. S7 is the one that needs Mapbox from F4 |
 | Second round, M1 | S2 and S3 together, as soon as S1 merges. S9 once S7 has merged too | S2 is onboarding, S3 is Home, S9 is its own component folder. All three use the globe but none edits it |
 | M2 | S4, S8 and S13 together | Search, the chat folder and the profile folders are separate |
 | M3 | S10, S12 and S14 together, then S15 last | S15 touches every area, so run it alone, one area at a time |
