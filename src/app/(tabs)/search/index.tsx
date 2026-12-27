@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { MagnifyingGlass } from 'phosphor-react-native/src/icons/MagnifyingGlass';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ import { textStyles } from '@/constants/fonts';
 import { dock, radius, screenMargin, size, space } from '@/constants/layout';
 import { timings } from '@/constants/motion';
 import { useEntry } from '@/hooks/use-entry';
+import { prepareNames } from '@/lib/cities/names';
 import { search } from '@/lib/data/search';
 
 /** Search (mock 3.1), and typing over it (3.2 and 3.3). */
@@ -40,6 +41,9 @@ export default function SearchScreen() {
   const [text, setText] = useState<string | null>(null);
   const [newTrip, setNewTrip] = useState<Start | null>(null);
   const afterNewTrip = useRef<(() => void) | null>(null);
+
+  // Ready before the first letter is typed.
+  useEffect(prepareNames, []);
 
   const openRecent = (recent: Recent) => {
     addRecent(recent);
@@ -160,7 +164,9 @@ type TypingProps = {
 
 function Typing({ text, onText, recents, onRecent, onOpen, onCancel }: TypingProps) {
   const { top } = useSafeAreaInsets();
-  const { words, answer, error, retry } = useSearch(text);
+  const { words, places, answer, error, retry } = useSearch(text);
+  const people = answer?.results.people ?? [];
+  const clips = answer?.results.clips ?? [];
 
   /** Goes straight to the page when the name leads to one, and otherwise shows what it finds. */
   const pickSuggestion = async (name: string) => {
@@ -183,14 +189,24 @@ function Typing({ text, onText, recents, onRecent, onOpen, onCancel }: TypingPro
   if (words === '') {
     content = <RecentRows recents={recents} onPress={onRecent} />;
   } else if (error) {
+    // Cities and countries are on the phone, so they still show with no connection.
     content = (
-      <View style={styles.message}>
-        <FailedState title="Search didn’t load" message={failureWords(error, 'search.', 'Nothing of yours is lost.')} onRetry={retry} />
-      </View>
+      <>
+        {places.length > 0 && <Results places={places} people={[]} clips={[]} words={words} onOpen={onOpen} />}
+        <View style={styles.message}>
+          <FailedState
+            title={places.length > 0 ? 'The rest didn’t load' : 'Search didn’t load'}
+            message={failureWords(error, 'search.', 'Nothing of yours is lost.')}
+            onRetry={retry}
+          />
+        </View>
+      </>
     );
-  } else if (!answer) {
+  } else if (places.length > 0 || people.length + clips.length > 0) {
+    content = <Results places={places} people={people} clips={clips} words={words} onOpen={onOpen} />;
+  } else if (!answer || answer.words !== words) {
     content = <LoadingResults />;
-  } else if (answer.results.places.length + answer.results.people.length + answer.results.clips.length === 0) {
+  } else {
     content = (
       <NothingFound
         words={answer.words}
@@ -198,8 +214,6 @@ function Typing({ text, onText, recents, onRecent, onOpen, onCancel }: TypingPro
         onPick={(name) => void pickSuggestion(name)}
       />
     );
-  } else {
-    content = <Results results={answer.results} words={answer.words} onOpen={onOpen} />;
   }
 
   return (

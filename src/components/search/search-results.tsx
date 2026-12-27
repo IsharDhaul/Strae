@@ -9,11 +9,12 @@ import { StyleSheet, View } from 'react-native';
 import { Avatar } from '@/components/clip/avatar';
 import { ClipStill } from '@/components/clip/clip-tile';
 import { formatSecond } from '@/components/clip/words';
-import { nameOf, photoOf, regionLine, whereOf } from '@/components/place/subject';
+import { idOf, nameOf, photoOf, regionLine, whereOf } from '@/components/place/subject';
 import { MatchText } from '@/components/search/match-text';
 import { PlaceLink } from '@/components/search/place-link';
 import { missTop, resultRow } from '@/components/search/sizes';
 import type { Recent } from '@/components/search/use-recents';
+import type { FoundPlace } from '@/components/search/use-search';
 import { PhotoFill } from '@/components/trips/photo';
 import { PressScale } from '@/components/ui/press-scale';
 import { RowList } from '@/components/ui/row';
@@ -21,16 +22,17 @@ import { LoadingShape, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { radius, size, space } from '@/constants/layout';
-import type { Clip, FoundPerson, SearchResults } from '@/lib/shapes';
+import type { Clip, FoundPerson } from '@/lib/shapes';
 
 type ResultsProps = {
-  results: SearchResults;
-  /** The words these are the answer to, which may be older than what is in the field */
+  places: FoundPlace[];
+  people: FoundPerson[];
+  clips: Clip[];
   words: string;
   onOpen: (recent: Recent) => void;
 };
 
-export function Results({ results: { places, people, clips }, words, onOpen }: ResultsProps) {
+export function Results({ places, people, clips, words, onOpen }: ResultsProps) {
   const openPerson = ({ person }: FoundPerson) => {
     onOpen({ kind: 'person', id: person.id, username: person.username });
     router.push({ pathname: '/creator/[creator]', params: { creator: person.id } });
@@ -45,14 +47,15 @@ export function Results({ results: { places, people, clips }, words, onOpen }: R
     <>
       {places.length > 0 && (
         <Group title="Places">
-          {places.map(({ what, myScore }) => {
-            const where = what.kind === 'city' ? regionLine(what.city) : whereOf(what);
+          {places.map(({ what, myScore, isComplete }) => {
+            const where = what.kind === 'city' ? regionLine(what.city) : (whereOf(what) ?? 'Country');
             const line = myScore === null ? where : `${where} · you scored it ${myScore.toFixed(1)}`;
             const photo = photoOf(what);
             return (
               <PlaceLink
-                key={what.kind === 'city' ? what.city.id : what.place.id}
+                key={idOf(what)}
                 what={what}
+                isComplete={isComplete}
                 label={`${nameOf(what)}, ${line}`}
                 onOpen={onOpen}
                 style={styles.row}>

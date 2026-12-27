@@ -1,6 +1,8 @@
-// Search and place pages. Finding a city by name, for home or a past trip, is not here: it happens on
-// the phone, from the list in src/lib/cities/ (B2).
+// Search and place pages. Cities and countries are found on the phone, in src/lib/cities/names.ts, because
+// the database doesn't know how big a city is. It finds the sights, people and clips, and fills in each
+// city's region and photo. The home step needs only names.ts.
 
+import { closestName, findByName, type NameMatch } from '../cities/names';
 import { readClips } from '../clips';
 import { linkTo } from '../links';
 import { ask, askCount, myId } from '../request';
@@ -10,7 +12,7 @@ import { supabase } from '../supabase';
 import { getPastTrips } from './globe';
 import { yearsIn } from './rankings';
 
-/** `cityId` keeps places and clips to one city: "Search Venice". People are left out then. */
+/** `cityId` keeps places and clips to one city: "Search Venice". People, cities and countries are left out then. */
 export async function search(text: string, cityId: number | null = null): Promise<SearchResults> {
   const inside = { query: text, in_city: cityId ?? undefined };
   const [found, people, clipIds] = await Promise.all([
@@ -18,15 +20,24 @@ export async function search(text: string, cityId: number | null = null): Promis
     cityId === null ? ask(supabase.rpc('search_people', { query: text })) : [],
     ask(supabase.rpc('search_clips', inside)),
   ]);
-  const [places, cities, clips, scores] = await Promise.all([
-    readSubjects(found),
-    readCities(people.map((person) => person.city_id)),
+  const named = cityId === null ? findByName(text) : [];
+  const [sights, cities, clips, scores] = await Promise.all([
+    // A city the database found is one the phone has already ranked, or left out on purpose.
+    readSubjects(found.filter((row) => row.place_id !== null)),
+    readCities([
+      ...people.map((person) => person.city_id),
+      ...named.map((match) => (match.kind === 'city' ? match.city.id : null)),
+    ]),
     readClips(clipIds),
-    readMyCityScores(),
+    readMyScores(),
   ]);
+  const places = withSights(named, sights).map((what): PageSubject => {
+    const city = what.kind === 'city' ? cities.get(what.city.id) : undefined;
+    return city ? { kind: 'city', city } : what;
+  });
   const isMiss = cityId === null && places.length + people.length + clips.length === 0;
   return {
-    places: places.map((what) => ({ what, myScore: what.kind === 'city' ? (scores.get(what.city.id) ?? null) : null })),
+    places: places.map((what) => ({ what, myScore: what.kind === 'place' ? null : (scores.get(idIn(what)) ?? null) })),
     people: people.map((row) => ({
       person: toPerson(row),
       clipCount: row.clip_count,
@@ -35,6 +46,14 @@ export async function search(text: string, cityId: number | null = null): Promis
     clips,
     didYouMean: isMiss ? await suggestSpelling(text) : null,
   };
+}
+
+/**
+ * The cities and countries of a search, at once and with no connection. `search` gives the same ones in the
+ * same order, with each city's region and photo, which the phone doesn't have.
+ */
+export function searchOnPhone(text: string): PageSubject[] {
+  return withSights(findByName(text), []);
 }
 
 /** What Search shows before anything is typed. */
@@ -152,9 +171,27 @@ async function readCities(ids: (number | null)[]): Promise<Map<number, City>> {
   return new Map(wanted.flatMap((id) => (rows.has(id) ? [[id, rows.get(id)!] as const] : [])));
 }
 
-async function readMyCityScores(): Promise<Map<number | null, number>> {
-  const rows = await ask(supabase.from('rankings').select('city_id, score').eq('kind', 'city'));
-  return new Map(rows.map((row) => [row.city_id, row.score]));
+/** Sights go under the well-known cities and above the small towns. */
+function withSights(named: NameMatch[], sights: CityOrPlace[]): PageSubject[] {
+  const toSubject = (match: NameMatch): PageSubject =>
+    match.kind === 'country' ? match : { kind: 'city', city: { ...match.city, region: null, photo: null } };
+  const isTown = (match: NameMatch) => match.kind === 'city' && !match.isWellKnown;
+  return [
+    ...named.filter((match) => !isTown(match)).map(toSubject),
+    ...sights,
+    ...named.filter(isTown).map(toSubject),
+  ];
+}
+
+const idIn = (what: Exclude<PageSubject, { kind: 'place' }>) =>
+  what.kind === 'city' ? what.city.id : what.countryCode;
+
+/** By city ID or country code. */
+async function readMyScores(): Promise<Map<number | string | null, number>> {
+  const rows = await ask(
+    supabase.from('rankings').select('city_id, country_code, score').in('kind', ['city', 'country']),
+  );
+  return new Map(rows.map((row) => [row.city_id ?? row.country_code, row.score]));
 }
 
 /**
@@ -195,7 +232,9 @@ async function readFriendScores(about: { city_id?: number; country_code?: string
 
 /** Null when nothing is close. A miss is counted, without who searched. */
 async function suggestSpelling(text: string): Promise<string | null> {
-  return ask(supabase.rpc('search_missed', { query: text }));
+  // Asked even when the phone has an answer, because asking is what counts the miss.
+  const suggested = await ask(supabase.rpc('search_missed', { query: text }));
+  return closestName(text) ?? suggested;
 }
 
 function idOf(what: PageSubject) {

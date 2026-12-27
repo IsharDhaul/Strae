@@ -5,10 +5,12 @@ import type { ViewStyle } from 'react-native';
 import { nameOf, pageOf } from '@/components/place/subject';
 import type { Recent } from '@/components/search/use-recents';
 import { PressScale } from '@/components/ui/press-scale';
-import type { CityOrPlace } from '@/lib/shapes';
+import type { PageSubject } from '@/lib/shapes';
 
 type PlaceLinkProps = {
-  what: CityOrPlace;
+  what: PageSubject;
+  /** False while a city's region and photo are still on their way. Its page then asks for them itself */
+  isComplete?: boolean;
   /** Read aloud by VoiceOver */
   label: string;
   onOpen: (recent: Recent) => void;
@@ -19,14 +21,14 @@ type PlaceLinkProps = {
 };
 
 /** Anything on Search that opens a place page (3.4). */
-export function PlaceLink({ what, label, onOpen, style, children }: PlaceLinkProps) {
+export function PlaceLink({ what, isComplete = true, label, onOpen, style, children }: PlaceLinkProps) {
   const { href, remember } = pageOf(what);
   return (
     <Link
       asChild
       href={href}
       onPress={() => {
-        remember();
+        if (isComplete) remember();
         onOpen({ kind: 'page', id: href.params.place, name: nameOf(what) });
       }}>
       <PressScale accessibilityLabel={label} style={style}>

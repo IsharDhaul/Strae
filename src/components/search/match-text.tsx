@@ -33,7 +33,11 @@ function findMatch(text: string, query: string): { start: number; end: number } 
   }
   from.push(text.length);
   const inside = letters.indexOf(wanted);
-  if (inside < 0) return none;
+  if (inside < 0) {
+    // "Lisbon US" also says which country, which isn't in the name.
+    const lastWord = wanted.lastIndexOf(' ');
+    return lastWord > 0 ? findMatch(text, wanted.slice(0, lastWord)) : none;
+  }
   // The start of a word is what someone meant, so it wins over the middle of an earlier one.
   const word = letters.startsWith(wanted) ? 0 : letters.indexOf(` ${wanted}`) + 1;
   const start = word > 0 ? word : letters.startsWith(wanted) ? 0 : inside;
