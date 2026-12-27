@@ -486,6 +486,7 @@ Section 11 covers how Strae shorts are made.
 - Past places are added in onboarding or later in Settings
 - With nothing added, the globe still turns, home is marked, and the two ways to fill it are the only buttons
 - One VoiceOver element that reads the counts, with the places behind a rotor action
+- With Reduce Motion the globe doesn't turn by itself, turning to a place is a short fade, and the plane waits at the end of each leg
 - Loads within 2 seconds and stays smooth on an iPhone 12, including for a user with more than 80 cities
 
 ### R16 · Local creator program · *Later*
@@ -949,7 +950,7 @@ npm test                                  # uses fixtures, needs no keys
 | Trip book pages | Static pages on our own domain, rendered from the same Zod schema as the app |
 | Design packs | Apple in-app purchase through `expo-iap`, checked on our server |
 | Maps | Mapbox through `@rnmapbox/maps`, in our own style from `DESIGN.md`; Apple Maps as a fallback for flat maps |
-| Globe | A night globe with city lights, a dawn edge and routes lifted off the surface (`DESIGN.md` section 5). Confirm Mapbox's globe can draw it; if not, a 3D view |
+| Globe | A night globe with city lights, a dawn edge and routes lifted off the surface (`DESIGN.md` section 5). Our own 3D view, drawn with `@shopify/react-native-skia`, because Mapbox's globe can't lift routes off the surface (tested December 26, 2026) |
 | Backend | Supabase: Postgres, Auth, Storage, Realtime, Edge Functions (TypeScript), Cron, Queues |
 | Postgres extensions | `postgis`, `vector`, `pg_trgm`, `pg_cron`, `pgmq` |
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
@@ -1239,7 +1240,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Past trips come from the photo library, read on the phone | A full globe on day one without typing |
 | Strae shorts from the automated builder are the main source of clips; uploads from users and signed creators come second | We control the supply and the license, and it needs nobody else's approval |
 | No short is made by hand | The effort goes into making the builder work |
-| A development build from day one, no Expo Go | The first screen needs Mapbox, which Expo Go can't run |
+| A development build from day one, no Expo Go | Our maps need Mapbox, which Expo Go can't run |
 | Mux hosts every clip | Chosen over Cloudflare Stream; playback still sits behind one module so it can change |
 | The Black colour scheme, Flat finish, dark only in Phase 1 | Chosen from the five schemes in the mock. Light mode is redesigned later |
 | iPhone only for now | One platform to finish first |
@@ -1278,7 +1279,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 9. What counts as a flight on the Flights board?
 10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
 11. What does the Everyone board count before verified visits exist? This file assumes trips taken since joining.
-12. Can Mapbox draw the night globe in `DESIGN.md`, or does it need a 3D view of our own? Test it first, on an iPhone 12.
+12. Closed: the globe is our own 3D view. Mapbox can't lift routes off its globe (decided December 26, 2026). It still has to prove smooth on an iPhone 12.
 13. How is the moving route card exported and handed to Instagram Stories?
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.

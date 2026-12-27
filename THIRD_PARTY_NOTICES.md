@@ -43,6 +43,11 @@ Newsreader and B612 Mono are in `assets/fonts/`, unmodified, under the SIL Open 
 
 Phosphor, through `phosphor-react-native`, under the MIT License. Copyright (c) 2020 Phosphor Icons.
 
+## The globe
+
+- The pictures in `assets/globe/` are made from NASA Earth Observatory's Blue Marble and Black Marble images, which NASA gives away free. We made them grey, shrank them, and blurred one for the glow around cities. NASA does not endorse Strae.
+- React Native Skia, through `@shopify/react-native-skia`, draws it, under the MIT License. Copyright 2026-present, William Candillon. Copyright 2021-2026, Shopify Inc.
+
 ## Photographs
 
 - `assets/images/plus-post-a-clip.jpg`: "Osaka - Osaka194.jpg" by lumoplank, CC0, cropped and resized. https://commons.wikimedia.org/wiki/File:Osaka_-_Osaka194.jpg
