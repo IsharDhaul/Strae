@@ -23,7 +23,7 @@ Sign in as a sample person with `me@example.com` and `sample-password`. The othe
 
 In the app there are no passwords. Point `.env` at the private copy, using the address and the publishable key that `npm run db -- start` prints, and restart the dev server. Then sign in with a sample person's email or a new one. No email is really sent: the six-digit code shows up in the test inbox, whose link is printed too. This works in the simulator. A real iPhone can't reach your Mac at `127.0.0.1`, so use the Mac's own network address there.
 
-`templates/code.html` is the email with the code. The real project has its own copy of it, under Authentication, Emails in the dashboard, and that one still has to be changed from a link to a code.
+`templates/code.html` is the email with the code. The real project has its own copy, under Authentication, Emails in the dashboard, in three templates: Confirm sign up, Magic link or OTP, and Change email address. If you change the file, change those too. The real project sends its emails through our own Resend account, set up under SMTP Settings in the same place.
 
 ## Adding a table
 
