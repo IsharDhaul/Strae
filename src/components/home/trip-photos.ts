@@ -47,8 +47,9 @@ async function findPhotos(trip: PastTrip, home: { latitude: number; longitude: n
     });
     for (const { uri, creationTime, location } of page.assets) {
       if (!location || (home && milesBetween(home, location) <= MILES_AROUND_HOME)) continue;
-      const city = cities.find((each) => milesBetween(each, location) <= MILES_AROUND_CITY);
-      if (!city) continue;
+      // The nearest stop, because two can be close enough to share a photo, as Kyoto and Osaka are.
+      const city = cities.reduce((best, each) => (milesBetween(each, location) < milesBetween(best, location) ? each : best), cities[0]);
+      if (!city || milesBetween(city, location) > MILES_AROUND_CITY) continue;
       const day = dayOf(creationTime);
       const found = byCity.get(city.id);
       if (found) {
