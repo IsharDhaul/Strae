@@ -33,6 +33,7 @@ import { colors } from '@/constants/colors';
 import { dock, radius, screenMargin, size, space } from '@/constants/layout';
 import { joinTrip } from '@/lib/data/trips';
 import { today } from '@/lib/dates';
+import { forgetInvite, onInviteKept } from '@/lib/pending-invite';
 import type { City } from '@/lib/shapes';
 
 type Leg = Parameters<NonNullable<GlobeProps['onLegChange']>>[0];
@@ -107,6 +108,7 @@ function HomeView({ load, sample }: HomeViewProps) {
     setIsJoining(true);
     try {
       const trip = await joinTrip(token);
+      notNow();
       router.push({ pathname: '/trips/[trip]', params: { trip: trip.id } });
       void reload();
     } catch (failure) {
@@ -114,6 +116,17 @@ function HomeView({ load, sample }: HomeViewProps) {
     } finally {
       setIsJoining(false);
     }
+  };
+
+  // A link tapped while Home is already here.
+  useEffect(() => onInviteKept(() => {
+    setIsInviteHidden(false);
+    void reload();
+  }), [reload]);
+
+  const notNow = () => {
+    setIsInviteHidden(true);
+    if (!sample) void forgetInvite().catch((failure: unknown) => console.warn('The invite could not be forgotten', failure));
   };
 
   const isEmpty = data !== null && data.trips.length === 0 && data.globe.lights.length === 0;
@@ -199,7 +212,7 @@ function HomeView({ load, sample }: HomeViewProps) {
                 invite={invite}
                 joining={isJoining}
                 onJoin={() => void join(invite.token)}
-                onNotNow={() => setIsInviteHidden(true)}
+                onNotNow={notNow}
               />
             ) : (
               data.next && <NextTrip trip={data.next} />
@@ -254,6 +267,7 @@ function HomeView({ load, sample }: HomeViewProps) {
       <PlaceSheet
         visible={isPlaceOpen && isFocused}
         city={picked}
+        accountId={sample ? null : (data?.account.id ?? null)}
         trip={pickedTrip}
         isWanted={!pickedTrip && !!data?.globe.rings.some((ring) => ring.id === picked?.id)}
         onClose={() => setIsPlaceOpen(false)}

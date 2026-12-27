@@ -2,6 +2,8 @@
 
 import { StyleSheet, View } from 'react-native';
 
+import { PhotoStrip } from '@/components/home/photo-strip';
+import { useTripPhotos } from '@/components/home/trip-photos';
 import { stayLine } from '@/components/home/words';
 import { joined } from '@/components/trips/words';
 import { Button } from '@/components/ui/button';
@@ -17,16 +19,20 @@ type PlaceSheetProps = {
   /** The newest trip there. Null for somewhere wanted, or only passed through */
   trip: PastTrip | null;
   isWanted: boolean;
+  /** Whose photos to look for. Null in a sample */
+  accountId: string | null;
   onClose: () => void;
   onClosed: () => void;
   onOpenTrip: (pastTripId: string) => void;
   onAbout: (city: City) => void;
 };
 
-export function PlaceSheet({ city, trip, isWanted, onOpenTrip, onAbout, ...sheet }: PlaceSheetProps) {
+export function PlaceSheet({ city, trip, isWanted, accountId, onOpenTrip, onAbout, ...sheet }: PlaceSheetProps) {
   const stop = trip?.stops.find((each) => each.city.id === city?.id);
   const line = city && joined(city.country, stayLine(stop?.days ?? null, trip?.month ?? null), isWanted ? 'On your Want to go' : null);
   const score = stop?.score ?? null;
+  // Only shown if photos are already allowed: a tap on a light asks for nothing.
+  const { byCity } = useTripPhotos(sheet.visible ? trip : null, accountId);
   return (
     <Sheet
       {...sheet}
@@ -49,6 +55,7 @@ export function PlaceSheet({ city, trip, isWanted, onOpenTrip, onAbout, ...sheet
           )}
         </View>
       }>
+      {city && <PhotoStrip uris={byCity.get(city.id)?.uris ?? []} place={city.name} />}
       <View style={styles.buttons}>
         {trip && <Button label="Open the trip" size="medium" onPress={() => onOpenTrip(trip.id)} style={styles.open} />}
         {city && (

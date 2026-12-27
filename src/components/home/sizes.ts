@@ -21,3 +21,4 @@ export const pastMap = { height: 300, fade: 90, overlap: 34 } as const;
 export const sheetAfterTurn = 700;
 /** More legs than this are summed up in one line */
 export const legsShown = 5;
+export const photoStrip = { across: 4, radius: radius.thumbnail } as const;

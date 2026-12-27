@@ -5,8 +5,9 @@ import { milesBetween } from '@/lib/cities';
 import { getAccount } from '@/lib/data/account';
 import { getGlobe, getHomeScroll, getMainCity, getMiles, getPastTrips } from '@/lib/data/globe';
 import { getNotifications } from '@/lib/data/notifications';
-import { getTrips } from '@/lib/data/trips';
+import { getInvite, getTrips } from '@/lib/data/trips';
 import { getHome, MILES_AROUND_HOME } from '@/lib/home';
+import { forgetInvite, keptInvite } from '@/lib/pending-invite';
 import {
   DataError,
   type Account,
@@ -83,10 +84,29 @@ export async function loadHome(): Promise<HomeData> {
     home,
     mainCity,
     next: ahead[0] ?? null,
-    // Nothing keeps the invite link someone arrived by yet, so there is none to show.
-    invite: null,
+    invite: await pendingInvite(),
     hasUnread: hasUnread ?? false,
   };
+}
+
+/** The invite still waiting, if its link works. A dead link is forgotten. */
+async function pendingInvite(): Promise<HomeData['invite']> {
+  try {
+    const token = await keptInvite();
+    if (token === null) return null;
+    try {
+      return { token, preview: await getInvite(token) };
+    } catch (error) {
+      if (error instanceof DataError && (error.reason === 'expired' || error.reason === 'not-found')) {
+        await forgetInvite();
+        return null;
+      }
+      throw error;
+    }
+  } catch (error) {
+    console.warn('The invite could not be read', error);
+    return null;
+  }
 }
 
 async function orNothing<T>(promise: Promise<T>, what: string): Promise<T | null> {

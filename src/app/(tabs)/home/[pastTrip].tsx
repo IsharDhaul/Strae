@@ -1,19 +1,21 @@
 // A finished trip (mock 2.5): its route on a real map, then city by city with the score you gave.
-// The exact dates and the photos stay on the phone and need the photo import, which S2 builds.
+// The exact dates and the photos are read from this phone's library each time, and stay on it.
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { Export } from 'phosphor-react-native/src/icons/Export';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { asSampleName, loadSampleHome } from '@/components/home/sample';
 import { PastTripMap } from '@/components/home/past-trip-map';
+import { PhotoStrip } from '@/components/home/photo-strip';
 import { pastMap } from '@/components/home/sizes';
+import { useTripPhotos } from '@/components/home/trip-photos';
 import { whenOf } from '@/components/home/words';
 import { Shade } from '@/components/trips/photo';
 import { useLoad, whatHappened } from '@/components/trips/use-load';
-import { counted } from '@/components/trips/words';
+import { counted, fullDates, joined, shortDates } from '@/components/trips/words';
 import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
@@ -40,6 +42,7 @@ export default function PastTripScreen() {
   }, [id, sample]);
   const { data: trip, error, reload } = useLoad(load);
   const [isScrolled, setIsScrolled] = useState(false);
+  const photos = useTripPhotos(sample ? null : (trip ?? null), account?.id ?? null);
   const cities = useMemo(() => trip?.stops.map((stop) => stop.city) ?? [], [trip]);
 
   if (!trip) {
@@ -67,11 +70,17 @@ export default function PastTripScreen() {
     );
   }
 
+  const found = [...photos.byCity.values()];
+  const photoCount = found.reduce((sum, each) => sum + each.uris.length, 0);
   const numbers = [
     ...(trip.days === null ? [] : [{ value: trip.days, label: trip.days === 1 ? 'day' : 'days' }]),
     { value: cities.length, label: cities.length === 1 ? 'city' : 'cities' },
+    ...(photoCount === 0 ? [] : [{ value: photoCount, label: photoCount === 1 ? 'photo' : 'photos' }]),
   ];
-  const when = whenOf(trip.month);
+  // The days the photos were taken say more than the month.
+  const firstDay = found.map((each) => each.from).sort()[0];
+  const lastDay = found.map((each) => each.to).sort().at(-1);
+  const when = firstDay && lastDay ? fullDates(firstDay, lastDay) : whenOf(trip.month);
   const share = () => router.push('/cards');
 
   return (
@@ -110,13 +119,17 @@ export default function PastTripScreen() {
             ))}
           </View>
 
-          {trip.stops.map(({ city, days, score }, index) => (
-            <View key={`${city.id}-${index}`} style={[styles.stop, index > 0 && styles.between]}>
+          {trip.stops.map(({ city, days, score }, index) => {
+            const here = photos.byCity.get(city.id);
+            const stay = joined(days === null ? null : counted(days, 'day'), here ? shortDates(here.from, here.to) : null);
+            return (
+            <View key={`${city.id}-${index}`} style={index > 0 && styles.between}>
+            <View style={styles.stop}>
               <View style={styles.grow}>
                 <Text type="headline">{city.name}</Text>
-                {days !== null && (
+                {stay !== '' && (
                   <Text type="subhead" color="ink2">
-                    {counted(days, 'day')}
+                    {stay}
                   </Text>
                 )}
               </View>
@@ -129,9 +142,27 @@ export default function PastTripScreen() {
                 </PressScale>
               )}
             </View>
-          ))}
+            {here && (
+              <View style={styles.strip}>
+                <PhotoStrip uris={here.uris} place={city.name} />
+              </View>
+            )}
+            </View>
+            );
+          })}
+
+          {/* Not in the mock: the one place that asks for photos, and only when tapped. */}
+          {!sample && photos.access !== 'on' && trip.month !== null && (
+            <Button
+              label={photos.access === 'off' ? 'Allow photos in iPhone Settings' : 'Show my photos from this trip'}
+              kind="text"
+              onPress={photos.access === 'off' ? () => void Linking.openSettings() : photos.show}
+            />
+          )}
+
 
           <Text type="footnote" color="ink3" style={styles.privacy}>
+            {photoCount > 0 ? 'Photos stay on this iPhone. ' : ''}
             {account?.visibility === 'only-me' || !account
               ? 'Only you can see this trip.'
               : 'Friends see the cities and your scores.'}
@@ -175,6 +206,7 @@ const styles = StyleSheet.create({
   words: { marginTop: -pastMap.overlap, paddingHorizontal: screenMargin },
   numbers: { flexDirection: 'row', gap: space.s32, marginTop: space.s16, marginBottom: space.s12 },
   stop: { flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s16 },
+  strip: { marginTop: -space.s12, paddingBottom: space.s16 },
   between: { borderTopWidth: size.hairline, borderTopColor: colors.line },
   grow: { flex: 1 },
   privacy: { marginTop: space.s16 },
