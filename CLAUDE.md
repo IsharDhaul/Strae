@@ -33,7 +33,8 @@ Installed:
 - expo-dev-client and Mapbox (`@rnmapbox/maps`), in the build that runs on Ishar's iPhone. Mapbox draws maps and is never a source of hours
 - `@shopify/react-native-skia`, which draws the globe in `src/components/globe/`. Use that globe; never make a second one. Not run on a phone yet
 - `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
-- expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Only the first is used so far
+- expo-file-system, which Expo already builds in: the copy of a trip kept for offline (`src/components/trip/saved-trip.ts`)
+- expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Used on the sign-up screens. Google and email sign-in work on an iPhone; Apple has not been tried
 - The rest of Phase 1's native packages. No code uses them yet, and they have not been compiled or run on a phone. Their permission messages are in `app.json`; keep them true to the PRD:
   - expo-video: the one player for every clip
   - expo-image-picker (system picker) and expo-media-library (photo import, choosing clips to post, saving story cards)

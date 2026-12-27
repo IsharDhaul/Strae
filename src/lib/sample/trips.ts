@@ -132,6 +132,12 @@ export const sampleTrips: Trip[] = [
     ideaCount: 0,
     ownerId: me.id,
     contributorIds: [ana.id],
+    joinedAt: {
+      [me.id]: hoursFromNow(-24 * 42),
+      [ana.id]: hoursFromNow(-24 * 41),
+      [ben.id]: hoursFromNow(-24 * 39),
+      [cleo.id]: hoursFromNow(-30),
+    },
     budget: { amount: 600, currency: 'USD' },
     startsFrom: { kind: 'city', city: porto },
     straeMaySuggest: true,
@@ -151,6 +157,7 @@ export const sampleTrips: Trip[] = [
     ideaCount: 1,
     ownerId: me.id,
     contributorIds: [],
+    joinedAt: { [me.id]: hoursFromNow(-24 * 6) },
     // No dates yet, so nothing to work it out from.
     budget: null,
     startsFrom: { kind: 'home' },

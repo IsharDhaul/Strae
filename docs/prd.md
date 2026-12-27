@@ -222,8 +222,8 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 The app opens on the globe, already turning. Nothing is asked until the person taps Get started.
 
 1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26).
-2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults.
-3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed.
+2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
+3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
 4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20).
 5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Each answer lights the places it leads to.
 6. **Who with, and pace:** two short choices on one screen, both skippable.
@@ -1323,6 +1323,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | From building screens 1.1 to 1.8: the birth date wheel has to be turned before Continue works, and the name step has no Back |
 | 2026-12-26 | From drawing the added screens (11.1 to 11.22): how the budget slider goes back to "Not set" and treats typed amounts, what an 18+ stop and vote keep, and the last check before an owner leaves. Four questions they raised are open, 17 to 20 |
 | 2026-12-26 | Agreed with the F3 contract: a main city people can change, dropping voted ideas, picking the next owner, a switch for being found by phone number, best months and country photos picked by an agent and approved by a person, what a view is, the budget sliders' steps, "This place is 18+", and no ranking notifications in Phase 1 |
 | 2026-12-26 | From checking the mock against the rules: no list of people your friends know in Phase 1, and trip settings state the 48 hours for votes instead of offering a choice |

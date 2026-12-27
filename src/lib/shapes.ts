@@ -535,6 +535,8 @@ export type Trip = TripSummary & {
   ownerId: string;
   /** Members the owner picked to help. They can change the dates and the budget. */
   contributorIds: string[];
+  /** When each member joined, by their ID. Shown when an owner picks who runs the trip next. */
+  joinedAt: Record<string, Timestamp>;
   /** What each person spends over the whole trip, the same for everyone. Null is not set yet. */
   budget: Money | null;
   startsFrom: StartsFrom;
