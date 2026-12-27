@@ -1,5 +1,5 @@
-import type { MainCity, MainCityLeg, MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
-import { hanoi, kyoto, lisbon, oaxaca, osaka, porto } from './places';
+import type { Globe, MainCity, MainCityLeg, MilesLeg, PastTrip, Ranked, RankSubject, StoryCard } from '../shapes';
+import { hanoi, kyoto, lisbon, marrakech, oaxaca, osaka, porto } from './places';
 import { dayFromNow, hoursFromNow, monthsAgo, samplePhoto } from './tools';
 
 export const samplePastTrips: PastTrip[] = [
@@ -41,6 +41,21 @@ export const samplePastTrips: PastTrip[] = [
     score: null,
   },
 ];
+
+/** The past trips above, plus one long journey so there is an ocean's worth of route to look at. */
+export const sampleGlobe: Globe = {
+  counts: { cities: 5, countries: 3, daysAway: null, miles: 170 },
+  lights: [porto, lisbon, osaka, kyoto, hanoi].map((city) => ({
+    city,
+    pastTripIds: samplePastTrips.filter(({ stops }) => stops.some((stop) => stop.city.id === city.id)).map(({ id }) => id),
+  })),
+  rings: [marrakech],
+  routes: [
+    { pastTripId: 'sample-past-portugal', name: 'Sample past trip to Portugal', cities: [porto, lisbon] },
+    { pastTripId: 'sample-past-hanoi', name: 'Sample past trip to Hanoi', cities: [lisbon, hanoi, lisbon] },
+    { pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', cities: [osaka, kyoto] },
+  ],
+};
 
 /** Only the Portugal trip came after joining, so only it counts. */
 export const sampleMiles: MilesLeg[] = [{ from: porto, to: lisbon, miles: 170, mode: 'train', loggedOn: dayFromNow(-9) }];

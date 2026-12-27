@@ -15,6 +15,7 @@ export const osaka = city(1853909, 'Osaka', 'Osaka', 'JP', 'Japan', 34.694, 135.
 /** No photo, so the empty state gets seen. */
 export const hanoi: City = { ...city(1581130, 'Hanoi', 'Hanoi', 'VN', 'Vietnam', 21.024, 105.841), photo: null };
 export const oaxaca = city(3522507, 'Oaxaca', 'Oaxaca', 'MX', 'Mexico', 17.06, -96.725);
+export const marrakech = city(2542997, 'Marrakech', 'Marrakesh-Safi', 'MA', 'Morocco', 31.634, -7.999);
 
 export const sampleCities = [lisbon, porto, kyoto, osaka, hanoi, oaxaca];
 
