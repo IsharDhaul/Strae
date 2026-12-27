@@ -42,14 +42,9 @@ export function Counts({ data, isEmpty, onPressMiles }: { data: HomeData; isEmpt
     <View style={[styles.counts, wraps && styles.countsWrapped]}>
       {numbers.map(({ label, value, unit, onPress }) => {
         const shown = value === null ? '–' : value.toLocaleString('en-US');
-        return (
-          <PressScale
-            key={label}
-            accessibilityRole={onPress ? 'button' : 'text'}
-            accessibilityLabel={`${value === null ? 'Unknown' : shown} ${unit ? 'miles' : ''} ${label}`}
-            disabled={!onPress || isEmpty}
-            onPress={onPress}
-            style={wraps && styles.countHalf}>
+        const spoken = `${value === null ? 'Unknown' : shown} ${unit ? 'miles ' : ''}${label}`;
+        const content = (
+          <>
             <Text type="number" color={isEmpty ? 'ink3' : 'ink'}>
               {shown}
               {unit && (
@@ -61,7 +56,17 @@ export function Counts({ data, isEmpty, onPressMiles }: { data: HomeData; isEmpt
             <Text type="caption" color="ink3">
               {label}
             </Text>
+          </>
+        );
+        // Plain where there is nothing to open, so it never looks switched off.
+        return onPress && !isEmpty ? (
+          <PressScale key={label} accessibilityLabel={spoken} onPress={onPress} style={wraps && styles.countHalf}>
+            {content}
           </PressScale>
+        ) : (
+          <View key={label} accessible accessibilityLabel={spoken} style={wraps && styles.countHalf}>
+            {content}
+          </View>
         );
       })}
     </View>

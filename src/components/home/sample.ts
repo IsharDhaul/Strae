@@ -63,7 +63,7 @@ function build(name: SampleName): HomeData {
         ];
   const visited = trips.flatMap((past) => past.stops.map((stop) => ({ city: stop.city, pastTripIds: [past.id] })));
 
-  const me = person('you', 'You');
+  const me = person('you', 'Sam Ortiz');
   const row = (position: number, who: Person, value: number) => ({ position, person: who, value, countries: 1, daysAway: null });
   const tess = person('tess', 'Tess Okafor-Lindqvist');
   const jonah = person('jonah', 'Jonah Weiss');
