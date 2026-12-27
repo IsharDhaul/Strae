@@ -225,7 +225,7 @@ The app opens on the globe, already turning. Nothing is asked until the person t
 2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
 3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
 4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20).
-5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Each answer lights the places it leads to.
+5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Under 18, nightlife is not one of them. Each answer lights the places it leads to.
 6. **Who with, and pace:** two short choices on one screen, both skippable.
 7. **Photo access:** a screen saying what you get and exactly what is read, with one button. The answer happens in the iOS alert.
    - **Full access:** the globe turns to each trip as it is found. Then a review list, every trip already ticked, where a trip can be renamed, merged, split or removed.

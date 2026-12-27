@@ -41,8 +41,6 @@ type TripSheetProps = {
   onClose: () => void;
 };
 
-/** Room for these above the keyboard on the smallest iPhone we support. */
-const mostCities = 3;
 const renameShare = 0.72;
 
 /** 1.18: put a city right, merge a trip with the one beside it, split it at a day, or remove it. */
@@ -74,14 +72,17 @@ function Changes({ trip, trips, home, onChange, onClose }: Omit<TripSheetProps, 
       setNote(null);
     };
     return (
-      // Tall, so the keyboard never covers the field or what it finds.
-      <View style={[styles.content, { height: height * renameShare }]}>
+      // Tall, so the keyboard never covers the field, and what it finds scrolls above the keys.
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+        style={{ height: height * renameShare }}>
         <View style={styles.inset}>
           <Text type="subhead" color="ink2">
             {`Which city was it, if not ${renaming.name}?`}
           </Text>
           <CitySearch
-            most={mostCities}
             onPick={(city) => {
               if (home && milesBetween(home, city) <= MILES_AROUND_HOME) {
                 setNote(tooNearHome(city.name));
@@ -98,7 +99,7 @@ function Changes({ trip, trips, home, onChange, onClose }: Omit<TripSheetProps, 
           )}
         </View>
         <Button kind="text" label={`Keep ${renaming.name}`} onPress={finish} />
-      </View>
+      </ScrollView>
     );
   }
 

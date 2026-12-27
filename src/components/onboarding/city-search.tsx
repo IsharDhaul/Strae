@@ -17,25 +17,19 @@ import type { City } from '@/lib/cities';
 import { closestName, findByName, prepareNames } from '@/lib/cities/names';
 import { mainCityNear } from '@/lib/home';
 
-type CitySearchProps = {
-  /** The most cities shown at once. Left out, everything found */
-  most?: number;
-  onPick: (city: City) => void;
-};
-
-export function CitySearch({ most, onPick }: CitySearchProps) {
+export function CitySearch({ onPick }: { onPick: (city: City) => void }) {
   const [text, setText] = useState('');
   const words = text.trim();
   useEffect(prepareNames, []);
 
   const { cities, didYouMean } = useMemo(() => {
     const matches = findByName(words);
-    const found = matches.flatMap((match) => (match.kind === 'city' ? [match.city] : [])).slice(0, most);
+    const found = matches.flatMap((match) => (match.kind === 'city' ? [match.city] : []));
     return {
       cities: found.map((city) => ({ city, where: whereIs(city, found) })),
       didYouMean: matches.length === 0 ? closestName(words) : null,
     };
-  }, [most, words]);
+  }, [words]);
 
   return (
     <View style={styles.search}>
