@@ -10,7 +10,6 @@
     "ios": {
       "bundleIdentifier": "com.strae.app.dev",
       "usesAppleSignIn": true,
-      "icon": "./assets/expo.icon",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "LSApplicationQueriesSchemes": [
