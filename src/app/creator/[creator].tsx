@@ -1,9 +1,7 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 import { Export } from 'phosphor-react-native/src/icons/Export';
 import { LinkSimple } from 'phosphor-react-native/src/icons/LinkSimple';
-import { Play } from 'phosphor-react-native/src/icons/Play';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -11,12 +9,11 @@ import { Avatar } from '@/components/clip/avatar';
 import { follow, useClipChanges } from '@/components/clip/clip-changes';
 import { creatorLayout } from '@/components/clip/clip-layout';
 import { ClipSheet, SheetRow, SheetRows } from '@/components/clip/clip-sheet';
-import { videoFor } from '@/components/clip/sample-videos';
-import { Shade } from '@/components/clip/shade';
+import { ClipTile } from '@/components/clip/clip-tile';
 import { copyLink, shareLink } from '@/components/clip/share';
 import { Toast, useToast } from '@/components/clip/toast';
 import { useLoaded } from '@/components/clip/use-loaded';
-import { countParts, failureWords, formatCount, reasonOf, sinceMonth } from '@/components/clip/words';
+import { countParts, failureWords, reasonOf, sinceMonth } from '@/components/clip/words';
 import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
@@ -27,7 +24,7 @@ import { colors } from '@/constants/colors';
 import { radius, screenMargin, size, space } from '@/constants/layout';
 import { getFeed } from '@/lib/data/feed';
 import { getCreator, getCreatorLink } from '@/lib/data/friends';
-import type { Clip, Creator } from '@/lib/shapes';
+import type { Creator } from '@/lib/shapes';
 
 export default function CreatorScreen() {
   const { creator: personId } = useLocalSearchParams<{ creator: string }>();
@@ -95,7 +92,15 @@ export default function CreatorScreen() {
               onFailed={(text) => showToast({ text })}
             />
           }
-          renderItem={({ item }) => <ClipTile clip={item} width={tileWidth} personId={personId} />}
+          renderItem={({ item }) => (
+            <ClipTile
+              clip={item}
+              width={tileWidth}
+              onPress={() =>
+                router.push({ pathname: '/creator/[creator]/clips', params: { creator: personId, clip: item.id } })
+              }
+            />
+          )}
           onEndReached={() => void loadMore()}
         />
       )}
@@ -207,28 +212,6 @@ function Stat({ count, one, many }: { count: number; one: string; many: string }
   );
 }
 
-function ClipTile({ clip, width, personId }: { clip: Clip; width: number; personId: string }) {
-  return (
-    <PressScale
-      accessibilityLabel={`${clip.caption}, ${clip.viewCount} views`}
-      onPress={() => router.push({ pathname: '/creator/[creator]/clips', params: { creator: personId, clip: clip.id } })}
-      style={[styles.tile, { width, height: width * creatorLayout.gridRatio }]}>
-      <Image
-        source={clip.poster?.url ?? videoFor(clip.videoId)?.still}
-        contentFit="cover"
-        style={StyleSheet.absoluteFill}
-      />
-      <Shade edge="bottom" height={space.s56} strength={0.6} />
-      <View style={styles.views}>
-        <Play size={10} color={colors.white} weight="fill" />
-        <Text type="caption" color="white" style={styles.viewCount}>
-          {formatCount(clip.viewCount)}
-        </Text>
-      </View>
-    </PressScale>
-  );
-}
-
 function CreatorLoading() {
   return (
     <LoadingState>
@@ -306,20 +289,5 @@ const styles = StyleSheet.create({
   gridRow: {
     gap: creatorLayout.gridGap,
     marginBottom: creatorLayout.gridGap,
-  },
-  tile: {
-    overflow: 'hidden',
-    backgroundColor: colors.s1,
-  },
-  views: {
-    position: 'absolute',
-    left: size.stackGap,
-    bottom: space.s8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s4,
-  },
-  viewCount: {
-    fontWeight: '600',
   },
 });

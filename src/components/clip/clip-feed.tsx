@@ -22,13 +22,14 @@ import { StraeCredits } from '@/components/clip/strae-badge';
 import type { ToastMessage } from '@/components/clip/toast';
 import { TripsList } from '@/components/clip/trips-list';
 import { failureWords } from '@/components/clip/words';
+import { pageOf } from '@/components/place/subject';
 import { NewTripSheet } from '@/components/trips/new-trip-sheet';
 import { colors } from '@/constants/colors';
 import { size } from '@/constants/layout';
 import { report } from '@/lib/data/account';
-import { flagWrongPlace, getClipLink, getFeed, markNotInterested, recordWatches } from '@/lib/data/feed';
+import { flagWrongPlace, getClip, getClipLink, getFeed, markNotInterested, recordWatches } from '@/lib/data/feed';
 import { addPlaces } from '@/lib/data/trips';
-import type { Clip, FeedSource, ReportReason, TripSummary, WatchEvent } from '@/lib/shapes';
+import type { Clip, FeedSource, Page, ReportReason, TripSummary, WatchEvent } from '@/lib/shapes';
 
 type SheetKind = 'trips' | 'places' | 'more' | 'report' | 'credits';
 type OpenSheet = { kind: SheetKind; clip: Clip };
@@ -76,7 +77,7 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
 
   useEffect(() => {
     let isCurrent = true;
-    getFeed(source).then(
+    readFirstPage(source, startClipId).then(
       (page) => {
         if (!isCurrent) return;
         const start = page.items.findIndex((clip) => clip.id === startClipId);
@@ -274,9 +275,11 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
           {sheet.kind === 'places' && (
             <PlacesList
               clip={sheet.clip}
-              onOpen={(place) =>
-                closeThen(() => router.push({ pathname: '/place/[place]', params: { place: place.id } }))
-              }
+              onOpen={(place) => {
+                const { href, remember } = pageOf({ kind: 'place', place });
+                remember();
+                closeThen(() => router.push(href));
+              }}
             />
           )}
           {sheet.kind === 'more' && (
@@ -368,6 +371,13 @@ function MoreMenu({ clip: { author }, onHide, onCopy, onCredits, onCreator, onRe
       </SheetRows>
     </View>
   );
+}
+
+/** A long feed may not reach the clip it opens on in its first page. Then that clip goes in front. */
+async function readFirstPage(source: FeedSource, startClipId: string | undefined): Promise<Page<Clip>> {
+  const page = await getFeed(source);
+  if (startClipId === undefined || page.items.some((clip) => clip.id === startClipId)) return page;
+  return { ...page, items: [await getClip(startClipId), ...page.items] };
 }
 
 function titleOf({ kind, clip }: OpenSheet): string | undefined {
