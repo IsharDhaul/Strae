@@ -33,6 +33,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Blocked by:** nothing
 
 ## Alex: shared backend
+- **Bug fixes, 28 December:** a trip no longer disappears for some hours after it ends, a lost connection no longer makes a trip twice, dates added later fill in the usual budget, and city search takes nicknames and extra spaces. Tested by running the app's code against a stand-in for the server, not on an iPhone. **Ishar:** this touches New trip, the trip rows and the city names. `createTrip` now needs an `id`, and `countdownTo` can take the last day too. Home's next trip (S3) should pass it, or a trip that just ended reads "Now" there
 
 - **Doing now:** F2 (every Phase 1 table) is finished. The tables and access rules are in the real Supabase project. They match the private copy we tested, and signed-out visitors are refused. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
 - **Also open:** B2 (places). The city list and the places import are built, the ten launch cities' famous sights are checked. The city list (137,607 cities) and all ten launch areas (441,929 places) are in the real Supabase project, and their landmarks show there. Misplaced copies of famous sights are cleaned out, though a few with unusual names may be left. Hours and costs are missing, because the open data has none. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check

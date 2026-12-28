@@ -83,6 +83,11 @@ test('accents and capitals make no difference, and one letter is too short', () 
   assert.deepEqual(findByName('l'), []);
 });
 
+test('extra spaces make no difference', () => {
+  assert.deepEqual(findByName('new  york'), findByName('new york'));
+  assert.deepEqual(findByName(' paris   france '), findByName('paris france'));
+});
+
 test('nothing is listed twice', () => {
   for (const words of ['Fes', 'Delhi', 'Antigua', 'san', 'Georgia']) {
     const names = findByName(words).map((match) => (match.kind === 'city' ? match.city.id : match.countryCode));
