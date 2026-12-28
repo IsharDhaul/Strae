@@ -1,7 +1,7 @@
 // Trips, invites and Want to go. Real, except the four plan functions at the end, which wait for the
 // planner (C8). Finished trips also show up as past trips in globe.ts.
 
-import { daysOf, today } from '../dates';
+import { daysOf, stillAheadFrom, today } from '../dates';
 import { linkTo } from '../links';
 import { ask, askCount, myId } from '../request';
 import {
@@ -52,13 +52,13 @@ import { samplePlan } from '../sample/trips';
 import { supabase } from '../supabase';
 import { readVotes } from '../votes';
 
-/** Trips ahead, soonest first, then the ones with no dates yet. */
+/** Trips ahead, soonest first, then the ones with no dates yet. One that just ended stays until the globe has it. */
 export async function getTrips(): Promise<TripSummary[]> {
   const rows = await ask(
     supabase
       .from('trips')
       .select(SUMMARY)
-      .or(`ends_on.is.null,ends_on.gte.${today()}`)
+      .or(`ends_on.is.null,ends_on.gte.${stillAheadFrom()}`)
       .eq('polls.status', 'open')
       .order('starts_on', { nullsFirst: false })
       .order('created_at')
@@ -109,7 +109,10 @@ export async function getTrip(tripId: string): Promise<Trip> {
   };
 }
 
-/** Starts empty. To have it planned, call `buildPlan` next. */
+/**
+ * Starts empty. To have it planned, call `buildPlan` next. Safe to call again with the same `id` when
+ * the first try failed.
+ */
 export async function createTrip(trip: NewTrip): Promise<Trip> {
   const me = await myId();
   const [destination, budget, placeIds] = await Promise.all([
@@ -117,22 +120,26 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
     trip.budget ?? usualBudget(trip.dates),
     placesToStartFrom(trip),
   ]);
-  const { id } = await ask(
-    supabase
-      .from('trips')
-      .insert({
-        owner_id: me,
-        name: trip.name ?? destination.name,
-        city_id: trip.cityId,
-        starts_on: trip.dates?.startsOn,
-        ends_on: trip.dates?.endsOn,
-        starts_from_city_id: trip.startsFrom.kind === 'city' ? trip.startsFrom.cityId : null,
-        budget_amount: budget?.amount,
-        budget_currency: budget?.currency,
-      })
-      .select('id')
-      .single(),
-  );
+  const { id } = trip;
+  const row = {
+    id,
+    owner_id: me,
+    name: trip.name ?? destination.name,
+    city_id: trip.cityId,
+    starts_on: trip.dates?.startsOn,
+    ends_on: trip.dates?.endsOn,
+    starts_from_city_id: trip.startsFrom.kind === 'city' ? trip.startsFrom.cityId : null,
+    budget_amount: budget?.amount,
+    budget_currency: budget?.currency,
+  };
+  const { error, status } = await supabase.from('trips').insert(row);
+  if (error?.code === '23505') {
+    // The first try did arrive. It is replaced, because the form may have changed since.
+    await deleteTrip(id);
+    await ask(supabase.from('trips').insert(row).select('id').single());
+  } else {
+    await ask(Promise.resolve({ data: null, error, status }));
+  }
   if (placeIds.length > 0) {
     const clipId = trip.startedFrom?.kind === 'clip' ? trip.startedFrom.clipId : undefined;
     await ask(supabase.rpc('add_trip_ideas', { trip_id: id, place_ids: placeIds, clip_id: clipId }));
@@ -142,7 +149,8 @@ export async function createTrip(trip: NewTrip): Promise<Trip> {
 
 /** Any member, but the dates and the budget are for the owner and contributors: `not-allowed` for others. */
 export async function updateTrip(tripId: string, changes: TripChanges): Promise<Trip> {
-  const { name, budget, straeMaySuggest, dates, startsFrom } = changes;
+  const { name, straeMaySuggest, dates, startsFrom } = changes;
+  const budget = changes.budget === undefined && dates ? await firstBudget(tripId, dates) : changes.budget;
   const row = {
     name,
     strae_may_suggest: straeMaySuggest,
@@ -464,6 +472,13 @@ async function readLikes(tripId: string): Promise<{ clip: ClipCredit; userIds: s
 }
 
 /** Someone's own daily budget times the days, the starting number for a trip they create. */
+/** A trip that gets its first dates gets the usual budget too, as one made with dates does. Undefined leaves it alone. */
+async function firstBudget(tripId: string, dates: TripDates): Promise<Money | undefined> {
+  const now = await ask(supabase.from('trips').select('starts_on, budget_amount').eq('id', tripId).single());
+  if (now.starts_on !== null || now.budget_amount !== null) return undefined;
+  return (await usualBudget(dates)) ?? undefined;
+}
+
 async function usualBudget(dates: TripDates | null): Promise<Money | null> {
   if (!dates) return null;
   const mine = await ask(

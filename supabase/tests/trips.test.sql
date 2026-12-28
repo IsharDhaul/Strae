@@ -3,7 +3,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(43);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 truncate users, cities, places, clips cascade;
@@ -144,6 +144,19 @@ select pg_temp.sign_in(1);
 select throws_ok($$ select add_trip_ideas(pg_temp.trip(2), array[pg_temp.place(2)]) $$, '55000', null, 'a planned trip waits for the planner');
 select lives_ok(format('select remove_trip_idea(%L)', (select id from trip_ideas where trip_id = pg_temp.trip(1))),
   'and the owner of a group trip can drop an idea');
+
+-- ---------- Making a trip again after a lost connection ----------
+
+-- The app sends the same ID, and replaces the trip if the first try did arrive.
+select lives_ok($$ insert into trips (id, owner_id, name, city_id) values (pg_temp.trip(4), pg_temp.person(1), 'First try', 900000001) $$,
+  'the app can choose the ID of a new trip');
+select throws_ok($$ insert into trips (id, owner_id, name, city_id) values (pg_temp.trip(4), pg_temp.person(1), 'Again', 900000001) $$,
+  '23505', null, 'the same ID never makes a second trip');
+delete from trips where id = pg_temp.trip(4);
+select lives_ok($$ insert into trips (id, owner_id, name, city_id) values (pg_temp.trip(4), pg_temp.person(1), 'Again', 900000001) $$,
+  'and the owner can put the new one in its place');
+select is((select count(*)::int from trips where name in ('First try', 'Again')), 1, 'which leaves one trip');
+select is((select count(*)::int from trip_members where trip_id = pg_temp.trip(4)), 1, 'with its owner on it');
 
 select * from finish();
 rollback;

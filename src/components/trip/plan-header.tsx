@@ -20,7 +20,7 @@ export function PlanTitle({ trip, onPeople }: { trip: Trip; onPeople: () => void
           {name}
         </Text>
         <Text type="subhead" color="ink2">
-          {startsOn && endsOn ? joined(fullDates(startsOn, endsOn), countdownTo(startsOn)) : 'No dates yet'}
+          {startsOn && endsOn ? joined(fullDates(startsOn, endsOn), countdownTo(startsOn, endsOn)) : 'No dates yet'}
         </Text>
       </View>
       <PressScale

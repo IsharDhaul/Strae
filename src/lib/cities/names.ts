@@ -259,5 +259,5 @@ function plain(text: string): string {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^ -~]/g, (letter) => PLAIN_LETTERS[letter] ?? (/[‘’ʻ]/.test(letter) ? '' : letter));
   }
-  return /[^a-z0-9 ]/.test(words) ? words.replace(/['.`]/g, '').replace(/[-–,/()\s]+/g, ' ').trim() : words.trim();
+  return /[^a-z0-9 ]|  /.test(words) ? words.replace(/['.`]/g, '').replace(/[-–,/()\s]+/g, ' ').trim() : words.trim();
 }

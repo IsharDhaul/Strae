@@ -32,7 +32,7 @@
     {"id": 2548885, "city": "Fes", "names": ["Fez"]},
     {"id": 3941584, "city": "Cusco", "names": ["Cuzco"]},
     {"id": 3599699, "city": "Antigua Guatemala", "names": ["Antigua"]},
-    {"id": 4140963, "city": "Washington", "names": ["Washington DC"]},
+    {"id": 4140963, "city": "Washington", "names": ["Washington DC", "DC"]},
     {"id": 1855612, "city": "Nara-shi", "names": ["Nara"]},
     {"id": 1247148, "city": "Ella Town", "names": ["Ella"]},
     {"id": 1566083, "city": "Ho Chi Minh City", "names": ["Saigon"]},
@@ -42,7 +42,15 @@
     {"id": 1275004, "city": "Kolkata", "names": ["Calcutta"]},
     {"id": 1277333, "city": "Bengaluru", "names": ["Bangalore"]},
     {"id": 1264527, "city": "Chennai", "names": ["Madras"]},
-    {"id": 1298824, "city": "Yangon", "names": ["Rangoon"]}
+    {"id": 1298824, "city": "Yangon", "names": ["Rangoon"]},
+    {"id": 5128581, "city": "New York City", "names": ["NYC"]},
+    {"id": 5368361, "city": "Los Angeles", "names": ["LA"]},
+    {"id": 5391959, "city": "San Francisco", "names": ["SF"]},
+    {"id": 5506956, "city": "Las Vegas", "names": ["Vegas"]},
+    {"id": 4560349, "city": "Philadelphia", "names": ["Philly"]},
+    {"id": 4335045, "city": "New Orleans", "names": ["NOLA"]},
+    {"id": 1735161, "city": "Kuala Lumpur", "names": ["KL"]},
+    {"id": 1645528, "city": "Denpasar", "names": ["Bali"]}
   ],
   "countriesAlsoCalled": {
     "GB": ["UK", "Great Britain", "Britain", "England", "Scotland", "Wales", "Northern Ireland"],
