@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 27, 2026 · **Status:** in development
+**Last updated:** December 28, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -353,7 +353,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
-- **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → AI suggests places, uploader confirms and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
+- **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → uploader picks the places and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
@@ -405,7 +405,7 @@ Section 11 covers how Strae shorts are made.
 - Opens from Plus, for people 18 or older with a verified phone. Under 18 it is shown locked, with the reason
 - Up to 20 clips at once, 5 to 90 seconds each, from the camera roll; clips that are too long or too short are dimmed and say why
 - Trim, then details: a caption, where it is, the places in it, and the uploader's word that it is theirs
-- AI suggests the destination and places to confirm
+- Later: AI suggests the destination and places to confirm. In Phase 1 the uploader picks them, and AI tags help the reviewer
 - Posting carries on behind whatever the user does next, with a small progress bar that turns into "Posted"
 - The profile's Clips tab shows each upload's status
 - In Phase 1 a person checks every clip before anyone else sees it, whoever posted it. Later: trusted uploaders, and a signed creator's clips checked only when flagged
@@ -938,7 +938,7 @@ Each step is one or two pull requests and ends with something you can watch or r
 
 Start with quick clips because they skip research and voice, so the whole path works soonest.
 
-**Where it runs.** On a team member's Mac through step 6. For the nightly run in step 7, use a small server of our own. Don't use GitHub Actions for rendering: its rules limit GitHub's machines to work on the software itself, and anyone can read this repo's logs. Supabase edge functions can't do it either, because they don't process video.
+**Where it runs.** On a team member's Mac through step 6. For the nightly run in step 7, use a small server of our own. Don't use GitHub Actions for rendering: its rules limit GitHub's machines to work on the software itself, and anyone can read this repo's logs. Supabase edge functions can't do it either, because they don't process video. The same machine runs tagging, place embeddings and travel times. Until it is picked, each of those runs by command on a Mac.
 
 **Commands (planned):**
 
@@ -968,11 +968,11 @@ npm test                                  # uses fixtures, needs no keys
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
 | Shared schemas | Zod for data that comes from outside, such as an AI model's plan or a shot list. Plain TypeScript types for everything else |
 | Video | Mux, signed links, direct uploads from the phone. Keep playback behind one small module, so the host can change later |
-| Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
+| Tagging and embeddings | Gemini Flash-Lite for tags; frames only when text is thin; cached per clip. Gemini Embedding 2 at 768 values for clips, places and taste |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
 | Hours and ticket prices | Hours from OpenStreetMap first, kept in their own table because of its license. Then venues' own websites, for the hours it lacks and for ticket prices: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. If the two disagree, the venue's own site wins. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
-| Travel times | Self-hosted OSRM, cached in `travel_times` |
+| Travel times | OSRM, run by a job of our own and never called by the app, saved in `travel_times`. Until a pair has a real time, an estimate from distance. Transit is always an estimate in Phase 1 |
 | Tours and prices | Viator and GetYourGuide partner APIs |
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
 | Phone codes / email | Twilio Verify with Fraud Guard / Resend or Postmark |
@@ -1063,7 +1063,8 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | --- | --- |
 | `complete_signup` | Checks age, saves accepted terms, creates the profile. A database function, so all of it happens or none of it does |
 | `create-upload` | Returns a one-time upload link |
-| `video-webhook` | Starts checks and tagging when a clip is ready |
+| `video-webhook` | Checks the message is from Mux, then marks a clip as ready to tag |
+| `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
 | `cast_vote` | Records votes and adds or removes the stop when a poll passes. A database function, like `complete_signup` |
@@ -1103,11 +1104,13 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 
 | Job | When |
 | --- | --- |
-| Upload processing, tagging and embedding | On upload |
+| Upload processing | On upload |
+| Clip tagging and embedding | Before review: by command at first, then on the nightly machine |
 | Close polls after 48 hours; expire invite links after seven days; delete old code requests | Scheduled |
 | Takedown and license-end check | Daily; intimate-image requests alert a person at once |
 | Strae shorts builder | Nightly, on our own machine rather than Supabase (section 11) |
-| Place embeddings | Nightly |
+| Place embeddings | Nightly, on the same machine |
+| Travel times | Nightly, on the same machine |
 | Opening hours refresh | Weekly for places with OpenStreetMap hours or a readable website, and again for trips starting within 14 days |
 | Post-trip ranking prompt | The day after a trip ends |
 
@@ -1338,6 +1341,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-28 | AI place suggestions when posting move to later; in Phase 1 AI tags help the reviewer instead. Gemini Embedding 2 for similarity. Travel times are estimates first, then OSRM as a nightly job. One machine runs every nightly job. Video links are signed by a new function, `play-clip` |
 | 2026-12-27 | Someone under 18 sees a bar's or club's name, time and pin inside their own group's trip, and votes on it with everyone else. Casinos and adult venues stay hidden. Closes open questions 17, 18 and 21 |
 | 2026-12-26 | The globe's plane flies only legs that were flights: known to be a plane, or 300 miles or more when nobody said. Only for the drawing; open question 9 stays open |
 | 2026-12-26 | From building screens 1.1 to 1.8: the birth date wheel has to be turned before Continue works, and the name step has no Back |

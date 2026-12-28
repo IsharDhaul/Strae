@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -27,8 +27,9 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishaan: Instagram, clips and AI
 
-- **Doing now:** F5 (`pipeline/` setup) is finished and merged. Agreeing the plan for opening hours with Ishar and Alex
-- **Next:** C2 (the shorts builder, quick clips), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts, then test about 20 creator accounts
+- **Doing now:** F5 (`pipeline/` setup) is finished and merged, and the plan for opening hours is agreed
+- **Next:** C2 (the shorts builder, quick clips) and C3 (video uploads and playback), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
+- **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
 
 ## Alex: shared backend
