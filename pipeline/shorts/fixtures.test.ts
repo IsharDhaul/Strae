@@ -9,7 +9,7 @@ import type { Place } from '../places/clean.ts';
 import { ShotList } from './schema.ts';
 
 type ClaudeAnswer = { content: { type: string; text?: string }[] };
-type PexelsAnswer = { videos: { duration: number; video_files: { width: number; height: number }[] }[] };
+type PixabayAnswer = { hits: { duration: number; videos: Record<string, { width: number; height: number }> }[] };
 type GeminiAnswer = { candidates: { content: { parts: { text: string }[] } }[] };
 type InworldAnswer = {
   timestampInfo: { wordAlignment: { words: string[]; wordStartTimeSeconds: number[]; wordEndTimeSeconds: number[] } };
@@ -33,17 +33,19 @@ test("Claude's saved answers are valid shot lists that only use saved places", (
   }
 });
 
-test('the saved Pexels search has a clip too short to use and tall ones that fit', () => {
-  const { videos } = saved<PexelsAnswer>('pexels-search');
-  assert.ok(videos.some((video) => video.duration < 4));
-  const usable = videos.filter((video) => video.duration >= 10);
-  assert.ok(usable.length >= 2);
-  for (const video of usable) assert.ok(video.video_files.some((file) => file.width === 1080 && file.height === 1920));
+test('the saved Pixabay search has a clip too short to use, and a tall and a wide one that fit', () => {
+  const { hits } = saved<PixabayAnswer>('pixabay-search');
+  assert.ok(hits.some((hit) => hit.duration < 4));
+  const usable = hits.filter((hit) => hit.duration >= 10);
+  // A wide clip is cropped to 9:16, so its file must be 1920 tall to stay sharp.
+  for (const hit of usable) assert.ok(Object.values(hit.videos).some((file) => file.width >= 1080 && file.height >= 1920));
+  assert.ok(usable.some(({ videos }) => videos.large.height > videos.large.width));
+  assert.ok(usable.some(({ videos }) => videos.large.width > videos.large.height));
 });
 
 test('the saved footage checks hold one pass and one fail', () => {
   const check = (name: string) => JSON.parse(saved<GeminiAnswer>(name).candidates[0].content.parts[0].text);
-  const good = { showsShot: true, couldBeCity: true, logos: false, children: false, clearFaces: false };
+  const good = { showsShot: true, couldBeCity: true, logos: false, children: false, clearFaces: false, looksAiMade: false };
   assert.partialDeepStrictEqual(check('gemini-check-pass'), good);
   assert.throws(() => assert.partialDeepStrictEqual(check('gemini-check-fail'), good));
 });

@@ -5,7 +5,7 @@ import { belemTower, castle, domLuisBridge, fushimiInari, jeronimos, kyoto, lisb
 const strae: ClipAuthor = {
   kind: 'strae',
   credits: {
-    footage: [{ author: 'Sample footage author', url: 'https://www.pexels.com' }],
+    footage: [{ author: 'Sample footage author', url: 'https://pixabay.com' }],
     music: 'Sample track',
     hasAiVoice: false,
   },
