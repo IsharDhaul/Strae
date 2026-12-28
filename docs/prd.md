@@ -207,7 +207,7 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 | Home | The globe of past trips with a plane flying your flights; cities, countries, days away and miles; rank among friends; the next trip. Scrolling takes the globe away and leaves your standing among friends, best cities, the years and what friends did lately |
 | Search | One field for places, people and clips; what is being saved this week; suggestions that each say why. A result opens a place page, a person or a clip |
 | Plus | Not a tab. It opens a sheet with two choices: post a clip, or make a story card. Nothing is selected in the dock |
-| Trips | The next trip, largest; trips still forming; where you've been; where you want to go. Been stays at the top left and Want to go at the top right |
+| Trips | The next trip, largest, which stays for some hours after it ends until it joins your globe; trips still forming; where you've been; where you want to go. Been stays at the top left and Want to go at the top right |
 | Reels | For You and Following, full-screen. The dock stays, on darker glass |
 
 - **Profile** is the round button at the top right of Home and Search. It holds your globe, counts, and your trips, clips and story cards, plus Friends and Settings.
@@ -426,7 +426,8 @@ Section 11 covers how Strae shorts are made.
   - How well the name matches and how many people live there count together. "Rom" gives Rome, not a village called Rom
   - A country comes first when someone types its name or a common name for it, such as UK, USA or Holland. It also comes first once half its name, and at least three letters, is typed. It opens the country's page
   - Under the main city, at most two others with the same name, below well-known cities and sights. Adding a country finds the rest: "Lisbon US"
-  - Accents and capitals don't matter
+  - Accents, capitals and extra spaces don't matter
+  - A short list of nicknames works too, such as NYC, LA and Vegas. "Bali" gives Denpasar, because the list holds cities and not islands
   - Where size picks the wrong city for a traveler, such as Valencia in Venezuela, a short list of exceptions decides
 - Before typing: what is being saved this week, and suggestions that each say why
 - The last three searches are kept on the phone and never sent to us
@@ -447,7 +448,7 @@ Section 11 covers how Strae shorts are made.
 
 - What you travel for: one to three of food, culture, nightlife, budget trips, slow travel and overland
 - Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
-- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates
+- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates, or give its first dates later
 - A trip has one budget: what each person spends over the whole trip, the same for the whole group, also set with a slider
 - **The sliders:** $0 to $10,000 for a trip and $0 to $1,000 for a day, in US dollars. Steps grow with the amount: $10 up to $500, $50 up to $2,000, then $250. Tapping the number lets people type any whole amount. A slider starts as "Not set", which is not the same as $0. Emptying the typed number goes back to "Not set", and a typed amount above the top is held at the top. A member who can't change a trip's budget still sees it. The slider is drawn on screens 11.1 to 11.9
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
