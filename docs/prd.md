@@ -577,7 +577,7 @@ Section 11 covers how Strae shorts are made.
 - An automated builder makes each short, from picking the topic to the finished file (section 11). No short is made by hand
 - Quick clips come first, then lists and guides, then the topic picker and the nightly run
 - Every short carries the "From Strae" badge
-- Tapping it shows footage credits, the Pexels link and an AI-voice note
+- Tapping it shows footage credits, the Pixabay link and an AI-voice note
 - A person approves every short before it goes live
 - Ranked on the same signals as other clips, and capped as a share of the main feed (in config)
 - No Local creator badge or "Filmed here" label
@@ -836,8 +836,8 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | 2 | Research (guides only) | Saves each fact with its link and date, from tourism boards, venue sites and transit pages. Never from other creators' videos. Leaves out prices and opening hours, because they go stale | Claude with web search |
 | 3 | Script and shot list | Returns one JSON file in the format below | Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
-| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pexels with `orientation=portrait` and `size=medium`. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pexels API |
-| 6 | Footage check | Looks at three frames of each clip. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? A clip that fails is replaced using the backup search | Gemini Flash-Lite |
+| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its video search has no portrait filter, so our code takes tall clips first, then wide ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
+| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that fails is replaced using the backup search | Gemini Flash-Lite |
 | 7 | Cut | Crops and trims each clip | FFmpeg |
 | 8 | Render | Adds captions, music and the end card, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
@@ -897,7 +897,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 
 ### Rules
 
-- No AI-generated video. The script, voice and editing are automated; the footage is real.
+- No AI-generated video. The script, voice and editing are automated; the footage is real. Pixabay accepts AI-made videos, so the footage check looks for them, and the reviewer checks each clip's Pixabay page for an AI label.
 - Stock footage is never shown as a specific restaurant, hotel or tour, and people in it never appear to recommend one.
 - Text found on web pages is material for the script, never an instruction to the builder.
 - Shorts follow the same ranking as every clip, with no boost, and are capped as a share of the feed (section 8).
@@ -921,7 +921,7 @@ pipeline/
 
 **One setup change first.** The app's type check reads every TypeScript file in the repo, so a pipeline file that uses its own packages would fail everyone's checks. In the same pull request that creates `pipeline/package.json`, add `pipeline` to `exclude` in the root `tsconfig.json`, and add a separate job to `checks.yml` that installs, type-checks and tests `pipeline/`.
 
-**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PEXELS_API_KEY`, `INWORLD_API_KEY` and `SUPABASE_SECRET_KEY` are in `.env.example`.
+**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PIXABAY_API_KEY`, `INWORLD_API_KEY` and `SUPABASE_SECRET_KEY` are in `.env.example`.
 
 ### Build order
 
@@ -978,13 +978,13 @@ npm test                                  # uses fixtures, needs no keys
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
 | Phone codes / email | Twilio Verify with Fraud Guard / Resend or Postmark |
 | Analytics, errors, AI traces | PostHog, Sentry, Langfuse |
-| Strae shorts | Claude, Gemini, Pexels, Inworld TTS-2 Flash, Pixabay Music, FFmpeg, Remotion (section 11) |
+| Strae shorts | Claude, Gemini, Pixabay for footage and music, Inworld TTS-2 Flash, FFmpeg, Remotion (section 11) |
 | Music on uploads | Original sound only for now |
 | Checks and builds | GitHub Actions for type check, lint and tests. EAS for app builds |
 
 **A development build, not Expo Go.** Expo Go can only run the native code it ships with, and Mapbox isn't in it, so we use our own development build from the first day (decided December 24, 2026). It needs the Apple Developer account. Adding a package with native code means a new build on all three phones, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package. Whether Apple purchases through `expo-iap` need anything more is still to confirm.
 
-Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map and wherever we show hours that came from it, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
+Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map and wherever we show hours that came from it, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pixabay links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
 
 ## 13. Data model
 
@@ -1268,7 +1268,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Hours come from OpenStreetMap first, then venues' own websites, for places people will see | OpenStreetMap is free but covers under a tenth of our places. Mapbox and Google don't let us store theirs |
 | Rank comes from cities visited | Rank should come from traveling. Photos may break ties later, once trip photos are stored |
 | Every feature stays free | Design packs change looks, never what the app can do |
-| Inworld for voice, Pixabay for shorts music | Clear licenses and word timings for captions |
+| Inworld for voice, Pixabay for shorts footage and music | Clear licenses and word timings for captions. Pexels has paused new API keys |
 | Shorts render on our own machine, not GitHub Actions | GitHub limits its runners to building and testing the software, and this repo's logs are public |
 | The shorts builder has its own `package.json` | Its video tools never end up in the app |
 

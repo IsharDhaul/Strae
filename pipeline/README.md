@@ -45,7 +45,7 @@ The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)
 |---|---|
 | `places.json` | Our places table, until it exists. Four real Lisbon places, in the shape `npm run places` saves |
 | `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
-| `pexels-search.json` | A footage search. The first clip is too short to use |
+| `pixabay-search.json` | A footage search. The first clip is too short to use, one is tall, and one is wide but sharp enough to crop |
 | `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 

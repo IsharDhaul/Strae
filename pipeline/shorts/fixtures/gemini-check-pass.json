@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"showsShot\":true,\"couldBeCity\":true,\"logos\":false,\"children\":false,\"clearFaces\":false,\"reason\":\"Tiled rooftops in low morning light. Nothing rules out Lisbon.\"}"
+            "text": "{\"showsShot\":true,\"couldBeCity\":true,\"logos\":false,\"children\":false,\"clearFaces\":false,\"looksAiMade\":false,\"reason\":\"Tiled rooftops in low morning light. Nothing rules out Lisbon.\"}"
           }
         ],
         "role": "model"

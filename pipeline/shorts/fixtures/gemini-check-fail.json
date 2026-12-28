@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"showsShot\":true,\"couldBeCity\":false,\"logos\":true,\"children\":false,\"clearFaces\":false,\"reason\":\"Glass towers with a company logo, which old Lisbon does not have.\"}"
+            "text": "{\"showsShot\":true,\"couldBeCity\":false,\"logos\":true,\"children\":false,\"clearFaces\":false,\"looksAiMade\":false,\"reason\":\"Glass towers with a company logo, which old Lisbon does not have.\"}"
           }
         ],
         "role": "model"

@@ -1,0 +1,138 @@
+{
+  "total": 3,
+  "totalHits": 3,
+  "hits": [
+    {
+      "id": 1001,
+      "pageURL": "https://www.example.com/videos/id-1001/",
+      "type": "film",
+      "tags": "lisbon, rooftops, sunrise",
+      "duration": 3,
+      "videos": {
+        "large": {
+          "url": "https://videos.example.com/1001/2160x3840.mp4",
+          "width": 2160,
+          "height": 3840,
+          "size": 3110400,
+          "thumbnail": "https://images.example.com/1001/large.jpg"
+        },
+        "medium": {
+          "url": "https://videos.example.com/1001/1080x1920.mp4",
+          "width": 1080,
+          "height": 1920,
+          "size": 777600,
+          "thumbnail": "https://images.example.com/1001/medium.jpg"
+        },
+        "small": {
+          "url": "https://videos.example.com/1001/720x1280.mp4",
+          "width": 720,
+          "height": 1280,
+          "size": 345600,
+          "thumbnail": "https://images.example.com/1001/small.jpg"
+        },
+        "tiny": {
+          "url": "https://videos.example.com/1001/540x960.mp4",
+          "width": 540,
+          "height": 960,
+          "size": 194400,
+          "thumbnail": "https://images.example.com/1001/tiny.jpg"
+        }
+      },
+      "views": 1000,
+      "downloads": 500,
+      "likes": 50,
+      "comments": 5,
+      "user_id": 1501,
+      "user": "Sample Author One",
+      "userImageURL": ""
+    },
+    {
+      "id": 1002,
+      "pageURL": "https://www.example.com/videos/id-1002/",
+      "type": "film",
+      "tags": "lisbon, rooftops, sunrise",
+      "duration": 14,
+      "videos": {
+        "large": {
+          "url": "https://videos.example.com/1002/2160x3840.mp4",
+          "width": 2160,
+          "height": 3840,
+          "size": 14515200,
+          "thumbnail": "https://images.example.com/1002/large.jpg"
+        },
+        "medium": {
+          "url": "https://videos.example.com/1002/1080x1920.mp4",
+          "width": 1080,
+          "height": 1920,
+          "size": 3628800,
+          "thumbnail": "https://images.example.com/1002/medium.jpg"
+        },
+        "small": {
+          "url": "https://videos.example.com/1002/720x1280.mp4",
+          "width": 720,
+          "height": 1280,
+          "size": 1612800,
+          "thumbnail": "https://images.example.com/1002/small.jpg"
+        },
+        "tiny": {
+          "url": "https://videos.example.com/1002/540x960.mp4",
+          "width": 540,
+          "height": 960,
+          "size": 907200,
+          "thumbnail": "https://images.example.com/1002/tiny.jpg"
+        }
+      },
+      "views": 1000,
+      "downloads": 500,
+      "likes": 50,
+      "comments": 5,
+      "user_id": 1502,
+      "user": "Sample Author Two",
+      "userImageURL": ""
+    },
+    {
+      "id": 1003,
+      "pageURL": "https://www.example.com/videos/id-1003/",
+      "type": "film",
+      "tags": "lisbon, rooftops, sunrise",
+      "duration": 22,
+      "videos": {
+        "large": {
+          "url": "https://videos.example.com/1003/3840x2160.mp4",
+          "width": 3840,
+          "height": 2160,
+          "size": 22809600,
+          "thumbnail": "https://images.example.com/1003/large.jpg"
+        },
+        "medium": {
+          "url": "https://videos.example.com/1003/1920x1080.mp4",
+          "width": 1920,
+          "height": 1080,
+          "size": 5702400,
+          "thumbnail": "https://images.example.com/1003/medium.jpg"
+        },
+        "small": {
+          "url": "https://videos.example.com/1003/1280x720.mp4",
+          "width": 1280,
+          "height": 720,
+          "size": 2534400,
+          "thumbnail": "https://images.example.com/1003/small.jpg"
+        },
+        "tiny": {
+          "url": "https://videos.example.com/1003/960x540.mp4",
+          "width": 960,
+          "height": 540,
+          "size": 1425600,
+          "thumbnail": "https://images.example.com/1003/tiny.jpg"
+        }
+      },
+      "views": 1000,
+      "downloads": 500,
+      "likes": 50,
+      "comments": 5,
+      "user_id": 1503,
+      "user": "Sample Author Three",
+      "userImageURL": ""
+    }
+  ]
+}
