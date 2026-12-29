@@ -7,6 +7,9 @@ export class ShortsError extends Error {}
 /** The topic itself doesn't work, so trying it again would only cost more. */
 export class TopicDropped extends ShortsError {}
 
+/** This clip's file can't be had, but another clip may do. */
+export class ClipUnavailable extends ShortsError {}
+
 /** A service did not answer properly. */
 export class ServiceError extends ShortsError {
   /** Worth trying again: the service was busy or unreachable. */

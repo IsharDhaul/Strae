@@ -59,7 +59,7 @@ export const scriptStage: Stage = {
       if (shotList) return { shotList, places };
       const list = `\n- ${problems.join('\n- ')}`;
       if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
-      if (tries.left <= 0) throw new ShortsError(`Claude's shot list broke the rules, and no tries are left:${list}`);
+      if (!tries.take()) throw new ShortsError(`Claude's shot list broke the rules, and no tries are left:${list}`);
       log(`The shot list broke ${problems.length} of our rules. Asking Claude to fix it.`);
       message = `${ask}\n\n${scriptCorrection(text, problems)}`;
     }

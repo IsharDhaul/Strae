@@ -1,0 +1,136 @@
+// Stage 5 in PRD section 11: finds stock clips for each shot and downloads the best one. The rest
+// stay on a list, so the footage check can move on when a clip turns out wrong.
+
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { normalizeName } from '../../places/clean.ts';
+import { footage, shotSeconds } from '../config.ts';
+import { downloadVideo } from '../lib/download.ts';
+import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
+import { readJson } from '../lib/files.ts';
+import { wordsOf } from '../lib/places.ts';
+import { Tries } from '../lib/retry.ts';
+import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
+import { searchPixabay } from '../sources/pixabay.ts';
+import type { FoundClip } from '../sources/source.ts';
+import type { ScriptResult } from './script.ts';
+import type { Stage, StageContext } from './stage.ts';
+
+/** `clip` is one of `options`. Its file is in the short's folder. */
+export type ShotFootage = { seconds: number; clip: FoundClip; file: string; options: FoundClip[] };
+export type FootageResult = { shots: ShotFootage[] };
+
+export const footageStage: Stage = {
+  name: 'footage',
+  async run(context): Promise<FootageResult> {
+    const { request, folder, workFolder, fetch, now, log } = context;
+    const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const tries = new Tries(log, context.retryWaitMs);
+    const search = { env: context.env, fetch, now, cacheFolder: join(workFolder, 'searches') };
+    const find = (query: string) => tries.call(() => searchPixabay(query, search));
+
+    const seconds = shotSeconds[shotList.segments.length];
+    const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
+    const canUse = (clip: FoundClip) =>
+      clip.seconds >= seconds + footage.spareSeconds && clip.file.bytes <= footage.maxBytes && !used.has(clipKey(clip));
+
+    let optionsPerShot: FoundClip[][] = [];
+    for (const { query, backupQuery, placeId } of shotList.segments) {
+      const names = { place: places.find(({ id }) => id === placeId)?.name ?? null, city: request.city };
+      const first = rankClips((await find(query)).filter(canUse), query, names);
+      const backup = rankClips((await find(backupQuery)).filter(canUse), backupQuery, names);
+      optionsPerShot.push(mixClips(first, backup));
+    }
+
+    mkdirSync(join(folder, 'raw'), { recursive: true });
+    // Every round either finishes or takes one clip off the lists, so this ends.
+    for (;;) {
+      const chosen = chooseClips(optionsPerShot);
+      const missing = await downloadAll(context, tries, chosen);
+      if (!missing) {
+        chosen.forEach((clip, i) => log(`Shot ${i + 1}: ${clip.credit.url} (${optionsPerShot[i].length} to choose from)`));
+        return { shots: chosen.map((clip, i) => ({ seconds, clip, file: fileOf(clip), options: optionsPerShot[i] })) };
+      }
+      optionsPerShot = optionsPerShot.map((options) => options.filter((clip) => clipKey(clip) !== clipKey(missing)));
+    }
+  },
+};
+
+/** Where a clip is saved, inside the short's folder. */
+function fileOf(clip: FoundClip): string {
+  return join('raw', `${clipKey(clip)}.mp4`);
+}
+
+/** Returns the first clip that can't be had, if there is one. */
+async function downloadAll({ folder, fetch, log }: StageContext, tries: Tries, clips: FoundClip[]): Promise<FoundClip | null> {
+  for (const clip of clips) {
+    try {
+      await tries.call(() => downloadVideo('Pixabay', clip.file.url, join(folder, fileOf(clip)), fetch));
+    } catch (error) {
+      if (!(error instanceof ClipUnavailable)) throw error;
+      log(`${clip.credit.url}: ${error.message}. Choosing again.`);
+      return clip;
+    }
+  }
+  return null;
+}
+
+/**
+ * Drops clips that share fewer than half their words with the search, because Pixabay's results
+ * are loose: a bridge at sunrise also brings up beaches and forests. The city's own words don't
+ * count there, or any clip of the city would pass. Then clips that name the place or the city come
+ * first, because a tall clip of the wrong city is no use. Then tall ones, then the closest match.
+ */
+export function rankClips(clips: FoundClip[], query: string, names: { place: string | null; city: string }): FoundClip[] {
+  const cityWords = wordsOf(names.city);
+  const allWords = wordsOf(query);
+  const ownWords = allWords.filter((word) => !cityWords.includes(word));
+  const queryWords = ownWords.length > 0 ? ownWords : allWords;
+  // One shared word, such as "bridge", says too little.
+  const needed = Math.max(Math.min(2, queryWords.length), Math.ceil(queryWords.length / 2));
+  const matches = ({ about }: FoundClip) => {
+    const words = new Set(wordsOf(about));
+    return queryWords.filter((word) => words.has(word)).length;
+  };
+  const score = (clip: FoundClip) => {
+    const { place, city } = names;
+    const isTall = clip.file.height > clip.file.width;
+    return Number(place !== null && namesIt(clip.about, place)) * 4 + Number(namesIt(clip.about, city)) * 2 + Number(isTall);
+  };
+  return clips
+    .filter((clip) => matches(clip) >= needed)
+    .sort((a, b) => score(b) - score(a) || matches(b) - matches(a));
+}
+
+/** A name of one word has to have its capital, because a city such as Nice is also an ordinary word. */
+function namesIt(about: string, name: string): boolean {
+  if (normalizeName(name).includes(' ')) return ` ${normalizeName(about)} `.includes(` ${normalizeName(name)} `);
+  return about.split(/[^\p{L}\p{N}]+/u).includes(name);
+}
+
+/** Two from the first search, then one only the backup found, so three checks reach both. */
+export function mixClips(first: FoundClip[], backup: FoundClip[]): FoundClip[] {
+  const found = new Set(first.map(clipKey));
+  const others = backup.filter((clip) => !found.has(clipKey(clip)));
+  return [...first.slice(0, 2), ...others.slice(0, 1), ...first.slice(2), ...others.slice(1)].slice(0, footage.clipsPerShot);
+}
+
+/** The best clip for each shot, never the same one twice. */
+export function chooseClips(optionsPerShot: FoundClip[][]): FoundClip[] {
+  const choose = (index: number, taken: string[]): FoundClip[] | null => {
+    if (index === optionsPerShot.length) return [];
+    for (const clip of optionsPerShot[index]) {
+      if (taken.includes(clipKey(clip))) continue;
+      const rest = choose(index + 1, [...taken, clipKey(clip)]);
+      if (rest) return [clip, ...rest];
+    }
+    return null;
+  };
+  const chosen = choose(0, []);
+  if (chosen) return chosen;
+  const empty = optionsPerShot.findIndex((options) => options.length === 0);
+  throw new ShortsError(
+    empty >= 0 ? `No footage fits shot ${empty + 1}. Try another topic.` : 'Not enough different clips for every shot. Try another topic.',
+  );
+}

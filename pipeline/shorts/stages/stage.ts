@@ -14,10 +14,13 @@ export type StageContext = {
   request: ShortRequest;
   /** This short's own folder in work/. */
   folder: string;
+  /** Holds every short's folder, and what they share. */
+  workFolder: string;
   placesFolder: string;
   env: NodeJS.ProcessEnv;
   spending: Spending;
   log: (line: string) => void;
+  now: Date;
   /** Tests put a stand-in here, so they need no internet. */
   fetch: typeof fetch;
   /** Tests set 0. */

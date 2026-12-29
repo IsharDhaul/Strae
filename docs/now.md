@@ -28,7 +28,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 ## Ishaan: Instagram, clips and AI
 
 - **Doing now:** C2 (the shorts builder, quick clips), in six pull requests: script, footage, footage check, cut, render, final check
-- **C2 so far:** the script. One command turns a topic into a checked shot list, using real places and a spending cap per short. It makes no video yet. How to run it is in `pipeline/README.md`
+- **C2 so far:** the script and the footage. One command turns a topic into a checked shot list, then finds and downloads a Pixabay clip for each shot. Nothing checks yet that a clip shows the right thing, and it makes no video. How to run it is in `pipeline/README.md`
 - **Next:** the rest of C2, then C3 (video uploads and playback), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
 - **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
