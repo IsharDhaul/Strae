@@ -23,6 +23,7 @@ Text on screen ("screenText")
 - At most ${quickClip.maxTextLength} characters, in sentence case. Speak to the traveler. Short, calm and specific. No exclamation marks, emoji, hashtags or quotation marks, and never "we".
 - State no facts: no numbers, dates, prices, opening hours, distances, history, records or rankings, and no claims such as free, quiet, empty, best or oldest. An invitation or a small observation about the picture works well.
 - Don't say what someone in the footage thinks, and don't recommend a business.
+- Keep it calm and a little poetic, but something a person would really say. Name one real thing in the picture instead of a vague feeling. In one video, start each line with a different word, and start at most one with "Let" or "Stay". Avoid stock phrases such as "find you", "pull you in", "settle over" and "feels unhurried". The examples show the tone; never reuse them. Good: "Watch the windows light up, one by one", "Take the slow way through the park", "Gold roofs, just as the sun goes down". Too much: "Let the evening settle over golden spires".
 - It can be null when a shot is better without words.
 
 Naming places
