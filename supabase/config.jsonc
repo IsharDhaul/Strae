@@ -480,6 +480,14 @@
     // },
   },
 
+  "functions": {
+    // Mux has no account with us, and signs its messages instead. Every other function keeps the login
+    // check, so never use --no-verify-jwt when serving: it takes the check off all of them.
+    "video-webhook": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

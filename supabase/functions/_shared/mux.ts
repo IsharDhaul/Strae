@@ -9,7 +9,7 @@ const maxWaitMs = 10_000;
 /** How far a message's time may be from ours. Mux's own code uses the same five minutes. */
 const maxAgeSeconds = 5 * 60;
 /** Longer than any clip, so a link never ends while its clip is playing. */
-const linkSeconds = 60 * 60;
+export const linkSeconds = 60 * 60;
 
 /** MUX_TOKEN_ID and MUX_TOKEN_SECRET */
 export type MuxToken = { id: string; secret: string };

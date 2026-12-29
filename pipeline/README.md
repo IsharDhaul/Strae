@@ -165,7 +165,7 @@ It needs `EXPO_PUBLIC_SUPABASE_URL` (for the private database that is `http://12
 `video-webhook` has to be running **before** you send, because it saves the finished video on the clip. For the private database, keep these open in two other terminals, both from the top of the repo:
 
 ```sh
-npm run db -- functions serve video-webhook --no-verify-jwt --env-file .env
+npm run db -- functions serve --env-file .env
 mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
 ```
 
