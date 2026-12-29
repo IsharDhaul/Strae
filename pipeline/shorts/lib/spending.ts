@@ -2,7 +2,7 @@
 // is made, and replaced by the real cost afterwards. If the run stops in between, the high cost
 // stays, so a later --resume can never forget money that may have been spent.
 
-import { ServiceError, ShortsError } from './errors.ts';
+import { LimitReached, ServiceError, ShortsError } from './errors.ts';
 import { fileExists, readJson, saveJson } from './files.ts';
 
 type Payment = { what: string; usd: number; isEstimate: boolean };
@@ -39,7 +39,8 @@ export class Spending {
       payment.isEstimate = false;
       return answer;
     } catch (error) {
-      if (error instanceof ServiceError && !error.mayCost) this.#payments.splice(this.#payments.indexOf(payment), 1);
+      const isFree = error instanceof LimitReached || (error instanceof ServiceError && !error.mayCost);
+      if (isFree) this.#payments.splice(this.#payments.indexOf(payment), 1);
       throw error;
     } finally {
       saveJson(this.#file, this.#payments);

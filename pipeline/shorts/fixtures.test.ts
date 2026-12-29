@@ -9,7 +9,6 @@ import type { Place } from '../places/clean.ts';
 import { ShotList } from './schema.ts';
 
 type ClaudeAnswer = { content: { type: string; text?: string }[] };
-type GeminiAnswer = { candidates: { content: { parts: { text: string }[] } }[] };
 type InworldAnswer = {
   timestampInfo: { wordAlignment: { words: string[]; wordStartTimeSeconds: number[]; wordEndTimeSeconds: number[] } };
 };
@@ -24,19 +23,12 @@ function savedList(): ShotList {
   return ShotList.parse(JSON.parse(text ?? ''));
 }
 
-// The saved quick clip and footage search are checked by the tests of the stages that read them.
+// The saved quick clip, footage search and footage checks are checked by the tests of the stages that read them.
 test("Claude's saved list is a valid shot list that only uses saved places", () => {
   const placeIds = new Set(saved<{ places: Place[] }>('places').places.map((place) => place.overtureId));
   const list = savedList();
   assert.equal(list.format, 'list');
   for (const { placeId } of list.segments) assert.ok(placeId === null || placeIds.has(placeId), `no place ${placeId}`);
-});
-
-test('the saved footage checks hold one pass and one fail', () => {
-  const check = (name: string) => JSON.parse(saved<GeminiAnswer>(name).candidates[0].content.parts[0].text);
-  const good = { showsShot: true, couldBeCity: true, logos: false, children: false, clearFaces: false, looksAiMade: false };
-  assert.partialDeepStrictEqual(check('gemini-check-pass'), good);
-  assert.throws(() => assert.partialDeepStrictEqual(check('gemini-check-fail'), good));
 });
 
 test('the saved voice reads the saved list, word for word and in order', () => {

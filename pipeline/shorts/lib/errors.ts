@@ -10,6 +10,9 @@ export class TopicDropped extends ShortsError {}
 /** This clip's file can't be had, but another clip may do. */
 export class ClipUnavailable extends ShortsError {}
 
+/** A service's own limit is reached. Nothing was done, so nothing is charged, and trying again at once won't help. */
+export class LimitReached extends ShortsError {}
+
 /** A service did not answer properly. */
 export class ServiceError extends ShortsError {
   /** Worth trying again: the service was busy or unreachable. */

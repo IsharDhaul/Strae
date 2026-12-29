@@ -6,7 +6,7 @@ Getting clips in, tagging them, scoring them by taste, and importing places. It 
 cd pipeline
 npm install
 npm run typecheck
-npm test             # needs no keys and no internet
+npm test             # needs no keys and no internet. Skips one test if FFmpeg is missing
 ```
 
 ## Places
@@ -36,7 +36,7 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first two steps of a quick clip: the script, and finding footage for it. It doesn't make a video yet.
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first three steps of a quick clip: the script, finding footage for it, and checking that footage. It doesn't make a video yet.
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
@@ -46,15 +46,21 @@ npm run shorts -- --resume <short-id>                     # carry on from the st
 
 `--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city.
 
-It needs `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
+It needs FFmpeg (`brew install ffmpeg`), and `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
 
 Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage gets at most two retries.
 
-**Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order and downloads only the first, into `raw/`. The next stage, the footage check, will look at the clip and move down the list if it is wrong. How clips are picked:
+**Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order and downloads only the first, into `raw/`. The footage check then looks at the clip and moves down the list if it is wrong. How clips are picked:
 
-- Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out.
+- Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out. So are clips marked "no AI training", while our Gemini key is on the free plan.
 - At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones.
 - A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
+
+**The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a logo, a child or a clear face in it. Then the next clip is tried, up to three per shot.
+
+- If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
+- If a shot has no clip left, the topic is dropped. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
+- **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 100 in 24 hours, set in `config.ts`. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
 | File or folder in `shorts/` | What it is |
 |---|---|
@@ -64,7 +70,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `stages/` | One file per stage |
 | `sources/` | One file per footage source. All Pixabay code is in `pixabay.ts` |
 | `prompts/` | The instructions given to Claude |
-| `lib/` | Shared parts: spending, retries, errors and choosing places |
+| `lib/` | Shared parts: spending, retries, errors, choosing places, Gemini and FFmpeg |
 | `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
 
 | File in `shorts/fixtures/` | Stands in for |
@@ -72,9 +78,9 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `places.json` | Our places table. Four real Lisbon places and one in New York, in the shape `npm run places` saves |
 | `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
 | `pixabay-search.json` | A footage search. One tall clip and one wide clip of the right place, one of another place, one that is not sharp enough, and one marked as AI-made |
-| `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip |
+| `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip. The pass confirms a sight, and the fail is street traffic with an advert in it |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**`claude-quick.json` is a real answer, and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
+**`claude-quick.json` and the two Gemini files are real answers, and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.

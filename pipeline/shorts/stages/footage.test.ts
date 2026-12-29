@@ -89,6 +89,8 @@ test('a clip is left out for any one reason alone', async () => {
   const small = { url: 'https://cdn.pixabay.com/x.mp4', width: 720, height: 1280, size: 1 };
   for (const change of [
     { isAiGenerated: true },
+    // Our Gemini key is on the free plan, where Google may train on the frames.
+    { noAiTraining: true },
     { type: 'animation' },
     { duration: 7 },
     { videos: { large: { url: 'https://cdn.pixabay.com/x.mp4', width: 1080, height: 1920, size: 300_000_000 } } },
@@ -217,7 +219,7 @@ test('a used clip comes back after 30 days, for another city, and for the same s
 
 function clip(id: string, about: string, isTall = false): FoundClip {
   const [width, height] = isTall ? [1080, 1920] : [3840, 2160];
-  return { source: 'pixabay', credit: { id, author: 'a', url: 'https://example.com' }, license: 'x', seconds: 20, about, file: { url: 'x', width, height, bytes: 1 } };
+  return { source: 'pixabay', credit: { id, author: 'a', url: 'https://example.com' }, license: 'x', seconds: 20, about, noAiTraining: false, file: { url: 'x', width, height, bytes: 1 } };
 }
 const idsOf = (clips: FoundClip[]) => clips.map(({ credit }) => credit.id);
 

@@ -33,6 +33,7 @@ const Answer = z.object({
       tags: z.string(),
       // Not in the docs, so they may be missing one day.
       isAiGenerated: z.boolean().optional(),
+      noAiTraining: z.boolean().optional(),
       heading: z.string().optional(),
       description: z.string().optional(),
     }),
@@ -99,6 +100,8 @@ function toClip(hit: Hit): FoundClip | null {
     license: LICENSE,
     seconds: hit.duration,
     about: [hit.heading, hit.tags, hit.description].filter(Boolean).join('. '),
+    // If Pixabay ever stops saying, we can't tell, so the answer is no.
+    noAiTraining: hit.noAiTraining ?? true,
     file: { url: file.url, width: file.width, height: file.height, bytes: file.size },
   };
 }

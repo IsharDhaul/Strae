@@ -16,11 +16,12 @@ import { fileExists, readJson, saveJson } from './lib/files.ts';
 import { readCap } from './lib/settings.ts';
 import { Spending } from './lib/spending.ts';
 import { clipKey, markUsed } from './lib/used-clips.ts';
-import { footageStage, type FootageResult } from './stages/footage.ts';
+import { footageCheckStage, type FootageCheckResult } from './stages/footage-check.ts';
+import { footageStage } from './stages/footage.ts';
 import { scriptStage } from './stages/script.ts';
 import type { ShortRequest, Stage, StageContext } from './stages/stage.ts';
 
-const stages: Stage[] = [scriptStage, footageStage];
+const stages: Stage[] = [scriptStage, footageStage, footageCheckStage];
 const DROPPED = 'dropped.json';
 
 type Setup = Omit<StageContext, 'request' | 'folder' | 'spending'>;
@@ -52,9 +53,9 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
     }
     setup.log(`${stage.name}: done, saved in ${file}`);
   }
-  const footageFile = join(folder, 'footage.json');
-  if (fileExists(footageFile)) {
-    const clips = readJson<FootageResult>(footageFile).shots.map(({ clip }) => clipKey(clip));
+  const checkedFile = join(folder, 'footage-check.json');
+  if (fileExists(checkedFile)) {
+    const clips = readJson<FootageCheckResult>(checkedFile).shots.map(({ clip }) => clipKey(clip));
     markUsed(join(setup.workFolder, 'used-clips.json'), request, clips, setup.now);
   }
   setup.log(`Spent so far: $${spending.total.toFixed(4)} of $${cap.toFixed(2)}`);

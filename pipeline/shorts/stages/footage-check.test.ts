@@ -1,0 +1,290 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import { footageCheck } from '../config.ts';
+import { ClipUnavailable } from '../lib/errors.ts';
+import { frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
+import { fileExists, readJson, saveJson } from '../lib/files.ts';
+import { jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
+import { markUsed } from '../lib/used-clips.ts';
+import { runShort } from '../run.ts';
+import { footageCheckStage, problemsOf, Verdict, type FootageCheckResult } from './footage-check.ts';
+
+const KEY = 'fake-key-for-tests';
+const ID = 'tower-20261228';
+const AUTHOR = 'Sample Author';
+const saved = (name: string) => readJson<GeminiAnswer>(join(import.meta.dirname, `../fixtures/${name}.json`));
+const verdictIn = (name: string) => Verdict.parse(jsonOf(saved(name)));
+// A real clip that shows the place, and a real one of street traffic with a logo in it.
+const PASS = verdictIn('gemini-check-pass');
+const FAIL = verdictIn('gemini-check-fail');
+
+type Reply = () => Response;
+const says = (change: Partial<Verdict> = {}): Reply => () =>
+  Response.json({
+    ...saved('gemini-check-pass'),
+    steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ ...PASS, ...change }) }] }],
+  });
+const failed = (status: number, body: unknown = `Error for key ${KEY}`): Reply => () => new Response(JSON.stringify(body), { status });
+const WRONG = { showsShot: false };
+
+const clip = (id: string) => ({
+  source: 'pixabay',
+  credit: { id, author: AUTHOR, url: `https://example.com/${id}` },
+  license: 'x',
+  seconds: 20,
+  about: '',
+  noAiTraining: id === 'n',
+  file: { url: `https://cdn.example.com/${id}.mp4`, width: 1080, height: 1920, bytes: 1 },
+});
+
+/** A short with its footage found, and stand-ins for Gemini, Pixabay and FFmpeg. Each shot lists its clips' IDs. */
+function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0 } = {}) {
+  const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
+  const folder = join(workFolder, ID);
+  mkdirSync(join(folder, 'raw'), { recursive: true });
+  const segment = { screenText: named ? 'Empire State Building at dusk' : 'Stay a while', mustShow: 'A tower at dusk', placeId: named ? 'esb' : null };
+  saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
+  saveJson(join(folder, 'script.json'), {
+    shotList: { segments: shots.map(() => segment) },
+    places: [{ id: 'esb', name: 'Empire State Building' }],
+  });
+  saveJson(join(folder, 'footage.json'), {
+    shots: shots.map((ids) => ({ seconds: 4, clip: clip(ids[0]), file: '', options: [...ids].map(clip) })),
+  });
+  const asked: { headers: Record<string, string>; body: string }[] = [];
+  const lines: string[] = [];
+  const setup = {
+    workFolder,
+    placesFolder: '',
+    env: { GEMINI_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50' },
+    log: (line: string) => void lines.push(line),
+    retryWaitMs: 0,
+    geminiGapMs,
+    now: new Date(),
+    runFfmpeg: async (args: string[]) => {
+      if (unreadable && args.some((arg) => arg.endsWith(`-${unreadable}.mp4`))) throw new ClipUnavailable('FFmpeg could not read this video');
+      writeFileSync(args.at(-1)!, 'a picture');
+    },
+    fetch: (async (address, options) => {
+      const url = String(address);
+      if (url.startsWith('https://cdn.example.com/')) {
+        if (gone && url.endsWith(`/${gone}.mp4`)) return new Response('', { status: 404 });
+        return new Response('a video', { headers: { 'content-type': 'video/mp4' } });
+      }
+      asked.push({ headers: options!.headers as Record<string, string>, body: String(options!.body) });
+      return (replies.shift() ?? says())();
+    }) as typeof fetch,
+  };
+  return {
+    asked, lines, folder, workFolder,
+    run: () => runShort(['--resume', ID], setup, [footageCheckStage]),
+    result: () => readJson<FootageCheckResult>(join(folder, 'footage-check.json')),
+  };
+}
+const idsOf = ({ shots }: FootageCheckResult) => shots.map(({ clip: { credit } }) => credit.id).join('');
+
+test('the two real answers are read as one pass and one fail', () => {
+  assert.deepEqual(problemsOf(PASS), { problems: [], wrongForAll: false });
+  assert.equal(PASS.confirmsPlace, true);
+  assert.deepEqual(problemsOf(FAIL).problems, ['does not show what the shot needs', 'shows a logo or advert']);
+});
+
+test('each reason alone rejects a clip, and only what the shot needs depends on the shot', () => {
+  for (const change of [{ couldBeCity: false }, { logos: true }, { children: true }, { clearFaces: true }, { looksAiMade: true }]) {
+    const { problems, wrongForAll } = problemsOf({ ...PASS, ...change });
+    assert.equal(problems.length, 1, JSON.stringify(change));
+    assert.equal(wrongForAll, true);
+  }
+  assert.deepEqual(problemsOf({ ...PASS, ...WRONG }), { problems: ['does not show what the shot needs'], wrongForAll: false });
+});
+
+test('a confirmed clip keeps the words that name the place', async () => {
+  const { run, result, asked, workFolder } = setUp();
+  await run();
+  const [shot] = result().shots;
+  assert.equal(shot.screenText, 'Empire State Building at dusk');
+  assert.equal(shot.placeId, 'esb');
+  assert.equal(shot.file, join('raw', 'pixabay-a.mp4'));
+  assert.equal(asked.length, 1);
+  assert.deepEqual(readJson<{ clip: string }[]>(join(workFolder, 'used-clips.json')).map((used) => used.clip), ['pixabay-a']);
+});
+
+test('a clip that fails is replaced by the next, and both are on record', async () => {
+  const { run, result } = setUp({ replies: [says(WRONG)] });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.deepEqual(result().checks.map(({ problems }) => problems.length), [1, 0]);
+});
+
+test('a place that no clip confirms loses its words, and the first clip that fits is used', async () => {
+  const unsure = says({ confirmsPlace: false });
+  const { run, result } = setUp({ replies: [says(WRONG), unsure, unsure] });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.equal(result().shots[0].screenText, null);
+  assert.equal(result().shots[0].placeId, null);
+});
+
+test('a later clip that confirms the place is better than an earlier one that only fits', async () => {
+  const { run, result } = setUp({ replies: [says({ confirmsPlace: false })] });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.equal(result().shots[0].placeId, 'esb');
+});
+
+test('a shot that names no place needs no confirmation and keeps its words', async () => {
+  const { run, result, asked } = setUp({ named: false, replies: [says({ confirmsPlace: false })] });
+  await run();
+  assert.equal(result().shots[0].screenText, 'Stay a while');
+  assert.match(asked[0].body, /Exact place to confirm: none/);
+});
+
+test('after three clips the topic is dropped, but every shot is still looked at', async () => {
+  const wrong = says(WRONG);
+  const { run, asked, folder } = setUp({ shots: ['abcd', 'efgh'], replies: [wrong, wrong, wrong] });
+  await assert.rejects(run(), /No clip passed the footage check for shot 1,/);
+  assert.equal(asked.length, 4);
+  assert.equal(readJson<unknown[]>(join(folder, 'rejected-clips.json')).length, 4);
+  assert.equal(fileExists(join(folder, 'footage-check.json')), false);
+  await assert.rejects(run(), /dropped/);
+});
+
+test('no clip is used twice, and one with a logo is not looked at again', async () => {
+  const { run, result, asked } = setUp({ shots: ['ab', 'cab'], replies: [says({ logos: true }), says(), says(WRONG)] });
+  // Shot 1 rejects a for its logo and takes b. Shot 2 rejects c, and then has nothing left.
+  await assert.rejects(run(), /for shot 2,/);
+  assert.equal(asked.length, 3);
+
+  assert.throws(() => result());
+});
+
+test("another shot's first choice is only taken when nothing else fits", async () => {
+  const spare = setUp({ shots: ['abc', 'bd'], replies: [says(WRONG)] });
+  await spare.run();
+  assert.equal(idsOf(spare.result()), 'cb');
+  const none = setUp({ shots: ['ab', 'bc'], replies: [says(WRONG)] });
+  await none.run();
+  assert.equal(idsOf(none.result()), 'bc');
+});
+
+test('a clip that is gone, unreadable, or not for AI training is passed over', async () => {
+  for (const options of [{ gone: 'a' }, { unreadable: 'a' }, { shots: ['nb'] }]) {
+    const { run, result, asked } = setUp(options);
+    await run();
+    assert.equal(idsOf(result()), 'b', JSON.stringify(options));
+    assert.equal(asked.length, 1);
+  }
+});
+
+test('a clip another short used in the meantime is passed over', async () => {
+  const { run, result, workFolder } = setUp();
+  markUsed(join(workFolder, 'used-clips.json'), { id: 'other', city: 'New York' }, ['pixabay-a'], new Date());
+  await run();
+  assert.equal(idsOf(result()), 'b');
+});
+
+test('a saved answer is only used again if the question is still the same', async () => {
+  const { run, asked, folder } = setUp();
+  await run();
+  const again = async () => {
+    rmSync(join(folder, 'footage-check.json'));
+    await run();
+    return asked.length;
+  };
+  assert.equal(await again(), 1);
+  const file = join(folder, 'checks', 'shot-1-pixabay-a.json');
+  const { asked: question, answer } = readJson<{ asked: string; answer: unknown }>(file);
+  saveJson(file, { asked: question.replace(footageCheck.name, 'another-model'), answer });
+  assert.equal(await again(), 2);
+});
+
+test('Gemini gets frames and what the shot needs, and nothing about people', async () => {
+  const { run, asked } = setUp();
+  await run();
+  const { headers, body } = asked[0];
+  assert.equal(headers['x-goog-api-key'], KEY);
+  const { model, store, input } = JSON.parse(body);
+  assert.equal(model, footageCheck.name);
+  assert.equal(store, false);
+  assert.deepEqual(input.map(({ type }: { type: string }) => type), ['text', 'image', 'image', 'image']);
+  assert.equal(input[0].text, 'The shot needs: A tower at dusk\nCity: New York\nExact place to confirm: Empire State Building');
+  assert.ok(!body.includes(AUTHOR) && !body.includes('example.com') && !body.includes(KEY));
+});
+
+test("Google's limits stop the run at once, and say when to carry on", async () => {
+  const limits = [
+    [{ error: { code: 'quota_exceeded', message: 'project 123' } }, /midnight Pacific/],
+    [{ error: { code: 429, status: 'RESOURCE_EXHAUSTED', details: [{ violations: [{ quotaId: 'RequestsPerDayPerProject' }] }] } }, /midnight Pacific/],
+    [{ error: { code: 'rate_limit_exceeded', message: 'project 123' } }, /Wait a few minutes/],
+    ['', /Wait a few minutes/],
+  ] as const;
+  for (const [body, message] of limits) {
+    const { run, asked, result } = setUp({ replies: [says(WRONG), failed(429, body)] });
+    await assert.rejects(run(), (error: Error) => message.test(error.message) && !error.message.includes('123'));
+    assert.equal(asked.length, 2);
+    // The first clip's answer was saved, so it isn't asked again.
+    await run();
+    assert.equal(asked.length, 3);
+    assert.equal(idsOf(result()), 'b');
+  }
+});
+
+test('our own limits come first: a full day stops, and calls are spread out', async () => {
+  const full = setUp();
+  const calls = join(full.workFolder, 'gemini-calls.json');
+  saveJson(calls, Array(footageCheck.callsPerDay).fill(Date.now() - 1000));
+  await assert.rejects(full.run(), /Our own limit of 100/);
+  assert.equal(full.asked.length, 0);
+  // Yesterday's calls don't count.
+  saveJson(calls, Array(footageCheck.callsPerDay).fill(Date.now() - 86_500_000));
+  await full.run();
+  assert.equal(readJson<number[]>(calls).length, 1);
+
+  const paced = setUp({ replies: [says(WRONG)], geminiGapMs: 60 });
+  await paced.run();
+  const [first, second] = readJson<number[]>(join(paced.workFolder, 'gemini-calls.json'));
+  assert.ok(second - first >= 55, `only ${second - first} ms apart`);
+  assert.ok(paced.lines.some((line) => line.startsWith('Waiting')));
+});
+
+test('a busy Gemini and an unfinished answer share two retries', async () => {
+  const unfinished: Reply = () => Response.json({ ...saved('gemini-check-pass'), status: 'incomplete' });
+  const fine = setUp({ replies: [failed(503), unfinished] });
+  await fine.run();
+  assert.equal(fine.asked.length, 3);
+  const bad = setUp({ replies: [unfinished, failed(503), unfinished] });
+  await assert.rejects(bad.run(), /no tries are left/);
+  assert.equal(bad.asked.length, 3);
+});
+
+test('the key is never printed or saved', async () => {
+  const { run, lines, folder, workFolder } = setUp({ replies: [failed(400)] });
+  await assert.rejects(run(), (error: Error) => error.message === 'Gemini answered with error 400');
+  await run();
+  const files = readdirSync(workFolder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  const all = files.map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8')).join('') + lines.join('');
+  assert.ok(folder && !all.includes(KEY));
+});
+
+test('the frames come from the part of the clip we would use', () => {
+  assert.deepEqual(frameTimes(4).map((time) => Number(time.toFixed(2))), [0.9, 2.5, 4.1]);
+});
+
+const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+test('a wide video gives three tall frames', { skip: hasFfmpeg ? false : 'FFmpeg is not installed here' }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'frames-'));
+  const wide = join(folder, 'wide.mp4');
+  await runFfmpeg(['-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=10:duration=5', '-pix_fmt', 'yuv420p', wide]);
+  const frames = await saveFrames(runFfmpeg, wide, 4, folder, 'frame');
+  assert.equal(new Set(frames.map((frame) => readFileSync(frame, 'base64'))).size, 3);
+  for (const frame of frames) {
+    const size = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', frame], { encoding: 'utf8' });
+    assert.equal(size.trim(), '720,1280');
+  }
+  rmSync(folder, { recursive: true });
+});

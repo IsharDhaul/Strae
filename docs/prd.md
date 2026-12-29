@@ -836,7 +836,7 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | 2 | Research (guides only) | Saves each fact with its link and date, from tourism boards, venue sites and transit pages. Never from other creators' videos. Leaves out prices and opening hours, because they go stale | Claude with web search |
 | 3 | Script and shot list | Returns one JSON file in the format below | Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
-| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its video search has no portrait filter, so our code takes tall clips first, then wide ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
+| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code puts clips that name the place first, then the city, then tall ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
 | 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that fails is replaced using the backup search | Gemini Flash-Lite |
 | 7 | Cut | Crops and trims each clip | FFmpeg |
 | 8 | Render | Adds captions, music and the end card, then writes the MP4 | Remotion |
@@ -1342,6 +1342,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-28 | Strae shorts: clips that name the place come first, then the city, then tall ones (section 11, stage 5) |
 | 2026-12-28 | AI place suggestions when posting move to later; in Phase 1 AI tags help the reviewer instead. Gemini Embedding 2 for similarity. Travel times are estimates first, then OSRM as a nightly job. One machine runs every nightly job. Video links are signed by a new function, `play-clip` |
 | 2026-12-27 | Someone under 18 sees a bar's or club's name, time and pin inside their own group's trip, and votes on it with everyone else. Casinos and adult venues stay hidden. Closes open questions 17, 18 and 21 |
 | 2026-12-26 | The globe's plane flies only legs that were flights: known to be a plane, or 300 miles or more when nobody said. Only for the drawing; open question 9 stays open |

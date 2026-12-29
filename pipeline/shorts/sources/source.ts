@@ -12,5 +12,7 @@ export type FoundClip = {
   seconds: number;
   /** What the source says it shows: its title, tags and description. */
   about: string;
+  /** The author asked that AI is not trained on it. */
+  noAiTraining: boolean;
   file: { url: string; width: number; height: number; bytes: number };
 };

@@ -1,3 +1,4 @@
+import type { RunFfmpeg } from '../lib/ffmpeg.ts';
 import type { Spending } from '../lib/spending.ts';
 
 /** What someone asked for. Saved first, so even a short with no script yet can be resumed. */
@@ -25,6 +26,10 @@ export type StageContext = {
   fetch: typeof fetch;
   /** Tests set 0. */
   retryWaitMs?: number;
+  /** The least time between two Gemini calls. Tests set 0. */
+  geminiGapMs?: number;
+  /** Tests put a stand-in here, so they need no FFmpeg. */
+  runFfmpeg?: RunFfmpeg;
 };
 
 export type Stage = {

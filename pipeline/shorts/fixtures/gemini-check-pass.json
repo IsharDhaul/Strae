@@ -1,23 +1,22 @@
 {
-  "candidates": [
+  "status": "completed",
+  "steps": [
     {
-      "content": {
-        "parts": [
-          {
-            "text": "{\"showsShot\":true,\"couldBeCity\":true,\"logos\":false,\"children\":false,\"clearFaces\":false,\"looksAiMade\":false,\"reason\":\"Tiled rooftops in low morning light. Nothing rules out Lisbon.\"}"
-          }
-        ],
-        "role": "model"
-      },
-      "finishReason": "STOP",
-      "index": 0
+      "type": "thought"
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"seen\": \"The Empire State Building stands centrally in the frame, lit up against a dusk sky, towering over the surrounding city skyline with ambient light coming from the horizon.\",\n  \"landmarks\": [\n    \"Empire State Building\",\n    \"One World Trade Center\"\n  ],\n  \"showsShot\": true,\n  \"couldBeCity\": true,\n  \"confirmsPlace\": true,\n  \"logos\": false,\n  \"children\": false,\n  \"clearFaces\": false,\n  \"looksAiMade\": false,\n  \"reason\": \"The frames clearly feature the Empire State Building in New York City during dusk, perfectly matching the required description.\"\n}"
+        }
+      ]
     }
   ],
-  "usageMetadata": {
-    "promptTokenCount": 912,
-    "candidatesTokenCount": 58,
-    "totalTokenCount": 970
-  },
-  "modelVersion": "gemini-flash-lite-sample",
-  "responseId": "sample-pass"
+  "usage": {
+    "total_input_tokens": 3760,
+    "total_output_tokens": 148,
+    "total_thought_tokens": 210
+  }
 }
