@@ -5,7 +5,7 @@
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
 //   npm run shorts -- --resume <short-id>
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -37,6 +37,9 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
   const folder = join(setup.workFolder, request.id);
   const spending = new Spending(join(folder, 'spend.json'), cap);
   setup.log(`Short: ${request.id}`);
+
+  // An old pass must not outlive a run that drops the topic or stops before the final check.
+  for (const { name, runsAgain } of allStages) if (runsAgain) rmSync(join(folder, `${name}.json`), { force: true });
 
   for (const stage of allStages) {
     const file = join(folder, `${stage.name}.json`);

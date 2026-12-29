@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { runFfmpeg, runFfprobe, type RunFfmpeg, type RunFfprobe } from '../lib/ffmpeg.ts';
-import { ShortsError } from '../lib/errors.ts';
+import { LimitReached, TopicDropped } from '../lib/errors.ts';
 import { readJson, saveJson } from '../lib/files.ts';
 import { runShort } from '../run.ts';
 import type { ShotList } from '../schema.ts';
@@ -17,6 +17,7 @@ import {
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, type FootageCheckResult } from './footage-check.ts';
 import { readTracks, type RenderResult } from './render.ts';
+import type { Stage } from './stage.ts';
 
 const ID = 'tower-20261228';
 const PLACES = [{ id: 'esb', name: 'Empire State Building' }];
@@ -228,7 +229,7 @@ function setUp(tools: { runFfmpeg?: RunFfmpeg; runFfprobe?: RunFfprobe } = {}) {
   return {
     folder, file,
     segments: shots.map((shot) => join(folder, shot.file)),
-    run: () => runShort(['--resume', ID], setup, [finalCheckStage]),
+    run: (stages: Stage[] = [finalCheckStage]) => runShort(['--resume', ID], setup, stages),
     passed: () => existsSync(join(folder, 'final-check.json')),
     checks: () => readJson<FinalCheckResult>(join(folder, existsSync(join(folder, 'final-check.json')) ? 'final-check.json' : 'held-back.json')).checks,
   };
@@ -264,14 +265,23 @@ test('a short that fails is held back with every reason, and passes once it is f
 
 test('no check passes when FFmpeg says nothing, and the rest are still reported', async () => {
   const { run, checks } = setUp({
-    runFfmpeg: async (args) => {
-      if (args.join(' ').includes('loudnorm')) throw new ShortsError('The music is silent.');
-      return '';
-    },
+    runFfmpeg: async () => '',
+    runFfprobe: async () => '',
   });
   await assert.rejects(run(), /held back/);
   assert.equal(checks().length, 14);
-  assert.deepEqual(failedIn(checks()), ['Loudness', 'Black or frozen picture', 'Blank picture', 'Same shots as were cut', 'End card']);
+  assert.deepEqual(failedIn(checks()), ['Shape and length', 'Loudness', 'Black or frozen picture', 'Blank picture', 'Same shots as were cut', 'End card']);
+});
+
+test('an old pass does not outlive a run that drops the topic or stops early', async () => {
+  for (const error of [new TopicDropped('No clip passed'), new LimitReached('Gemini says stop')]) {
+    const { run, passed } = setUp();
+    await run();
+    assert.equal(passed(), true);
+    const failing: Stage = { name: 'again', run: () => Promise.reject(error) };
+    await assert.rejects(run([failing, finalCheckStage]), error);
+    assert.equal(passed(), false);
+  }
 });
 
 const hasFfmpeg = ['ffmpeg', 'ffprobe'].every((tool) => spawnSync(tool, ['-version']).status === 0);

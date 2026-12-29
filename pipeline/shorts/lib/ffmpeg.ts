@@ -48,8 +48,17 @@ const Probe = z.object({
 export type VideoFacts = { width: number; height: number; fps: number; frames: number; startsAt: number; isHdr: boolean; hasSound: boolean };
 
 /** Counts the frames by reading them all, because a file can claim a length it doesn't have. */
+/** Reads FFmpeg's answer. One we can't read is our own kind of error, so the final check can report it. */
+function answerIn<T>(shape: z.ZodType<T>, json: string): T {
+  try {
+    return shape.parse(JSON.parse(json));
+  } catch {
+    throw new ShortsError("FFmpeg gave an answer we can't read.");
+  }
+}
+
 export async function videoFacts(run: RunFfprobe, file: string): Promise<VideoFacts> {
-  const { streams } = Probe.parse(JSON.parse(await run(['-count_frames', '-show_streams', '-of', 'json', file])));
+  const { streams } = answerIn(Probe, await run(['-count_frames', '-show_streams', '-of', 'json', file]));
   const picture = streams.find(({ codec_type: type }) => type === 'video');
   const [frames, seconds] = (picture?.avg_frame_rate ?? '0/1').split('/').map(Number);
   return {
@@ -84,6 +93,9 @@ export async function saveFrames(run: RunFfmpeg, clip: string, seconds: number, 
   return files;
 }
 
+/** Cuts a frame into quarters. */
+export const CLOSE_UPS = 'untile=2x2';
+
 /** Saves each of the three frames as four quarters at full size, in the order they are read. */
 export async function saveCloseUps(run: RunFfmpeg, clip: string, seconds: number, folder: string, name: string): Promise<string[]> {
   mkdirSync(folder, { recursive: true });
@@ -92,7 +104,7 @@ export async function saveCloseUps(run: RunFfmpeg, clip: string, seconds: number
     const quarters = join(folder, `${name}-${index + 1}-close-%d.jpg`);
     // The four quarters share one moment, so without passthrough FFmpeg drops three as repeats.
     const all = ['-frames:v', '4', '-fps_mode', 'passthrough'];
-    await run(['-ss', time.toFixed(2), '-i', clip, '-vf', `${CROP},untile=2x2`, ...all, '-map_metadata', '-1', '-q:v', '3', quarters]);
+    await run(['-ss', time.toFixed(2), '-i', clip, '-vf', `${CROP},${CLOSE_UPS}`, ...all, '-map_metadata', '-1', '-q:v', '3', quarters]);
     files.push(...[1, 2, 3, 4].map((quarter) => quarters.replace('%d', String(quarter))));
   }
   if (!files.every(fileExists)) throw new ClipUnavailable('FFmpeg found no picture in part of this video');
@@ -116,6 +128,6 @@ export async function loudnessOf(run: RunFfmpeg, file: string): Promise<Loudness
   const json = said.slice(said.lastIndexOf('{'), said.lastIndexOf('}') + 1);
   // FFmpeg's word for the loudness of silence, which can't be made louder.
   if (json.includes('"-inf"')) throw new ShortsError('The music is silent.');
-  const facts = Loudness.parse(JSON.parse(json));
+  const facts = answerIn(Loudness, json);
   return { loudness: facts.input_i, peak: facts.input_tp, range: facts.input_lra, threshold: facts.input_thresh, offset: facts.target_offset };
 }

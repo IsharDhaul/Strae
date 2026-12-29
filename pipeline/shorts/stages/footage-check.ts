@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { footageCheck } from '../config.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
-import { CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
+import { CLOSE_UPS, CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { askGemini, jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { Tries } from '../lib/retry.ts';
@@ -44,9 +44,15 @@ export type ClipCheck = { shot: number; clip: string; url: string; problems: str
 export type CheckedShot = { seconds: number; clip: FoundClip; file: string; screenText: string | null; placeId: string | null };
 export type FootageCheckResult = { shots: CheckedShot[]; checks: ClipCheck[]; questions: string };
 
+const answerShape = (shape: z.ZodType) => JSON.stringify(z.toJSONSchema(shape));
+/** What every look has in common. */
+const LOOK = [footageCheck.name, footageCheck.thinking, String(footageCheck.frameWidth), CROP, CLOSE_UPS];
+/** Everything that decides what Gemini is asked, apart from the clip and the shot. */
+export const QUESTION_PARTS = [
+  ...LOOK, frameTimes(1).join(), checkRules, checkRequest('', '', null), logoRules, logoRequest, answerShape(Verdict), answerShape(LogoCheck),
+];
 /** Stands for the questions as they are now, so the final check can tell when a clip passed older, easier ones. */
-const questions = [checkRules, checkRequest('', '', null), logoRules, logoRequest, CROP, frameTimes(1).join()];
-export const QUESTIONS = createHash('sha256').update([footageCheck.name, footageCheck.thinking, ...questions].join('\n')).digest('hex').slice(0, 12);
+export const QUESTIONS = createHash('sha256').update(QUESTION_PARTS.join('\n')).digest('hex').slice(0, 12);
 
 type Candidate = { clip: FoundClip; file: string };
 
@@ -161,7 +167,7 @@ async function askOnce<T>(
 ): Promise<T> {
   const savedFile = join(folder, `${name}.json`);
   // Everything that could change the answer. If any of it is different, the clip is looked at again.
-  const asked = [footageCheck.name, footageCheck.thinking, rules, ask, CROP, frameTimes(seconds).join()].join('\n');
+  const asked = [...LOOK, frameTimes(seconds).join(), rules, ask, answerShape(shape)].join('\n');
   if (fileExists(savedFile)) {
     const saved = readJson<{ asked: string; answer: GeminiAnswer }>(savedFile);
     const checked = shape.safeParse(jsonOf(saved.answer));

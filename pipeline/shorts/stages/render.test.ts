@@ -12,6 +12,7 @@ import { readJson, saveJson } from '../lib/files.ts';
 import type { DrawVideo } from '../lib/remotion.ts';
 import { runShort } from '../run.ts';
 import { colors, shade, textArea } from '../template/layout.ts';
+import type { CutResult } from './cut.ts';
 import { chooseTrack, prepareMusic, readTracks, renderStage, type RenderResult } from './render.ts';
 
 const ID = 'tower-20261228';
@@ -107,6 +108,14 @@ test('a missing track, a wrong length and lost sound each stop the render', asyn
     assert.equal(existsSync(join(folder, `${ID}.mp4`)), false);
     assert.equal(existsSync(join(folder, 'render.json')), false);
   }
+});
+
+test('a cut that was made from other clips is not drawn', async () => {
+  const { run, folder, drawn } = setUp();
+  const cut = readJson<CutResult>(join(folder, 'cut.json'));
+  saveJson(join(folder, 'cut.json'), { ...cut, shots: cut.shots.map((shot) => ({ ...shot, clip: 'pixabay-other' })) });
+  await assert.rejects(run(), /made from other clips/);
+  assert.equal(drawn.length, 0);
 });
 
 test('the same short always gets the same track, and different shorts use them all', () => {

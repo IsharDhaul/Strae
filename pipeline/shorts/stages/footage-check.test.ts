@@ -7,12 +7,13 @@ import { test } from 'node:test';
 
 import { footageCheck } from '../config.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
-import { frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
+import { CLOSE_UPS, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { markUsed } from '../lib/used-clips.ts';
+import { logoRequest } from '../prompts/footage-check.ts';
 import { runShort } from '../run.ts';
-import { footageCheckStage, LogoCheck, problemsOf, QUESTIONS, Verdict, type FootageCheckResult } from './footage-check.ts';
+import { footageCheckStage, LogoCheck, problemsOf, QUESTION_PARTS, QUESTIONS, Verdict, type FootageCheckResult } from './footage-check.ts';
 
 const KEY = 'fake-key-for-tests';
 const ID = 'tower-20261228';
@@ -120,6 +121,17 @@ test('a logo that only shows up close rejects the clip', async () => {
   assert.equal(input.filter(({ type }: { type: string }) => type === 'image').length, 12);
   assert.equal(store, false);
   assert.ok(!askedCloseUp[0].body.includes(AUTHOR) && !askedCloseUp[0].body.includes(KEY));
+});
+
+test('everything Gemini is asked is part of the questions we remember', async () => {
+  const { run, asked, askedCloseUp } = setUp();
+  await run();
+  for (const { body } of [asked[0], askedCloseUp[0]]) {
+    const { system_instruction: rules, model } = JSON.parse(body);
+    for (const part of [rules, model]) assert.ok(QUESTION_PARTS.includes(part), String(part).slice(0, 80));
+  }
+  const all = QUESTION_PARTS.join('\n');
+  for (const part of [logoRequest, footageCheck.thinking, String(footageCheck.frameWidth), CLOSE_UPS, '"signs"', '"showsShot"']) assert.ok(all.includes(part), part);
 });
 
 test('a clip that already failed gets no closer look, which saves a call', async () => {
