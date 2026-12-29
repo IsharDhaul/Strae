@@ -97,7 +97,9 @@ test('a sight listed twice is sent once, as its most trusted copy, and a busines
 
 test('Claude never gets more than a short list, and landmarks always fit in it', () => {
   const places = Array.from({ length: 40 }, (_, i) => place(`Old Bridge n${i}`));
-  const chosen = choosePlaces({ ...saved, places: [...places, saved.places[0]] }, 'old bridge', 'Lisbon');
+  const foreign = { ...saved.places[0], name: 'Old Bridge สะพาน', overtureId: 'foreign' };
+  const chosen = choosePlaces({ ...saved, places: [...places, saved.places[0], foreign] }, 'old bridge', 'Lisbon');
+  assert.ok(!chosen.some(({ id }) => id === 'foreign'));
   assert.equal(chosen.length, MAX_PLACES);
   assert.equal(chosen.at(-1)?.name, 'Castelo de São Jorge');
 });

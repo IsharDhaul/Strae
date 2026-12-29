@@ -213,6 +213,8 @@ test('facts, voice, long text and long searches are caught', () => {
     assert.match(problemsWith({ screenText }), /reads as a fact/, screenText);
   }
   assert.match(problemsWith({ screenText: 'Go now!' }), /exclamation/);
+  for (const screenText of ['Stay late 🌅', 'Up → there', 'Stay for ชม']) assert.match(problemsWith({ screenText }), /font lacks/);
+  assert.doesNotMatch(problemsWith({ screenText: 'Slow down… it’s a “café” kind of morning' }), /font lacks/);
   assert.match(problemsWith({ screenText: 'a'.repeat(61) }), /longer than 60/);
   assert.match(problemsWith({ query: 'a'.repeat(101) }), /longer than 100/);
   assert.match(problemsWith({ voice: 'Hello' }), /no voice/);

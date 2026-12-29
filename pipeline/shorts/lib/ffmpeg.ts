@@ -7,25 +7,25 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { footage, footageCheck, video } from '../config.ts';
+import { footage, footageCheck, music, video } from '../config.ts';
 import { ClipUnavailable, ShortsError } from './errors.ts';
 import { fileExists } from './files.ts';
 
-/** Tests put a stand-in here, so they need no FFmpeg. */
-export type RunFfmpeg = (args: string[]) => Promise<void>;
+/** Returns what FFmpeg says, which is nothing unless it is asked to. Tests put a stand-in here. */
+export type RunFfmpeg = (args: string[]) => Promise<string>;
 /** FFprobe comes with FFmpeg and describes a video. Returns what it prints. */
 export type RunFfprobe = (args: string[]) => Promise<string>;
 
 /** Fills a phone's tall frame and cuts off what sticks out (PRD section 11). Pixels that are not square are made square first. */
 export const CROP = `scale=iw*sar:ih,setsar=1,scale=${video.width}:${video.height}:force_original_aspect_ratio=increase,crop=${video.width}:${video.height}`;
 
-export const runFfmpeg: RunFfmpeg = async (args) => void (await runTool('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...args]));
+export const runFfmpeg: RunFfmpeg = (args) => runTool('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...(args.includes('-v') ? [] : ['-v', 'error']), ...args]);
 export const runFfprobe: RunFfprobe = (args) => runTool('ffprobe', ['-v', 'error', ...args]);
 
 function runTool(tool: 'ffmpeg' | 'ffprobe', args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(tool, args, { timeout: 120_000 }, (error, output) => {
-      if (!error) return resolve(output);
+    execFile(tool, args, { timeout: 120_000 }, (error, output, messages) => {
+      if (!error) return resolve(tool === 'ffmpeg' ? messages : output);
       const missing = 'code' in error && error.code === 'ENOENT';
       reject(missing ? new ShortsError('FFmpeg is missing. Install it with: brew install ffmpeg') : new ClipUnavailable('FFmpeg could not read this video'));
     });
@@ -82,4 +82,25 @@ export async function saveFrames(run: RunFfmpeg, clip: string, seconds: number, 
     files.push(file);
   }
   return files;
+}
+
+const Loudness = z.object({
+  input_i: z.coerce.number(),
+  input_tp: z.coerce.number(),
+  input_lra: z.coerce.number(),
+  input_thresh: z.coerce.number(),
+  target_offset: z.coerce.number(),
+});
+/** `loudness` is in LUFS, how loud people hear it over the whole file. `peak` is the loudest moment. */
+export type LoudnessFacts = { loudness: number; peak: number; range: number; threshold: number; offset: number };
+
+export async function loudnessOf(run: RunFfmpeg, file: string): Promise<LoudnessFacts> {
+  const { loudness, peak, range } = music;
+  const filter = `loudnorm=I=${loudness}:TP=${peak}:LRA=${range}:print_format=json`;
+  const said = await run(['-v', 'info', '-nostats', '-i', file, '-map', '0:a:0', '-af', filter, '-f', 'null', '-']);
+  const json = said.slice(said.lastIndexOf('{'), said.lastIndexOf('}') + 1);
+  // FFmpeg's word for the loudness of silence, which can't be made louder.
+  if (json.includes('"-inf"')) throw new ShortsError('The music is silent.');
+  const facts = Loudness.parse(JSON.parse(json));
+  return { loudness: facts.input_i, peak: facts.input_tp, range: facts.input_lra, threshold: facts.input_thresh, offset: facts.target_offset };
 }

@@ -19,10 +19,11 @@ import { clipKey, markUsed } from './lib/used-clips.ts';
 import { cutStage } from './stages/cut.ts';
 import { footageCheckStage, type FootageCheckResult } from './stages/footage-check.ts';
 import { footageStage } from './stages/footage.ts';
+import { renderStage } from './stages/render.ts';
 import { scriptStage } from './stages/script.ts';
 import type { ShortRequest, Stage, StageContext } from './stages/stage.ts';
 
-const stages: Stage[] = [scriptStage, footageStage, footageCheckStage, cutStage];
+const stages: Stage[] = [scriptStage, footageStage, footageCheckStage, cutStage, renderStage];
 const DROPPED = 'dropped.json';
 
 type Setup = Omit<StageContext, 'request' | 'folder' | 'spending'>;
