@@ -853,7 +853,7 @@ The voice comes before the footage so that shots are cut to the real narration, 
 
 **End card.** Every quick clip ends with 2 seconds of the stræ wordmark alone, in bone on Black. It fades in, and the music fades out under it. The 8 to 15 seconds include it. The mock doesn't draw it, so Ishar still has to look at it.
 
-**City label.** The first shot of a quick clip shows the city's name in small letters above the words. Our code adds it, never Claude. It shows only if every clip in the video is proven to be of the city, in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. How each clip passed is saved with the short. The mock doesn't draw it, so Ishar still has to look at it.
+**City label.** The first shot of a quick clip shows the city's name in small letters above the words. Our code adds it, never Claude. It shows only if the first shot in the video, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
 
 **Music.** Every quick clip has one of four moods, and gets a track with that mood:
 
@@ -912,7 +912,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 - Every fact has a source link, and every named place has an ID from our `places` table.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
 - No black, frozen or blank frames, and no clip used twice. The end card is still and nearly black on purpose, so it is only checked for its wordmark.
-- The city label is the saved one, and every clip still has a proof of the city.
+- The city label is the saved one, and the first shot and more than half of the clips still have a proof of the city.
 - Every shot of the script is in the video, or was left out for a reason.
 - The video shows the clips and words that were checked, and the footage check has not changed since.
 - Captions match the narration. Quick clips have none, so this waits for lists.
@@ -1371,6 +1371,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Strae shorts: the city label needs a proof for the first shot and more than half of the clips, not for every clip. Clips with no proof are listed for a person to check (section 11) |
 | 2026-12-29 | Strae shorts: footage is searched before the script is written, clips of other places are skipped, and a label shows the city when every clip is proven to be of it (section 11) |
 | 2026-12-29 | Strae shorts: the music matches one of four moods, picked by Claude or set by a person (section 11) |
 | 2026-12-28 | Strae shorts: a quick clip goes on without a shot that no clip fits, and what a shot must show no longer names the sight (section 11) |

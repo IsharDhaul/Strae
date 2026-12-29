@@ -49,14 +49,14 @@ const clip = (id: string, seconds = 20) => ({
 });
 
 /** A short with its footage found, and stand-ins for Gemini, Pixabay and FFmpeg. Each shot lists its clips' IDs. */
-function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0, seconds = 4, clipSeconds = 20, abouts = {} as Record<string, string> } = {}) {
+function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0, seconds = 4, clipSeconds = 20, chosen = [] as string[], abouts = {} as Record<string, string> } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   mkdirSync(join(folder, 'raw'), { recursive: true });
   const segment = { screenText: named ? 'Empire State Building at dusk' : 'Stay a while', mustShow: 'A tower at dusk', placeId: named ? 'esb' : null };
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
   saveJson(join(folder, 'script.json'), {
-    shotList: { segments: shots.map(() => segment) },
+    shotList: { segments: shots.map((_, i) => ({ ...segment, clips: [...(chosen[i] ?? '')].map((id) => `pixabay-${id}`) })) },
     places: [{ id: 'esb', name: 'Empire State Building' }],
   });
   saveJson(join(folder, 'footage.json'), {
@@ -214,23 +214,102 @@ test('a clip whose text names another country is skipped before Gemini is asked,
 });
 
 const unseen = { recognizesCity: false, cityClue: '' };
-test('the city label needs a proof for every clip, and each clip says which', async () => {
-  const both = setUp({ shots: ['a', 'b'], named: false, replies: [says(), says(unseen)], abouts: { b: 'Skyline. New York, night' } });
-  await both.run();
-  assert.equal(both.result().cityLabel!.text, 'New York');
-  assert.deepEqual(both.result().cityLabel!.proofs, [
+const wrong = says(WRONG);
+const threeWrong = [wrong, wrong, wrong];
+const NEW_YORK = 'Skyline. New York, night';
+test('the city label needs a proof for the first shot and for more than half of the clips', async () => {
+  const labelOf = async (proven: boolean[]) => {
+    const ids = ['a', 'b', 'c'].slice(0, proven.length);
+    const { run, result, lines } = setUp({ shots: ids, seconds: 3.5, named: false, replies: proven.map((is) => says(is ? {} : unseen)) });
+    await run();
+    return { ...result().cityLabel!, line: lines.find((one) => one.startsWith('City label:'))! };
+  };
+  for (const proven of [[true, true], [true, true, false], [true, false, true], [true, true, true]]) assert.equal((await labelOf(proven)).text, 'New York', String(proven));
+  // Half is not more than half.
+  for (const proven of [[true, false], [true, false, false]]) {
+    const { text, reason, line } = await labelOf(proven);
+    assert.equal(text, null, String(proven));
+    assert.match(reason, /only 1 of \d clips is proven/);
+    assert.match(line, /^City label: none, because only 1 of/);
+  }
+  for (const proven of [[false, true, true], [false, true], [false, false, false]]) {
+    const { text, reason } = await labelOf(proven);
+    assert.equal(text, null, String(proven));
+    assert.match(reason, /nothing proves that the first shot/);
+  }
+});
+
+test('either proof is enough, and each clip says which it has', async () => {
+  const { run, result } = setUp({ shots: ['a', 'b'], named: false, replies: [says(), says(unseen)], abouts: { b: NEW_YORK } });
+  await run();
+  assert.equal(result().cityLabel!.text, 'New York');
+  assert.deepEqual(result().cityLabel!.proofs, [
     { shot: 1, clip: 'pixabay-a', seen: 'Empire State Building', text: null },
     { shot: 2, clip: 'pixabay-b', seen: null, text: 'New York' },
   ]);
-  const one = setUp({ shots: ['a', 'b'], named: false, replies: [says(), says(unseen)], abouts: { b: 'Skyline. city, night' } });
-  await one.run();
-  assert.equal(one.result().cityLabel!.text, null);
-  assert.match(one.result().cityLabel!.reason, /shot 2 \(pixabay-b\)/);
-  assert.ok(one.lines.some((line) => line.startsWith('City label: none, because nothing proves that shot 2')));
-  // Without the shot that had no proof, the label is fine.
-  const rest = setUp({ shots: ['a', 'b', 'c'], seconds: 3.5, named: false, replies: [says(), says({ ...unseen, ...WRONG })], abouts: { b: 'Skyline' } });
-  await rest.run();
-  assert.equal(rest.result().cityLabel!.text, 'New York');
+});
+
+test('the first shot in the video counts, even if it is the second of the script', async () => {
+  const { run, result } = setUp({ shots: ['a', 'b', 'c'], seconds: 3.5, named: false, replies: [says(WRONG), says(), says()] });
+  await run();
+  assert.deepEqual(result().shots.map(({ shot }) => shot), [2, 3]);
+  assert.equal(result().cityLabel!.text, 'New York');
+});
+
+test('a clip that could not be the city is rejected, even if its text names the city', async () => {
+  const { run, result } = setUp({ shots: ['ab'], named: false, replies: [says({ ...unseen, couldBeCity: false })], abouts: { a: NEW_YORK } });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.deepEqual(result().checks[0].problems, ['could not be this city']);
+});
+
+test("among Claude's choices for a shot, one whose text names the city goes first", async () => {
+  const options = { shots: ['abcd'], named: false, replies: [says(unseen)], abouts: { c: NEW_YORK, d: NEW_YORK } };
+  const listed = setUp({ ...options, chosen: ['abc'] });
+  await listed.run();
+  assert.equal(idsOf(listed.result()), 'c');
+  assert.equal(listed.asked.length, 1);
+  // The place the words name matters more than the city.
+  const place = setUp({ shots: ['ab'], chosen: ['ab'], abouts: { a: NEW_YORK, b: 'Empire State Building' } });
+  await place.run();
+  assert.equal(idsOf(place.result()), 'b');
+});
+
+test('a clip without a proof is replaced by one whose text names the city, if that one passes too', async () => {
+  const abouts = { c: NEW_YORK };
+  const setUpWith = (replies: Reply[], shots = ['abc']) => setUp({ shots, named: false, replies, abouts });
+  const better = setUpWith([says(unseen), says(unseen)]);
+  await better.run();
+  // b has no proof in its text, so Gemini is not asked about it.
+  assert.deepEqual([idsOf(better.result()), better.asked.length], ['c', 2]);
+  const worse = setUpWith([says(unseen), says({ ...unseen, ...WRONG })]);
+  await worse.run();
+  assert.deepEqual([idsOf(worse.result()), worse.asked.length], ['a', 2]);
+  // Three clips at most, as before.
+  const capped = setUp({ shots: ['abcde'], named: false, replies: [wrong, says(unseen), says({ ...unseen, ...WRONG })], abouts: { c: NEW_YORK, d: NEW_YORK, e: NEW_YORK } });
+  await capped.run();
+  assert.deepEqual([idsOf(capped.result()), capped.asked.length], ['b', 3]);
+  // The next shot wants it, so it is left alone.
+  const wanted = setUpWith([says(unseen)], ['ac', 'c']);
+  await wanted.run();
+  assert.equal(idsOf(wanted.result()), 'ac');
+  // Gemini recognizing the city is a proof too, so there is nothing to look for.
+  const seen = setUpWith([says()]);
+  await seen.run();
+  assert.deepEqual([idsOf(seen.result()), seen.asked.length], ['a', 1]);
+});
+
+test('a confirmed place is worth more than a proof of the city', async () => {
+  const no = { ...unseen, confirmsPlace: false };
+  const { run, result } = setUp({ shots: ['abc'], replies: [says(no), says(unseen), says(no)], abouts: { a: NEW_YORK, c: NEW_YORK } });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.equal(result().shots[0].placeId, 'esb');
+  // With none confirmed, the one with a proof is used, without the words.
+  const none = setUp({ shots: ['abc'], replies: [says(no), says(no), says(no)], abouts: { b: NEW_YORK } });
+  await none.run();
+  assert.equal(idsOf(none.result()), 'b');
+  assert.equal(none.result().shots[0].screenText, null);
 });
 
 test('a clip that got longer is proven by its last look', async () => {
@@ -244,9 +323,6 @@ test('Gemini has to recognize the city by a landmark it can name', () => {
   // "Could be this city" alone is not enough.
   for (const change of [unseen, { landmarks: [] }, { landmarks: [' '] }, { couldBeCity: false }]) assert.equal(citySeenIn({ ...PASS, ...change }), null);
 });
-
-const wrong = says(WRONG);
-const threeWrong = [wrong, wrong, wrong];
 
 test('the topic is dropped when every shot fails, after three clips each', async () => {
   const { run, asked, folder } = setUp({ shots: ['abcd', 'efgh'], replies: [...threeWrong, ...threeWrong] });

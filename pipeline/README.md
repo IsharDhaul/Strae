@@ -65,17 +65,22 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 
 **The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a logo, a child or a clear face in it. A clip that passes gets a second look, at twelve close-ups, only for logos: small, dark or cut-off signs don't show in the whole frames. If a clip fails, the next one is tried, up to three per shot.
 
-- The logo rule is strict on purpose, so evening clips of busy streets often fail, and so can a far-off lit sign. It looks at three moments, so a sign that shows only between them can be missed.
+- The logo rule is strict on purpose: [Pixabay's terms](https://pixabay.com/service/terms/) forbid commercial use of a clip with a logo in it, and make no exception for a small or blurry one. So evening clips of busy streets often fail, and so can a far-off lit sign. It looks at three moments, so a sign that shows only between them can be missed.
+- Among Claude's own choices for a shot, clips whose text names the place, and then the city, are looked at first. If a clip passes but nothing proves it is of the city, the builder also looks at the ones left whose text names the city, and uses one if it fits just as well. It is still at most three clips per shot, but a shot can now take up to four more Gemini calls.
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, it is left out and the video goes on with the others. When only one shot is left, it runs for 7 seconds, and Gemini looks at the clip again over that whole length. The topic is dropped if no shot passed, no words are left, or the longer clip is too short or fails. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
-**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if every clip in the video has at least one of these proofs:
+**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if the first shot in the video has a proof, and more than half of all the clips do. So three clips need the first and one more, and two clips need both. Either of these is a proof:
 
 - **Seen:** Gemini recognizes the city from the picture, and names a landmark. "Could be this city" is not enough.
 - **Text:** the clip's Pixabay text names the city or one of the area's landmarks. It doesn't count if the text also names another city or country. Outside English-speaking countries, small towns of the same country cancel it too. In English-speaking ones too many towns are called Sunset or Bridge, so only cities of at least 100,000 people and the names of states do. A city whose name is also an ordinary word, such as Nice, has to stand alone between commas.
 
-`footage-check.json` says how each clip passed, under `cityLabel`. If one has no proof there is no label, and the run says which clip it was. This never makes the footage check easier: a clip that Gemini says could not be the city is still rejected.
+`footage-check.json` says how each clip passed, under `cityLabel`. This never makes the footage check easier: a clip that Gemini says could not be the city is still rejected, whatever its text says.
+
+**Check these by eye.** Every run that reaches the final check ends with a list of the clips that have no proof, with their Pixabay links. A labeled video can have one, and it could be of another city, so look at each before you use the video. The list is also in `final-check.json` or `held-back.json`, under `lookAt`.
+
+A short made before this rule keeps its video. If it could have a label now, the run says so, and how to make it again.
 
 **The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. A quick clip has no voice to follow, so `config.ts` sets the lengths: one shot of 7 seconds, two of 4, or three of 3.5 (two left from three stay at 3.5), plus a 2-second end card. The cut refuses a video that would not last 8 to 15 seconds.
 
@@ -138,7 +143,7 @@ It only works when you start a short, not with `--resume`.
 | Footage was checked | Every clip passed the footage check, with the questions as they are now, or older ones that were just as strict. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot has its own clip |
 | Named places | Each is in our places, and the frames confirmed it |
-| City label | The city in the video is the one on record, and every clip still has a proof. Shorts from before the label have none |
+| City label | The city in the video is the one on record, and the first shot and more than half of the clips still have a proof. Shorts from before the label have none |
 | No facts stated | No numbers, claims or voice, and no place named without its ID |
 | Licenses | Every clip and the music has its author, link and license |
 | Music fits the mood | The track's mood in `music.json` is the short's mood |

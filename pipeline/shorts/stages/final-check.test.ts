@@ -16,7 +16,7 @@ import { runShort } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import {
   blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, cityLabelCheck, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck, moodCheck,
-  loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, valuesOf, type Check, type FinalCheckResult,
+  loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, unprovenClips, valuesOf, type Check, type FinalCheckResult,
 } from './final-check.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, STILL_GOOD_QUESTIONS, type FootageCheckResult } from './footage-check.ts';
@@ -165,13 +165,33 @@ test('a city label that was not saved, or has no proof', () => {
   fails(checkWith(good, 'Lisbon'), /shows Lisbon/);
   // The label and the video agree, but the clips no longer prove it.
   const lying = { ...labeled('Skyline'), cityLabel: good.cityLabel };
-  fails(checkWith(lying, 'New York'), /nothing proves that shot 2/);
-  fails(checkWith({ ...good, checks: plain.checks }, 'New York'), /nothing proves that shot 1/);
+  fails(checkWith(lying, 'New York'), /only 1 of 2 clips is proven/);
+  fails(checkWith({ ...good, checks: plain.checks }, 'New York'), /nothing proves that the first shot/);
   // Both clips have a proof, but not the one on record.
   const [seen, named] = good.cityLabel.proofs;
   fails(checkWith({ ...good, cityLabel: { ...good.cityLabel, proofs: [{ ...seen, seen: 'Big Ben' }, named] } }, 'New York'), /not of the clips/);
   // A clip that gained a second proof since is fine.
   passes(cityLabelCheck({ ...good, shots: [{ ...first, clip: { ...first.clip, about: 'Brooklyn Bridge' } }, good.shots[1]] }, { ...render, cityLabel: 'New York' }, home, ['Brooklyn Bridge']));
+});
+
+test('three clips need a proof for the first and one more, and those without one are listed to look at', () => {
+  const { footage: plain, render } = records();
+  const home = homeOf(SAMPLE_AREA, 'New York');
+  const short = (...proven: boolean[]) => {
+    const shots = proven.map((is, i) => ({ ...plain.shots[1], shot: i + 1, clip: { ...plain.shots[1].clip, credit: { id: String(i), author: 'Sample Author', url: `https://example.com/${i}` }, about: is ? 'Skyline. New York' : 'Skyline' } }));
+    const footage = { ...plain, shots, checks: shots.map((_, i) => ({ ...plain.checks[1], shot: i + 1, clip: `pixabay-${i}` })) };
+    return { ...footage, cityLabel: cityLabelFor(footage, home, []) };
+  };
+  const good = short(true, false, true);
+  passes(cityLabelCheck(good, { ...render, cityLabel: 'New York' }, home, []));
+  assert.deepEqual(unprovenClips(good, home, []), ['Shot 2, https://example.com/1: no proof that it is New York']);
+  assert.deepEqual(unprovenClips(short(true, true, true), home, []), []);
+  // The label on record is not believed if the clips don't earn it.
+  for (const bad of [short(false, true, true), short(true, false, false)]) {
+    fails(cityLabelCheck({ ...bad, cityLabel: { ...bad.cityLabel, text: 'New York' } }, { ...render, cityLabel: 'New York' }, home, []), /Make this short again/);
+  }
+  // A short from before the rule changed has no label on record, and still passes without one.
+  passes(cityLabelCheck({ ...good, cityLabel: { ...good.cityLabel, text: null } }, { ...render, cityLabel: null }, home, []));
 });
 
 test('a clip that is used twice', () => {
@@ -261,6 +281,7 @@ test('a short that a person blocked', () => {
 
 /** A rendered short on disk, with stand-ins for FFmpeg and FFprobe unless the real ones are given. */
 function setUp(tools: { runFfmpeg?: RunFfmpeg; runFfprobe?: RunFfprobe } = {}) {
+  const lines: string[] = [];
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   const placesFolder = join(workFolder, 'places');
@@ -282,7 +303,7 @@ function setUp(tools: { runFfmpeg?: RunFfmpeg; runFfprobe?: RunFfprobe } = {}) {
     workFolder,
     placesFolder,
     env: { SHORTS_MAX_USD_PER_SHORT: '0.50' },
-    log: () => {},
+    log: (line: string) => void lines.push(line),
     now: new Date(),
     fetch: (() => assert.fail('The final check needs no internet')) as typeof fetch,
     runFfmpeg: (async (args) => {
@@ -300,7 +321,7 @@ function setUp(tools: { runFfmpeg?: RunFfmpeg; runFfprobe?: RunFfprobe } = {}) {
     ...tools,
   };
   return {
-    folder, file,
+    folder, file, lines,
     segments: shots.map((shot) => join(folder, shot.file)),
     run: (stages: Stage[] = [finalCheckStage]) => runShort(['--resume', ID], setup, stages),
     passed: () => existsSync(join(folder, 'final-check.json')),
@@ -342,6 +363,27 @@ test('a short from before shots could be left out still passes', async () => {
   saveJson(join(folder, 'footage-check.json'), { ...older, shots: shots.map(({ shot: _number, ...rest }) => rest) });
   await run();
   assert.equal(passed(), true);
+});
+
+test('every run ends with the clips to check by eye, also when the short is held back', async () => {
+  const { run, folder, lines } = setUp();
+  await run();
+  const [first, second] = [0, 1].map((i) => `Shot ${i + 1}, https://example.com/${i}: no proof that it is New York`);
+  assert.ok(lines.includes(`Check by eye:\n  - ${first}\n  - ${second}`));
+  assert.deepEqual(readJson<FinalCheckResult>(join(folder, 'final-check.json')).lookAt, [first, second]);
+  assert.ok(!lines.some((line) => /could have one now/.test(line)));
+
+  // Both clips have a proof now, and the video was made without a label.
+  const { footage } = records();
+  saveJson(join(folder, 'footage-check.json'), { ...footage, shots: footage.shots.map((shot) => ({ ...shot, clip: { ...shot.clip, about: 'Skyline. New York' } })) });
+  await run();
+  assert.ok(lines.includes('Check by eye: every clip has a proof of the city.'));
+  assert.equal(lines.filter((line) => /could have one now/.test(line)).length, 1);
+
+  saveJson(join(folder, 'footage-check.json'), footage);
+  saveJson(join(folder, BLOCKED), { reason: 'Part of a logo' });
+  await assert.rejects(run(), /held back/);
+  assert.deepEqual(readJson<FinalCheckResult>(join(folder, 'held-back.json')).lookAt, [first, second]);
 });
 
 test('no check passes when FFmpeg says nothing, and the rest are still reported', async () => {

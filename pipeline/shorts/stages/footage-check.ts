@@ -9,13 +9,13 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { endCardSeconds, footage, footageCheck, shotSeconds, video } from '../config.ts';
-import { cityLabelFor, proofText, type CityLabel } from '../lib/city-label.ts';
+import { cityInText, cityLabelFor, hasProof, proofText, type CityLabel } from '../lib/city-label.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { CLOSE_UPS, CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { askGemini, jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { homeOf, isElsewhere } from '../lib/other-place.ts';
-import { readPlaces, sightsOf } from '../lib/places.ts';
+import { namesPlace, readPlaces, sightsOf } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { checkRequest, checkRules, logoRequest, logoRules } from '../prompts/footage-check.ts';
@@ -67,16 +67,18 @@ export const QUESTIONS = createHash('sha256').update(QUESTION_PARTS.join('\n')).
  */
 export const STILL_GOOD_QUESTIONS = ['fb803ad77a30'];
 
-type Candidate = { clip: FoundClip; file: string };
+type Candidate = { clip: FoundClip; file: string; placeConfirmed: boolean; proven: boolean };
 
 export const footageCheckStage: Stage = {
   name: 'footage-check',
   async run(context): Promise<FootageCheckResult> {
     const { folder, request, log } = context;
     const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
-    const found = readJson<FootageResult>(join(folder, 'footage.json'));
+    const footageFound = readJson<FootageResult>(join(folder, 'footage.json'));
     const { area } = readPlaces(context.placesFolder, request.city, request.areaId);
     const home = homeOf(area, request.city);
+    const sights = sightsOf(area);
+    const textProof = (clip: FoundClip) => cityInText(clip, home, sights);
     const tries = new Tries(log, context.retryWaitMs);
     const checks: ClipCheck[] = [];
     const shots: CheckedShot[] = [];
@@ -85,22 +87,33 @@ export const footageCheckStage: Stage = {
     // used one since this short's footage was found.
     const gone = recentlyUsed(join(context.workFolder, 'used-clips.json'), request, context.now);
 
-    for (const [index, { seconds, clip: first, options }] of found.shots.entries()) {
-      const { mustShow, screenText, placeId } = shotList.segments[index];
+    for (const [index, { seconds, clip: first, options }] of footageFound.shots.entries()) {
+      const { mustShow, screenText, placeId, clips: chosen = [] } = shotList.segments[index];
       const place = placeId === null ? null : places.find(({ id }) => id === placeId);
       if (place === undefined) throw new ShortsError(`Shot ${index + 1} names a place that is not in its script's list.`);
-      const laterFirsts = found.shots.slice(index + 1).map(({ clip }) => clipKey(clip));
+      const laterFirsts = footageFound.shots.slice(index + 1).map(({ clip }) => clipKey(clip));
       const others = options.filter((clip) => clipKey(clip) !== clipKey(first));
       // Another shot's first choice comes last, so it is only taken when nothing else fits.
       const isWanted = (clip: FoundClip) => Number(laterFirsts.includes(clipKey(clip)));
       others.sort((a, b) => isWanted(a) - isWanted(b));
 
-      let accepted: Candidate | null = null;
-      let unconfirmed: Candidate | null = null;
+      // Claude says that each of its own choices can fill the shot, so there the ones that name the place, and
+      // then the city, go first. An older short has no list of them, and keeps its order.
+      const isChosen = (clip: FoundClip) => chosen.includes(clipKey(clip)) && !isWanted(clip);
+      const names = (clip: FoundClip) => Number(place !== null && namesPlace(clip.about, place.name)) * 2 + Number(textProof(clip) !== null);
+      const inOrder = [first, ...others];
+      const best = inOrder.filter(isChosen).sort((a, b) => names(b) - names(a));
+      const queue = inOrder.map((clip) => (isChosen(clip) ? best.shift()! : clip));
+
+      let found: Candidate | null = null;
       let looked = 0;
-      for (const clip of [first, ...others]) {
-        if (accepted || looked === footageCheck.clipsPerShot) break;
+      for (const clip of queue) {
+        const fits = found !== null && (place === null || found.placeConfirmed);
+        if ((fits && found!.proven) || looked === footageCheck.clipsPerShot) break;
         if (gone.has(clipKey(clip)) || !maySend(clip)) continue;
+        // The clip we have is right, and only lacks a proof. Another is worth a look only if its text has one
+        // and no later shot wants it.
+        if (fits && (textProof(clip) === null || isWanted(clip))) continue;
         // Free to find out. The footage of an older short was found before this was looked at.
         if (isElsewhere(clip.about, home)) {
           log(`Shot ${index + 1}: skipped ${clip.credit.url}, because its text names another place.`);
@@ -119,19 +132,21 @@ export const footageCheckStage: Stage = {
 
         if (wrongForAll) gone.add(clipKey(clip));
         if (problems.length > 0) continue;
-        if (place && !placeConfirmed) unconfirmed ??= { clip, file };
-        else accepted = { clip, file };
+        const candidate = { clip, file, placeConfirmed, proven: hasProof({ seen: citySeenIn(verdict), text: textProof(clip) }) };
+        if (!found || worth(candidate) > worth(found)) found = candidate;
       }
 
-      const chosen = accepted ?? unconfirmed;
-      if (!chosen) {
+      if (!found) {
         // The other shots are still looked at, so the person sees everything that is wrong at once.
         failed.push(index + 1);
         continue;
       }
-      gone.add(clipKey(chosen.clip));
-      if (!accepted) log(`Shot ${index + 1}: no clip is confirmed as ${place!.name}, so the shot loses its words.`);
-      shots.push({ shot: index + 1, seconds, ...chosen, screenText: accepted ? screenText : null, placeId: accepted ? placeId : null });
+      const { clip, file, placeConfirmed } = found;
+      const keepsWords = place === null || placeConfirmed;
+      gone.add(clipKey(clip));
+      log(`Shot ${index + 1}: uses ${clip.credit.url}.`);
+      if (!keepsWords) log(`Shot ${index + 1}: no clip is confirmed as ${place.name}, so the shot loses its words.`);
+      shots.push({ shot: index + 1, seconds, clip, file, screenText: keepsWords ? screenText : null, placeId: keepsWords ? placeId : null });
     }
 
     if (failed.length > 0) {
@@ -144,11 +159,16 @@ export const footageCheckStage: Stage = {
       log(`Left out shot ${failed.join(' and shot ')}, because no clip passed. The video goes on with the rest.`);
     }
     const leftOut = failed.map((shot) => ({ shot, reason: 'no clip passed the footage check' }));
-    const cityLabel = cityLabelFor({ shots, checks }, home, sightsOf(area));
+    const cityLabel = cityLabelFor({ shots, checks }, home, sights);
     log(`City label: ${cityLabel.text ?? 'none'}, because ${cityLabel.reason}. ${cityLabel.proofs.map(proofText).join('. ')}.`);
     return { shots, leftOut, checks, questions: QUESTIONS, cityLabel };
   },
 };
+
+/** For choosing between clips that all passed. A confirmed place counts most, because the shot's words need it. */
+function worth({ placeConfirmed, proven }: Candidate): number {
+  return Number(placeConfirmed) * 2 + Number(proven);
+}
 
 /**
  * Whether the shots that passed can be a video without the others. If they are too short, they are
