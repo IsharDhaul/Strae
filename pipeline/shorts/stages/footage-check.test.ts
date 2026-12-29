@@ -263,6 +263,55 @@ test('a clip that could not be the city is rejected, even if its text names the 
   assert.deepEqual(result().checks[0].problems, ['could not be this city']);
 });
 
+test("among Claude's choices for a shot, one whose text names the city goes first", async () => {
+  const options = { shots: ['abcd'], named: false, replies: [says(unseen)], abouts: { c: NEW_YORK, d: NEW_YORK } };
+  const listed = setUp({ ...options, chosen: ['abc'] });
+  await listed.run();
+  assert.equal(idsOf(listed.result()), 'c');
+  assert.equal(listed.asked.length, 1);
+  // The place the words name matters more than the city.
+  const place = setUp({ shots: ['ab'], chosen: ['ab'], abouts: { a: NEW_YORK, b: 'Empire State Building' } });
+  await place.run();
+  assert.equal(idsOf(place.result()), 'b');
+});
+
+test('a clip without a proof is replaced by one whose text names the city, if that one passes too', async () => {
+  const abouts = { c: NEW_YORK };
+  const setUpWith = (replies: Reply[], shots = ['abc']) => setUp({ shots, named: false, replies, abouts });
+  const better = setUpWith([says(unseen), says(unseen)]);
+  await better.run();
+  // b has no proof in its text, so Gemini is not asked about it.
+  assert.deepEqual([idsOf(better.result()), better.asked.length], ['c', 2]);
+  const worse = setUpWith([says(unseen), says({ ...unseen, ...WRONG })]);
+  await worse.run();
+  assert.deepEqual([idsOf(worse.result()), worse.asked.length], ['a', 2]);
+  // Three clips at most, as before.
+  const capped = setUp({ shots: ['abcde'], named: false, replies: [wrong, says(unseen), says({ ...unseen, ...WRONG })], abouts: { c: NEW_YORK, d: NEW_YORK, e: NEW_YORK } });
+  await capped.run();
+  assert.deepEqual([idsOf(capped.result()), capped.asked.length], ['b', 3]);
+  // The next shot wants it, so it is left alone.
+  const wanted = setUpWith([says(unseen)], ['ac', 'c']);
+  await wanted.run();
+  assert.equal(idsOf(wanted.result()), 'ac');
+  // Gemini recognizing the city is a proof too, so there is nothing to look for.
+  const seen = setUpWith([says()]);
+  await seen.run();
+  assert.deepEqual([idsOf(seen.result()), seen.asked.length], ['a', 1]);
+});
+
+test('a confirmed place is worth more than a proof of the city', async () => {
+  const no = { ...unseen, confirmsPlace: false };
+  const { run, result } = setUp({ shots: ['abc'], replies: [says(no), says(unseen), says(no)], abouts: { a: NEW_YORK, c: NEW_YORK } });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.equal(result().shots[0].placeId, 'esb');
+  // With none confirmed, the one with a proof is used, without the words.
+  const none = setUp({ shots: ['abc'], replies: [says(no), says(no), says(no)], abouts: { b: NEW_YORK } });
+  await none.run();
+  assert.equal(idsOf(none.result()), 'b');
+  assert.equal(none.result().shots[0].screenText, null);
+});
+
 test('a clip that got longer is proven by its last look', async () => {
   const { run, result } = setUp({ shots: ['a', 'bcde'], named: false, replies: [says(), ...threeWrong, says(unseen)] });
   await run();
