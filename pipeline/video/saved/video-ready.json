@@ -1,0 +1,47 @@
+{
+  "type": "video.asset.ready",
+  "id": "sample-message",
+  "created_at": "2026-12-29T20:31:28.161000Z",
+  "object": {
+    "type": "asset",
+    "id": "sample-asset"
+  },
+  "data": {
+    "video_quality": "basic",
+    "upload_id": "sample-upload",
+    "tracks": [
+      {
+        "type": "video",
+        "max_width": 720,
+        "max_height": 1280,
+        "max_frame_rate": 30,
+        "id": "sample-track",
+        "duration": 6
+      }
+    ],
+    "test": true,
+    "status": "ready",
+    "resolution_tier": "720p",
+    "progress": {
+      "state": "completed",
+      "progress": 100
+    },
+    "playback_ids": [
+      {
+        "policy": "signed",
+        "id": "sample-playback"
+      }
+    ],
+    "mp4_support": "none",
+    "max_stored_resolution": "HD",
+    "max_stored_frame_rate": 30,
+    "max_resolution_tier": "1080p",
+    "master_access": "none",
+    "ingest_type": "on_demand_direct_upload",
+    "id": "sample-asset",
+    "encoding_tier": "baseline",
+    "duration": 6.066667,
+    "created_at": 1798576287,
+    "aspect_ratio": "9:16"
+  }
+}
