@@ -1,0 +1,31 @@
+import type { Spending } from '../lib/spending.ts';
+
+/** What someone asked for. Saved first, so even a short with no script yet can be resumed. */
+export type ShortRequest = {
+  id: string;
+  format: 'quick';
+  topic: string;
+  city: string;
+  /** Which file of saved places to use, when its name is not the city's. */
+  areaId: string | null;
+};
+
+export type StageContext = {
+  request: ShortRequest;
+  /** This short's own folder in work/. */
+  folder: string;
+  placesFolder: string;
+  env: NodeJS.ProcessEnv;
+  spending: Spending;
+  log: (line: string) => void;
+  /** Tests put a stand-in here, so they need no internet. */
+  fetch: typeof fetch;
+  /** Tests set 0. */
+  retryWaitMs?: number;
+};
+
+export type Stage = {
+  /** Its answer is saved as `<name>.json` in the short's folder. */
+  name: string;
+  run: (context: StageContext) => Promise<unknown>;
+};

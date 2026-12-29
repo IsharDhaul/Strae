@@ -19,18 +19,18 @@ function saved<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 }
 
-function savedShotList(name: string): ShotList {
-  const text = saved<ClaudeAnswer>(name).content.find((block) => block.type === 'text')?.text;
+/** The list is written by hand as a whole shot list, until C9 builds lists. */
+function savedList(): ShotList {
+  const text = saved<ClaudeAnswer>('claude-list').content.find((block) => block.type === 'text')?.text;
   return ShotList.parse(JSON.parse(text ?? ''));
 }
 
-test("Claude's saved answers are valid shot lists that only use saved places", () => {
+// The saved quick clip is checked in stages/script.test.ts, by the stage that reads it.
+test("Claude's saved list is a valid shot list that only uses saved places", () => {
   const placeIds = new Set(saved<{ places: Place[] }>('places').places.map((place) => place.overtureId));
-  for (const format of ['quick', 'list']) {
-    const shotList = savedShotList(`claude-${format}`);
-    assert.equal(shotList.format, format);
-    for (const { placeId } of shotList.segments) assert.ok(placeId === null || placeIds.has(placeId), `no place ${placeId}`);
-  }
+  const list = savedList();
+  assert.equal(list.format, 'list');
+  for (const { placeId } of list.segments) assert.ok(placeId === null || placeIds.has(placeId), `no place ${placeId}`);
 });
 
 test('the saved Pixabay search has a clip too short to use, and a tall and a wide one that fit', () => {
@@ -53,7 +53,7 @@ test('the saved footage checks hold one pass and one fail', () => {
 test('the saved voice reads the saved list, word for word and in order', () => {
   const { words, wordStartTimeSeconds: starts, wordEndTimeSeconds: ends } =
     saved<InworldAnswer>('inworld-voice').timestampInfo.wordAlignment;
-  assert.equal(words.join(''), savedShotList('claude-list').segments.map((segment) => segment.voice).join(' '));
+  assert.equal(words.join(''), savedList().segments.map((segment) => segment.voice).join(' '));
   assert.equal(starts.length, words.length);
   assert.equal(ends.length, words.length);
   words.forEach((word, i) => assert.ok(starts[i] < ends[i] && (i === 0 || starts[i] >= ends[i - 1]), `"${word}" is out of order`));
