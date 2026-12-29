@@ -258,10 +258,11 @@ test('our own limits come first: a full day stops, and calls are spread out', as
   await full.run();
   assert.equal(readJson<number[]>(calls).length, 1);
 
-  const paced = setUp({ replies: [says(WRONG)], geminiGapMs: 60 });
+  // Long enough that a busy computer can't use it all up between the two calls.
+  const paced = setUp({ replies: [says(WRONG)], geminiGapMs: 1000 });
   await paced.run();
   const [first, second] = readJson<number[]>(join(paced.workFolder, 'gemini-calls.json'));
-  assert.ok(second - first >= 55, `only ${second - first} ms apart`);
+  assert.ok(second - first >= 995, `only ${second - first} ms apart`);
   assert.ok(paced.lines.some((line) => line.startsWith('Waiting')));
 });
 

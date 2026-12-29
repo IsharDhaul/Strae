@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { music, video } from '../config.ts';
+import { ClipUnavailable } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, type RunFfmpeg } from '../lib/ffmpeg.ts';
 import { readJson, saveJson } from '../lib/files.ts';
 import type { DrawVideo } from '../lib/remotion.ts';
@@ -17,7 +18,7 @@ const ID = 'tower-20261228';
 const LOUDNESS = { input_i: '-20.50', input_tp: '-3.00', input_lra: '4.00', input_thresh: '-30.60', target_offset: '0.20' };
 
 /** A short that is cut, with stand-ins for Remotion, FFmpeg and FFprobe. */
-function setUp({ frames = '165', sound = true, withMusic = true, loudness = LOUDNESS as object, texts = ['Stay a while', null] as (string | null)[] } = {}) {
+function setUp({ frames = '165', sound = true, withMusic = true, badMusic = false, loudness = LOUDNESS as object, texts = ['Stay a while', null] as (string | null)[] } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   const musicFolder = join(workFolder, 'music');
@@ -46,6 +47,7 @@ function setUp({ frames = '165', sound = true, withMusic = true, loudness = LOUD
     }) as DrawVideo,
     runFfmpeg: (async (args) => {
       if (args.at(-1) === '-') return `[Parsed_loudnorm_0]\n${JSON.stringify(loudness)}\n`;
+      if (badMusic && args.includes('-stream_loop')) throw new ClipUnavailable('FFmpeg could not read this video');
       writeFileSync(args.at(-1)!, 'a file');
       return '';
     }) as RunFfmpeg,
@@ -94,6 +96,7 @@ test('every clip and the music track are on record with their link and license',
 test('a missing track, a wrong length and lost sound each stop the render', async () => {
   for (const [options, message] of [
     [{ withMusic: false }, /missing from shorts\/music\/. Download it from https:\/\/pixabay.com/],
+    [{ badMusic: true }, /music file .* can't be played/],
     [{ frames: '164' }, /164 of 165 frames/],
     [{ sound: false }, /no sound/],
     [{ loudness: { ...LOUDNESS, input_i: '-inf' } }, /The music is silent/],
@@ -123,7 +126,7 @@ test('words stay on the screen of a tall phone, and off what the app draws', () 
   assert.ok(textArea.bottom <= video.height - 345 * scale);
 });
 
-test('words can be read even on a white clip', () => {
+test('the shade behind words is dark enough to read them on a white clip', () => {
   const light = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
   const luminance = (rgb: number[]) => rgb.map(light).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
   const ink = [1, 3, 5].map((at) => parseInt(colors.ink.slice(at, at + 2), 16) / 255);
@@ -134,10 +137,15 @@ test('words can be read even on a white clip', () => {
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 test('quiet and loud music both come out at the same loudness, and as long as the video', { skip: hasFfmpeg ? false : 'FFmpeg is not installed here' }, async () => {
   await Promise.all(
-    ['0.02', '0.9'].map(async (volume) => {
+    [
+      ['0.02', '12'],
+      ['0.9', '12'],
+      // Shorter than the video, so it starts again.
+      ['0.5', '4'],
+    ].map(async ([volume, length]) => {
       const folder = mkdtempSync(join(tmpdir(), 'music-'));
       const [track, out] = ['track.wav', 'music.wav'].map((name) => join(folder, name));
-      await runFfmpeg(['-f', 'lavfi', '-i', `sine=frequency=440:duration=12,volume=${volume}`, track]);
+      await runFfmpeg(['-f', 'lavfi', '-i', `sine=frequency=440:duration=${length},volume=${volume}`, track]);
       await prepareMusic(runFfmpeg, track, 9, out);
       const { loudness, peak } = await loudnessOf(runFfmpeg, out);
       assert.ok(Math.abs(loudness - music.loudness) <= 1, `${loudness} LUFS`);

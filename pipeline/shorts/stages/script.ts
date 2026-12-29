@@ -12,7 +12,7 @@ import { normalizeName } from '../../places/clean.ts';
 import { quickClip, scriptModel } from '../config.ts';
 import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
-import { choosePlaces, readPlaces, type PlaceChoice } from '../lib/places.ts';
+import { choosePlaces, hasOurLetters, readPlaces, type PlaceChoice } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { readSetting } from '../lib/settings.ts';
 import { scriptCorrection, scriptRequest, scriptRules } from '../prompts/script.ts';
@@ -167,6 +167,7 @@ export function quickClipProblems({ title, city, segments }: ShotList, places: P
     }
     if (screenText.trim() === '') report('screenText is empty. Use null for no text');
     if (screenText.length > quickClip.maxTextLength) report(`screenText is longer than ${quickClip.maxTextLength} characters`);
+    if (!hasOurLetters(screenText)) report('screenText has a character our font lacks, such as an emoji or an arrow');
     if (screenText.includes('!')) report('screenText has an exclamation mark');
     if (place && !screenText.includes(place.name)) report(`screenText does not name "${place.name}" exactly as listed`);
 

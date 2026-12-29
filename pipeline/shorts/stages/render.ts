@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import type { ShortCredits } from '../../../src/lib/shapes.ts';
 import { music, video } from '../config.ts';
-import { ShortsError } from '../lib/errors.ts';
+import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg } from '../lib/ffmpeg.ts';
 import { fileExists, readJson } from '../lib/files.ts';
 import { drawVideo } from '../lib/remotion.ts';
@@ -73,7 +73,12 @@ export const renderStage: Stage = {
 
     log(`Music: ${track.title} by ${track.artist}, ${track.url}`);
     const sound = join(build, 'music.wav');
-    await prepareMusic(run, join(musicFolder, track.file), cut.totalSeconds, sound);
+    try {
+      await prepareMusic(run, join(musicFolder, track.file), cut.totalSeconds, sound);
+    } catch (error) {
+      if (!(error instanceof ClipUnavailable)) throw error;
+      throw new ShortsError(`The music file ${track.file} can't be played. Download it again from ${track.url}.`);
+    }
     const unfinished = join(build, 'short.part.mp4');
     await run([
       ...['-i', silent, '-i', sound, '-map', '0:v:0', '-map', '1:a:0', '-map_metadata', '-1'],
@@ -118,7 +123,8 @@ export async function prepareMusic(run: RunFfmpeg, track: string, seconds: numbe
   const trimmed = file.replace(/\.wav$/, '-trimmed.wav');
   const { fadeInSeconds, fadeOutSeconds, loudness, peak, range } = music;
   const fades = `afade=t=in:d=${fadeInSeconds},afade=t=out:st=${seconds - fadeOutSeconds}:d=${fadeOutSeconds}`;
-  await run(['-i', track, '-map', '0:a:0', '-t', String(seconds), '-af', fades, '-ar', '48000', '-ac', '2', trimmed]);
+  // A track shorter than the video starts again.
+  await run(['-stream_loop', '-1', '-i', track, '-map', '0:a:0', '-t', String(seconds), '-af', fades, '-ar', '48000', '-ac', '2', trimmed]);
   const now = await loudnessOf(run, trimmed);
   const measured = `measured_I=${now.loudness}:measured_TP=${now.peak}:measured_LRA=${now.range}:measured_thresh=${now.threshold}:offset=${now.offset}`;
   // It works at a higher rate inside, so the rate is set again after it.

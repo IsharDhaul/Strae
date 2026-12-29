@@ -44,7 +44,7 @@ export function choosePlaces({ area, places }: SavedPlaces, topic: string, city:
   const topicWords = new Set(wordsOf(topic).filter((word) => !cityWords.has(word)));
   const landmarks = new Set(area.landmarks.map(normalizeName));
   const ranked = places
-    .filter((place) => sightKinds.has(place.kind))
+    .filter((place) => sightKinds.has(place.kind) && hasOurLetters(place.name))
     .map((place) => {
       const words = wordsOf(place.name).filter((word) => !cityWords.has(word));
       const shared = words.filter((word) => topicWords.has(word)).length;
@@ -71,4 +71,9 @@ export function choosePlaces({ area, places }: SavedPlaces, topic: string, city:
 /** The words that say what a text is about, each one once. */
 export function wordsOf(text: string): string[] {
   return [...new Set(normalizeName(text).split(' '))].filter((word) => !smallWords.has(word));
+}
+
+/** Our font has only Latin letters and common signs. Anything else would be drawn in another typeface. */
+export function hasOurLetters(text: string): boolean {
+  return /^[\p{Script=Latin}\p{M}\p{N}\p{P}\p{Zs}+&$€£]*$/u.test(text);
 }

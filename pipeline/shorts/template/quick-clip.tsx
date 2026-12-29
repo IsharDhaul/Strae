@@ -6,6 +6,7 @@ import { Video } from '@remotion/media';
 import type { ReactNode } from 'react';
 import { AbsoluteFill, Easing, interpolate, Series, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 
+import { video } from '../config.ts';
 import { colors, fadeSeconds, FONTS, shade, text, textArea, wordmark, type VideoProps } from './layout.ts';
 
 // Rendering waits for both, and fails if one is missing.
@@ -30,39 +31,35 @@ export function QuickClip({ shots, endCardFrames }: VideoProps) {
   );
 }
 
-/** Sits at the bottom of the text area, on a soft shade that also fades out below, where the app has its own. */
+/**
+ * Sits at the bottom of the text area. The shade is as tall as the words, however many lines there
+ * are, and fades out above and below them. The app has its own shade at the bottom.
+ */
 function Words({ children }: { children: string }) {
+  const dark = `rgba(0, 0, 0, ${shade})`;
+  const fade = { position: 'absolute', left: 0, right: 0 } as const;
   return (
     <FadeIn>
-      <AbsoluteFill
-        style={{
-          background: `linear-gradient(to bottom, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, ${shade}) 43%, rgba(0, 0, 0, ${shade}) 57%, rgba(0, 0, 0, ${shade / 4}) 80%, rgba(0, 0, 0, 0) 100%)`,
-        }}
-      />
       <div
         style={{
           position: 'absolute',
-          left: textArea.left,
-          top: textArea.top,
-          width: textArea.right - textArea.left,
-          height: textArea.bottom - textArea.top,
-          display: 'flex',
-          alignItems: 'flex-end',
+          left: 0,
+          right: 0,
+          bottom: video.height - textArea.bottom,
+          padding: `0 ${video.width - textArea.right}px 0 ${textArea.left}px`,
+          backgroundColor: dark,
+          color: colors.ink,
+          fontFamily: 'Newsreader',
+          fontSize: text.size,
+          lineHeight: `${text.line}px`,
+          fontVariationSettings: `'opsz' ${text.opticalSize}, 'wght' ${text.weight}`,
+          fontVariantNumeric: 'lining-nums',
+          textWrap: 'balance',
+          overflowWrap: 'anywhere',
         }}>
-        <div
-          style={{
-            width: '100%',
-            color: colors.ink,
-            fontFamily: 'Newsreader',
-            fontSize: text.size,
-            lineHeight: `${text.line}px`,
-            fontVariationSettings: `'opsz' ${text.opticalSize}, 'wght' ${text.weight}`,
-            fontVariantNumeric: 'lining-nums',
-            textWrap: 'balance',
-            overflowWrap: 'anywhere',
-          }}>
-          {children}
-        </div>
+        <div style={{ ...fade, bottom: '100%', height: 360, background: `linear-gradient(to top, ${dark}, transparent)` }} />
+        {children}
+        <div style={{ ...fade, top: '100%', height: 700, background: `linear-gradient(to bottom, ${dark}, transparent)` }} />
       </div>
     </FadeIn>
   );
