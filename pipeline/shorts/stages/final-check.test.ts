@@ -12,11 +12,12 @@ import { readTracks } from '../lib/music.ts';
 import { SAMPLE_AREA } from '../fixtures/sample-area.ts';
 import { cityLabelFor } from '../lib/city-label.ts';
 import { homeOf } from '../lib/other-place.ts';
+import { timelineOf, wordsOver, type Wording } from '../lib/styles.ts';
 import { runShort } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import {
-  blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, cityLabelCheck, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck, moodCheck,
-  loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, unprovenClips, valuesOf, type Check, type FinalCheckResult,
+  blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, cityLabelCheck, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck, likeness, moodCheck,
+  loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, unprovenClips, valuesOf, wordmarkCheck, type Check, type FinalCheckResult,
 } from './final-check.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, STILL_GOOD_QUESTIONS, type FootageCheckResult } from './footage-check.ts';
@@ -140,6 +141,49 @@ test('a video that was made from other clips or words than its records say', () 
   fails(recordsCheck(footage, cut, { ...render, shown: render.shown.slice(1) }), /another number of shots/);
   const { shown: _, ...older } = render;
   fails(recordsCheck(footage, cut, older as RenderResult), /made before/);
+});
+
+/** The records of a switch where nothing is wrong. */
+function switchRecords() {
+  const { shotList, footage, cut, render } = records();
+  const wording: Wording = { style: 'switch', notCity: 'Tokyo', city: 'New York' };
+  const shots = Array.from({ length: 8 }, (_, i) => ({ ...footage.shots[0], shot: i + 1, clip: { ...footage.shots[0].clip, credit: { ...footage.shots[0].clip.credit, id: String(i) } }, screenText: null, placeId: null }));
+  const timeline = timelineOf('switch', 8);
+  const words = wordsOver(timeline, wording, shots.map(() => null));
+  const pictures = timeline.pictures.map(({ shot }, i) => ({ clip: `pixabay-${shot}`, text: words[i] }));
+  return {
+    wording,
+    list: { ...shotList, segments: shots.map(() => ({ ...shotList.segments[1], screenText: null })) } as ShotList,
+    footage: { ...footage, shots } as FootageCheckResult,
+    cut: { ...cut, endCardFrames: 0, shots: pictures.map((one, i) => ({ ...one, file: `${i}.mp4`, frames: 20 })) } as CutResult,
+    render: { ...render, shown: pictures } as RenderResult,
+  };
+}
+
+test('a switch shows the clips and words its style says, worked out again from the checked clips', () => {
+  const { wording, footage, cut, render } = switchRecords();
+  passes(recordsCheck(footage, cut, render, wording));
+  const { shown } = render;
+  const change = (at: number, to: object) => ({ ...render, shown: shown.map((one, i) => (i === at ? { ...one, ...to } : one)) });
+  fails(recordsCheck(footage, cut, change(6, { text: 'Paris' }), wording), /picture 7 shows other words/);
+  fails(recordsCheck(footage, cut, change(9, { clip: 'pixabay-99' }), wording), /picture 10 is another clip/);
+  fails(recordsCheck(footage, cut, { ...render, shown: shown.slice(1) }, wording), /another number of pictures/);
+  fails(recordsCheck(footage, { ...cut, shots: cut.shots.slice(1) }, render, wording), /another number of pictures/);
+  // The city or the other place changed after the video was made.
+  fails(recordsCheck(footage, cut, render, { ...wording, notCity: 'Paris' }), /picture 1 shows other words/);
+});
+
+test('a switch needs no words in its script, but only names a place from our own list', () => {
+  const { wording, list, footage } = switchRecords();
+  passes(factsCheck(list, footage, PLACES, wording));
+  for (const notCity of ['Atlantis', 'New York', null]) fails(factsCheck(list, footage, PLACES, { ...wording, notCity }), /not on our list/);
+  // Without a style, a video with no words still fails.
+  fails(factsCheck(list, footage, PLACES), /no words/);
+});
+
+test('the small wordmark has to change the picture where it goes', () => {
+  passes(wordmarkCheck({ changed: 180 }));
+  for (const changed of [3, NaN]) fails(wordmarkCheck({ changed }), /wordmark is missing/);
 });
 
 test('a city label that was not saved, or has no proof', () => {
@@ -442,4 +486,20 @@ test('real videos: a good one passes, and a broken one fails for what is wrong w
   const stills = bad.checks().find(({ name }) => name === 'Black or frozen picture')!.problems.join();
   assert.match(stills, /black at 3/);
   assert.match(stills, /frozen from 0/);
+});
+
+test('many short pictures are compared frame by frame, and one wrong picture is found', { skip: hasFfmpeg ? false : 'FFmpeg is not installed here' }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'shorts-'));
+  const encode = ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'];
+  // Lengths a cut on the music gives, which are not round in seconds.
+  const lengths = [54, 30, 21, 24, 30, 22, 23, 30, 24, 60];
+  const files = lengths.map((_, i) => join(folder, `${i}.mp4`));
+  await Promise.all(lengths.map((frames, i) => runFfmpeg(['-f', 'lavfi', '-i', `testsrc=size=1080x1920:rate=30,hue=h=${i * 36}`, '-frames:v', String(frames), ...encode, files[i]])));
+  const joined = join(folder, 'joined.mp4');
+  await runFfmpeg([...files.flatMap((file) => ['-i', file]), '-filter_complex', `concat=n=${files.length}:v=1,fps=30[v]`, '-map', '[v]', ...encode, joined]);
+  const total = lengths.reduce((sum, one) => sum + one, 0);
+  passes(sameShotsCheck(await likeness(runFfmpeg, joined, files, total)));
+  // Two pictures of the same length have changed places.
+  const swapped = files.map((file, i) => (i === 3 ? files[8] : i === 8 ? files[3] : file));
+  fails(sameShotsCheck(await likeness(runFfmpeg, joined, swapped, total)), /not from the shots/);
 });

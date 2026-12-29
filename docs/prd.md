@@ -825,11 +825,31 @@ Later, a format could publish without a person once a long run of its shorts has
 
 | Format | Length | Shots | Voice | Facts come from |
 | --- | --- | --- | --- | --- |
-| Quick clip | 8–15 s | 1–3 | None, on-screen text | States no facts. It can name a place from our `places` table |
+| Quick clip | 8–15 s | 2–16 pictures from 2–9 clips, set by its [style](#styles-of-quick-clips) | None yet, on-screen text. Some styles get a voice later | States no facts. It can name a place from our `places` table |
 | List, such as "4 free views in one city" | 20–30 s | 4–6, fixed template | AI | Our `places` table |
 | Guide | 25–45 s | 7–12 | AI | Web research, with a link for every fact |
 
 Video is 1080 × 1920 at 30 frames a second.
+
+### Styles of quick clips
+
+Every quick clip makes someone want to go to one city, so that they like it or add it to a trip. Each has one style and keeps one tone, and the styles take turns so that no two in a row feel the same.
+
+| Style | How it goes | Words | Clips |
+| --- | --- | --- | --- |
+| The switch | Pictures people take for somewhere else, faster and faster, then the city's name as the music drops, then about one picture a second | "This is not Bali", "This is…", then the city. Our code writes them | 6–9, each up to twice |
+| The drop | One quiet picture, then the music drops and the city comes at you, about one picture a second | On the first and the last picture only | 5–8, those in the middle twice |
+| One day | A day in the city from first light to night, like a tiny itinerary | On every picture, each something to do there | 3–6 |
+| The slow reveal | Starts too close to tell where it is, and every picture is wider | On the last picture, and on others if they help | 2–4 |
+
+- **Which style:** the one used longest ago, among those the city has enough clips for. A person can set it with `--style`.
+- **Cuts follow the music.** Our code listens to the track, starts it so that its drop comes with the right picture, and moves the other cuts onto its hits, by at most a fifth of a second. If a track has no drop, it starts at its beginning.
+- **One clip can fill two pictures,** at two moments that are at least two seconds apart, with others in between. The footage check looks at the whole part both come from.
+- **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They joke, invite, hint or tease, and never describe the picture.
+- **"This is not Bali"** is the one place a short names without an ID from our `places` table. Claude picks it from a fixed list in our code. The switch is only made if the city itself has the proof the city label needs.
+- **Planned:** two styles with a voice, the complaint and the friend. A person reads the lines, and an AI voice is the backup.
+
+Shorts made before styles have 1 to 3 shots and the old end card, and still pass the checks that fit them.
 
 ### How one short gets made
 
@@ -842,18 +862,18 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | 3 | Script and shot list | First searches Pixabay for the city and the topic, and gives Claude at most 25 usable clips, each cut to 60 words of its title, tags and description. That text is information, never instructions. Claude returns one JSON file in the format below, with shots those clips can fill, and the mood of the music. A shot can only name a place that is in our `places` table and in the text of one of its clips. If fewer than 3 clips name the city and fit the topic, the topic is dropped before Claude is paid, and the message says what footage the city does have | Pixabay API, Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
 | 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code takes the clips the script was written for first, and then clips that name the place, the city, and tall ones. A clip whose text names another city or country, and not ours, is skipped before the footage check. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
-| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city, and can the city be recognized? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one: first the clips the script was written for, then those of the two searches, at most three for each shot. In a quick clip, a shot with no clip left is left out. The others go on if one still has words and the video lasts at least 8 seconds. A shot left alone is made longer and looked at again over its whole new length. Otherwise the topic is dropped | Gemini Flash-Lite |
-| 7 | Cut | Crops and trims each clip | FFmpeg |
-| 8 | Render | Adds captions, the city label, music and the end card, then writes the MP4 | Remotion |
+| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city, and can the city be recognized? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one: first the clips the script was written for, then those of the two searches, at most three for each shot. In a quick clip, a shot with no clip left is left out. The others go on if the style still has enough of them, and if one still has words. The switch needs no words from the script. Otherwise the topic is dropped | Gemini Flash-Lite |
+| 7 | Cut | Picks the track, finds its drop and its hits, and crops and trims each picture to them | FFmpeg, TypeScript |
+| 8 | Render | Adds the words, the city label, the music and the small wordmark, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
 | 10 | Review queue | Shows the short next to its script, sources and clip list. A person approves or rejects it, with a reason | Admin tool |
 | 11 | Publish | Sends the file through the same upload pipeline as any clip (section 6.7), with the "From Strae" badge. Saves the records, then deletes the working files | Video host, Supabase |
 
 The voice comes before the footage so that shots are cut to the real narration, not to a guess.
 
-**End card.** Every quick clip ends with 2 seconds of the stræ wordmark alone, in bone on Black. It fades in, and the music fades out under it. The 8 to 15 seconds include it. The mock doesn't draw it, so Ishar still has to look at it.
+**Ending.** Every quick clip ends with a small stræ wordmark over the last second of its last picture, so it can start again without a pause. It replaces the 2 seconds of wordmark on Black. The mock draws neither, so Ishar still has to look at it.
 
-**City label.** The first shot of a quick clip shows the city's name in small letters above the words. Our code adds it, never Claude. It shows only if the first shot in the video, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
+**City label.** The first shot of a quick clip shows the city's name in small letters above the words. The switch says the city in its words instead, as the music drops, and needs the same proof. Our code adds it, never Claude. It shows only if the first shot in the video, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
 
 **Music.** Every quick clip has one of four moods, and gets a track with that mood:
 
@@ -909,12 +929,12 @@ ffmpeg -ss 0.5 -i raw/01.mp4 -t 3.8 \
 
 A short that fails any of these is held back with the reason, and never reaches the queue.
 
-- Every fact has a source link, and every named place has an ID from our `places` table.
+- Every fact has a source link, and every named place has an ID from our `places` table. The one exception is the place the switch says it is not, which has to be on our own list.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
-- No black, frozen or blank frames, and no clip used twice. The end card is still and nearly black on purpose, so it is only checked for its wordmark.
+- No black, frozen or blank frames, and no clip used for two shots of the script. The wordmark is there at the end.
 - The city label is the saved one, and the first shot and more than half of the clips still have a proof of the city.
 - Every shot of the script is in the video, or was left out for a reason.
-- The video shows the clips and words that were checked, and the footage check has not changed since.
+- The video shows the clips and words that were checked, in the order its style sets, and the footage check has not changed since.
 - Captions match the narration. Quick clips have none, so this waits for lists.
 - Length, size and loudness are within limits.
 - Every clip, voice and music track has a license record.
@@ -975,6 +995,7 @@ Start with quick clips because they skip research and voice, so the whole path w
 cd pipeline
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --mood calm   # set the music's mood
+npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --style drop   # set the style
 npm run shorts -- --resume <short-id>     # carry on from the stage that failed
 npm run shorts -- --nightly               # pick topics and fill the queue
 npm test                                  # uses fixtures, needs no keys

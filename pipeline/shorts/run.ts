@@ -4,6 +4,7 @@
 //   npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --mood upbeat
+//   npm run shorts -- --format quick --topic "…" --city "<city>" --style switch
 //   npm run shorts -- --resume <short-id>
 
 import { mkdirSync, rmSync } from 'node:fs';
@@ -18,6 +19,7 @@ import { fileExists, readJson, saveJson } from './lib/files.ts';
 import { MOODS } from './lib/music.ts';
 import { readCap } from './lib/settings.ts';
 import { Spending } from './lib/spending.ts';
+import { STYLES } from './lib/styles.ts';
 import { clipKey, markUsed } from './lib/used-clips.ts';
 import { cutStage } from './stages/cut.ts';
 import { finalCheckStage } from './stages/final-check.ts';
@@ -76,6 +78,7 @@ function readRequest(args: string[], { workFolder, now }: Setup): ShortRequest {
   const options = readOptions(args);
   if (options.resume !== undefined) {
     if (options.mood !== undefined) throw new ShortsError('--mood only works when you start a short, not with --resume.');
+    if (options.style !== undefined) throw new ShortsError('--style only works when you start a short, not with --resume.');
     const file = join(workFolder, options.resume, 'request.json');
     if (!/^[a-z0-9-]+$/.test(options.resume) || !fileExists(file)) throw new ShortsError('There is no short with that ID.');
     if (fileExists(join(workFolder, options.resume, DROPPED))) {
@@ -91,7 +94,10 @@ function readRequest(args: string[], { workFolder, now }: Setup): ShortRequest {
   const mood = MOODS.find((one) => one === options.mood?.trim().toLowerCase()) ?? null;
   if (options.mood !== undefined && !mood) throw new ShortsError(`--mood has to be one of: ${MOODS.join(', ')}.`);
 
-  const request: ShortRequest = { id: newId(topic, workFolder, now), format: 'quick', topic, city, areaId: options.area ?? null, mood };
+  const style = STYLES.find((one) => one === options.style?.trim().toLowerCase()) ?? null;
+  if (options.style !== undefined && !style) throw new ShortsError(`--style has to be one of: ${STYLES.join(', ')}.`);
+
+  const request: ShortRequest = { id: newId(topic, workFolder, now), format: 'quick', topic, city, areaId: options.area ?? null, mood, style };
   mkdirSync(join(workFolder, request.id), { recursive: true });
   saveJson(join(workFolder, request.id, 'request.json'), request);
   return request;
@@ -107,6 +113,7 @@ function readOptions(args: string[]) {
         city: { type: 'string' },
         area: { type: 'string' },
         mood: { type: 'string' },
+        style: { type: 'string' },
         resume: { type: 'string' },
       },
     }).values;

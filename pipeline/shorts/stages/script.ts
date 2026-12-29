@@ -9,8 +9,8 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
 import { normalizeName } from '../../places/clean.ts';
-import { clipList, footage, quickClip, scriptModel, shotSeconds } from '../config.ts';
-import { listClips, listSearches } from '../lib/clip-list.ts';
+import { clipList, footage, quickClip, scriptModel, styled, styles } from '../config.ts';
+import { isOfCity, listClips, listSearches } from '../lib/clip-list.ts';
 import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
 import { moodProblems, moodsToOffer, MOODS, MUSIC_FOLDER, type Mood } from '../lib/music.ts';
@@ -18,6 +18,7 @@ import { homeOf } from '../lib/other-place.ts';
 import { choosePlaces, hasOurLetters, namesPlace, readPlaces, sightsOf, type PlaceChoice, type SavedPlaces } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { readSetting } from '../lib/settings.ts';
+import { chooseStyle, lookalikesFor, markStyle, type Style } from '../lib/styles.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { scriptCorrection, scriptRequest, scriptRules } from '../prompts/script.ts';
 import { ShotList } from '../schema.ts';
@@ -35,6 +36,7 @@ const DATES = /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?$|^(January|February|M
 const Draft = z.object({
   title: z.string(),
   mood: z.enum(MOODS),
+  notCity: z.string().nullable().default(null),
   segments: z.array(
     z.object({
       screenText: z.string().nullable(),
@@ -50,8 +52,8 @@ const Draft = z.object({
   ),
 });
 
-/** `mood` picks the music. `clips` is what Claude chose from. Older shorts have neither. */
-export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[] };
+/** `mood` picks the music. `clips` is what Claude chose from. `notCity` is only for the switch. Older shorts have none of these. */
+export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[]; style?: Style; notCity?: string | null };
 
 export const scriptStage: Stage = {
   name: 'script',
@@ -62,18 +64,20 @@ export const scriptStage: Stage = {
     const saved = readPlaces(context.placesFolder, request.city, request.areaId);
     const places = choosePlaces(saved, request.topic, request.city);
     const tries = new Tries(log, context.retryWaitMs);
-    const clips = await findClips(context, tries, saved, places);
+    const { clips, style } = await findClips(context, tries, saved);
+    log(`Style: ${style}${request.style ? ', set by you' : ', the one used longest ago that this city has clips for'}.`);
     const offered = places.filter(({ name }) => clips.some(({ about }) => namesPlace(about, name)));
-    const ask = scriptRequest(request, offered, moods, clips);
+    const ask = scriptRequest(request, style, offered, moods, clips);
 
     let message = ask;
     for (let attempt = 1; ; attempt += 1) {
-      const answer = await tries.call(() => askClaude(context, message));
+      const answer = await tries.call(() => askClaude(context, style, message));
       saveJson(join(folder, `script-answer-${attempt}.json`), answer);
-      const { shotList, mood, problems, text } = readAnswer(answer, request, places, moods, clips);
+      const { shotList, mood, notCity, problems, text } = readAnswer(answer, request, style, places, moods, clips);
       if (shotList && mood) {
         log(`Mood: ${mood}${request.mood ? ', set by you' : ', chosen by Claude'}.`);
-        return { shotList, places, mood, clips };
+        markStyle(request, style, context.workFolder);
+        return { shotList, places, mood, clips, style, notCity };
       }
       const list = `\n- ${problems.join('\n- ')}`;
       if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
@@ -84,7 +88,7 @@ export const scriptStage: Stage = {
   },
 };
 
-async function findClips(context: StageContext, tries: Tries, { area }: SavedPlaces, places: PlaceChoice[]): Promise<FoundClip[]> {
+async function findClips(context: StageContext, tries: Tries, { area }: SavedPlaces): Promise<{ clips: FoundClip[]; style: Style }> {
   const { request, workFolder, env, fetch, now, log } = context;
   const home = homeOf(area, request.city);
   const search = { env, fetch, now, cacheFolder: join(workFolder, 'searches') };
@@ -92,11 +96,13 @@ async function findClips(context: StageContext, tries: Tries, { area }: SavedPla
   for (const query of listSearches(request.topic, home)) found.push(...(await tries.call(() => searchPixabay(query, search))));
   const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
   const clips = listClips(found, request.topic, home, sightsOf(area), used);
+  const ofCity = clips.filter(isOfCity(home, sightsOf(area)));
+  const style = chooseStyle(request, (seconds) => ofCity.filter((clip) => clip.seconds >= seconds + footage.spareSeconds).length, workFolder);
   log(`Found ${clips.length} clips for Claude to choose from.`);
-  return clips;
+  return { clips, style };
 }
 
-async function askClaude({ env, fetch, spending }: StageContext, content: string): Promise<Anthropic.Message> {
+async function askClaude({ env, fetch, spending }: StageContext, style: Style, content: string): Promise<Anthropic.Message> {
   const client = new Anthropic({
     apiKey: readSetting(env, 'ANTHROPIC_API_KEY'),
     // Set here so that settings of other tools on this computer can't send our key somewhere else.
@@ -111,7 +117,7 @@ async function askClaude({ env, fetch, spending }: StageContext, content: string
   const body: Anthropic.MessageCreateParamsNonStreaming = {
     model: scriptModel.name,
     max_tokens: scriptModel.maxOutputTokens,
-    system: scriptRules,
+    system: scriptRules(style),
     messages: [{ role: 'user', content }],
     output_config: { effort: scriptModel.effort, format: zodOutputFormat(Draft) },
   };
@@ -138,10 +144,11 @@ function costOf(inputTokens: number, outputTokens: number): number {
 export function readAnswer(
   answer: Pick<Anthropic.Message, 'content' | 'stop_reason'>,
   request: Pick<ShortRequest, 'id' | 'format' | 'city' | 'mood'>,
+  style: Style,
   places: PlaceChoice[],
   moods: Mood[],
   clips: FoundClip[],
-): { shotList: ShotList | null; mood?: Mood; problems: string[]; text: string } {
+): { shotList: ShotList | null; mood?: Mood; notCity?: string | null; problems: string[]; text: string } {
   const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
   if (answer.stop_reason === 'refusal') throw new TopicDropped('Claude refused to write about this topic.');
   // With any other stop reason the JSON can be cut short.
@@ -166,8 +173,16 @@ export function readAnswer(
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
   // A person's choice always wins, so it isn't checked.
   const mood = request.mood ?? draft.data.mood;
-  const problems = [...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)), ...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places), ...clipProblems(parsed.data, places, clips)];
-  return { shotList: problems.length === 0 ? parsed.data : null, mood, problems, text };
+  const { notCity } = draft.data;
+  const problems = [
+    ...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)),
+    ...quickClipProblems(parsed.data, places, style),
+    ...styleProblems(parsed.data, style, notCity),
+    ...fallbackProblems(parsed.data, places, style),
+    ...undeclaredPlaces(draft.data, request.city, places),
+    ...clipProblems(parsed.data, places, clips, styles[style].seconds),
+  ];
+  return { shotList: problems.length === 0 ? parsed.data : null, mood, notCity, problems, text };
 }
 
 function moodRules(mood: Mood, offered: Mood[], { city, segments }: ShotList, places: PlaceChoice[]): string[] {
@@ -200,10 +215,29 @@ const DETAILS = [
   })),
 ];
 
-/** Whether the clips Claude was shown can fill its shots. Only asked of a new script, because older ones had no list. */
-export function clipProblems({ city, segments }: ShotList, places: PlaceChoice[], found: FoundClip[]): string[] {
-  // Fewer shots are longer, so a clip can be long enough for three shots and too short for one.
-  const needed = (shotSeconds[segments.length] ?? 0) + footage.spareSeconds;
+/** What a style asks of its words, and how many shots it has. Only asked of a new script, because the footage check can leave shots and words out. */
+export function styleProblems({ city, segments }: ShotList, style: Style, notCity: string | null): string[] {
+  const { min, max } = styles[style].shots;
+  const has = segments.map(({ screenText }) => Boolean(screenText?.trim()));
+  const [first, last] = [has[0], has.at(-1)];
+  const middle = has.slice(1, -1);
+  const firstWords = segments.flatMap(({ screenText }) => normalizeName(screenText ?? '').split(' ')[0] || []);
+  return [
+    (segments.length < min || segments.length > max) && `There are ${segments.length} shots. This style has ${min} to ${max}`,
+    style === 'switch' && has.includes(true) && 'Our code writes the words of this style, so every screenText has to be null',
+    style === 'switch' && !lookalikesFor(city).includes(notCity ?? '') && `notCity has to be one of: ${lookalikesFor(city).join(', ')}`,
+    style !== 'switch' && notCity !== null && 'notCity has to be null in this style',
+    style === 'drop' && !(first && last) && 'The first and the last shot need words',
+    style === 'drop' && middle.includes(true) && 'Only the first and the last shot have words',
+    style === 'day' && has.includes(false) && 'Every shot needs words',
+    style === 'reveal' && !last && 'The last shot needs words',
+    new Set(firstWords).size < firstWords.length && 'Two lines start with the same word',
+  ].filter((problem) => problem !== false);
+}
+
+/** Whether the clips Claude was shown can fill its shots. `seconds` is how much of each clip is used. */
+export function clipProblems({ city, segments }: ShotList, places: PlaceChoice[], found: FoundClip[], seconds: number): string[] {
+  const needed = seconds + footage.spareSeconds;
   return segments.flatMap(({ clips = [], mustShow, backupQuery, placeId }, index) => {
     const listed = found.filter((clip) => clips.includes(clipKey(clip)));
     const texts = listed.filter(({ seconds }) => seconds >= needed).map(({ about }) => about);
@@ -211,7 +245,7 @@ export function clipProblems({ city, segments }: ShotList, places: PlaceChoice[]
     const asked = DETAILS.filter(({ words }) => words.test(mustShow) && !texts.some((text) => words.test(text)));
     return [
       (listed.length === 0 || clips.length > clipList.perShot) && `clips needs 1 to ${clipList.perShot} numbers from the list`,
-      listed.length > 0 && texts.length === 0 && `its clips are too short. With this many shots, one has to be at least ${needed} s long`,
+      listed.length > 0 && texts.length === 0 && `its clips are too short. One has to be at least ${needed} s long`,
       !includesName(backupQuery, city) && `backupQuery does not have the city, ${city}`,
       place && !texts.some((text) => namesPlace(text, place.name)) && `none of its clips names "${place.name}", so it can't be named`,
       ...asked.map(({ name, words }) => `mustShow asks for ${name} ("${words.exec(mustShow)![0]}"), and none of its clips has it`),
@@ -220,7 +254,7 @@ export function clipProblems({ city, segments }: ShotList, places: PlaceChoice[]
 }
 
 /** What a script needs so that the short still works when the footage check can't confirm a place. */
-export function fallbackProblems({ segments }: ShotList, places: PlaceChoice[]): string[] {
+export function fallbackProblems({ segments }: ShotList, places: PlaceChoice[], style?: Style): string[] {
   const problems = segments.flatMap(({ mustShow, placeId }, index) => {
     // One word, such as a park called "Park", can also be an ordinary word. It counts if it is the
     // place of this shot, or has a capital that isn't the start of the sentence.
@@ -230,16 +264,17 @@ export function fallbackProblems({ segments }: ShotList, places: PlaceChoice[]):
     );
     return named.map(({ name }) => `Shot ${index + 1}: mustShow names "${name}". Describe the kind of view instead`);
   });
-  if (!segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {
+  if (style !== 'switch' && !segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {
     problems.push('No shot has text that names no place, so the clip could end up with no words');
   }
   return problems;
 }
 
-/** The rules for a quick clip that the shot list format itself doesn't hold. */
-export function quickClipProblems({ title, city, segments }: ShotList, places: PlaceChoice[]): string[] {
+/** The rules for a quick clip that the shot list format itself doesn't hold. Shorts from before styles have none. */
+export function quickClipProblems({ title, city, segments }: ShotList, places: PlaceChoice[], style?: Style): string[] {
   const problems: string[] = [];
-  if (segments.length > quickClip.maxShots) problems.push(`There are ${segments.length} shots. The most is ${quickClip.maxShots}`);
+  const most = style ? styles[style].shots.max : quickClip.maxShots;
+  if (segments.length > most) problems.push(`There are ${segments.length} shots. The most is ${most}`);
   // A sight's own name can hold a number.
   const titleWithoutPlaces = places.reduce((text, { name }) => text.replaceAll(name, 'it'), title);
   if (/\p{N}/u.test(titleWithoutPlaces)) problems.push('The title has a number in it');
@@ -260,6 +295,7 @@ export function quickClipProblems({ title, city, segments }: ShotList, places: P
     }
     if (screenText.trim() === '') report('screenText is empty. Use null for no text');
     if (screenText.length > quickClip.maxTextLength) report(`screenText is longer than ${quickClip.maxTextLength} characters`);
+    if (style && screenText.trim().split(/\s+/).length > styled.maxWords) report(`screenText has more than ${styled.maxWords} words`);
     if (!hasOurLetters(screenText)) report('screenText has a character our font lacks, such as an emoji or an arrow');
     if (screenText.includes('!')) report('screenText has an exclamation mark');
     if (place && !screenText.includes(place.name)) report(`screenText does not name "${place.name}" exactly as listed`);

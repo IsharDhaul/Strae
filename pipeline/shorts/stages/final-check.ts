@@ -11,11 +11,12 @@ import { ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg, type VideoFacts } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { OLD_MOOD, readTracks, type Mood, type Track } from '../lib/music.ts';
+import { lookalikesFor, timelineOf, wordsOver, type Wording } from '../lib/styles.ts';
 import { homeOf, type Home } from '../lib/other-place.ts';
 import { readPlaces, sightsOf } from '../lib/places.ts';
 import { clipKey } from '../lib/used-clips.ts';
 import type { ShotList } from '../schema.ts';
-import { shade } from '../template/layout.ts';
+import { shade, smallWordmark } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, STILL_GOOD_QUESTIONS, type FootageCheckResult } from './footage-check.ts';
 import type { RenderResult } from './render.ts';
@@ -39,12 +40,13 @@ export const finalCheckStage: Stage = {
     // An old result must not stay behind if this look fails or stops halfway.
     for (const old of ['final-check.json', HELD_BACK]) rmSync(join(context.folder, old), { force: true });
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe } = context;
-    const { shotList, places, mood } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { shotList, places, mood, style, notCity = null } = readJson<ScriptResult>(join(folder, 'script.json'));
     const footage = readFootageCheck(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     const render = readJson<RenderResult>(join(folder, 'render.json'));
     const file = join(folder, render.file);
     if (!fileExists(file)) throw new ShortsError('The finished video is missing. Delete render.json from its folder and resume it.');
+    const wording = style ? { style, notCity, city: footage.cityLabel?.text ?? request.city } : undefined;
     const segments = cut.shots.map((shot) => join(folder, shot.file));
     const shotFrames = cut.shots.reduce((sum, { frames }) => sum + frames, 0);
     const saved = readPlaces(context.placesFolder, request.city, request.areaId);
@@ -58,14 +60,16 @@ export const finalCheckStage: Stage = {
       measured('Black or frozen picture', stillsOf(run, file, shotFrames).then(blackAndFrozenCheck)),
       measured('Blank picture', Promise.all(cut.shots.map(({ frames }, i) => flattestFrame(run, segments[i], frames))).then(blankCheck)),
       measured('Same shots as were cut', likeness(run, file, segments, shotFrames).then(sameShotsCheck)),
-      measured('End card', endCardLight(run, file, shotFrames + Math.floor(cut.endCardFrames / 2)).then(endCardCheck)),
-      recordsCheck(footage, cut, render),
+      style
+        ? measured('Wordmark', wordmarkChange(run, file, segments, shotFrames).then(wordmarkCheck))
+        : measured('End card', endCardLight(run, file, shotFrames + Math.floor(cut.endCardFrames / 2)).then(endCardCheck)),
+      recordsCheck(footage, cut, render, wording),
       scriptShotsCheck(shotList, footage),
       footageCheckedCheck(footage),
       repeatCheck(footage),
       placesCheck(shotList, footage, placeIds),
       cityLabelCheck(footage, render, home, sights),
-      factsCheck(shotList, footage, places),
+      factsCheck(shotList, footage, places, wording),
       licenseCheck(footage, render, readTracks()),
       moodCheck(mood ?? OLD_MOOD, render, readTracks()),
       blockedCheck(blockIn(folder)),
@@ -172,13 +176,15 @@ type Likeness = { worst: number; darkest: number };
  * Compares the finished shots with the shots that were cut. The top has no words or shade, so it must
  * look the same. The rest may only be darker by as much as the shade makes it.
  */
-async function likeness(run: RunFfmpeg, file: string, segments: string[], shotFrames: number): Promise<Likeness> {
+export async function likeness(run: RunFfmpeg, file: string, segments: string[], shotFrames: number): Promise<Likeness> {
   const top = `crop=${video.width}:${finalCheck.wordlessTop}:0:0`;
   const inputs = segments.map((_, i) => `[${i + 1}:v]`).join('');
   const darkest = `format=gray,lut=y='val*${(1 - shade).toFixed(2)}'`;
+  // Frames are matched by number. Joining many shots rounds their times, and FFmpeg would then count one twice.
+  const byNumber = `settb=1/${video.fps},setpts=N`;
   const filter = [
-    `${inputs}concat=n=${segments.length}:v=1,split[cut1][cut2]`,
-    `[0:v]trim=end_frame=${shotFrames},split[done1][done2]`,
+    `${inputs}concat=n=${segments.length}:v=1,${byNumber},split[cut1][cut2]`,
+    `[0:v]trim=end_frame=${shotFrames},${byNumber},split[done1][done2]`,
     `[cut1]${top}[cutTop];[done1]${top}[doneTop];[doneTop][cutTop]psnr[top]`,
     // What is left is only where the finished shot is darker than the shade could make it.
     `[cut2]${darkest}[least];[done2]format=gray[shown];[least][shown]blend=all_mode=subtract,signalstats,metadata=print[out]`,
@@ -213,6 +219,21 @@ export function endCardCheck({ middle, around }: Light): Check {
   return check('End card', 'the wordmark is there', [middle < 180 && 'the wordmark is missing', around > 60 && 'something else is on it']);
 }
 
+/** How much brighter the brightest spot of the small wordmark's place got in the last frame. It is drawn over a clip, so the clip alone could be bright there. */
+async function wordmarkChange(run: RunFfmpeg, file: string, segments: string[], shotFrames: number): Promise<{ changed: number }> {
+  const { bottom, line } = smallWordmark;
+  const area = `crop=300:${line}:${(video.width - 300) / 2}:${bottom - line},format=gray`;
+  const inputs = segments.map((_, i) => `[${i + 1}:v]`).join('');
+  const last = `select='eq(n,${shotFrames - 1})',setpts=0`;
+  const filter = `${inputs}concat=n=${segments.length}:v=1,${last},${area}[clip];[0:v]${last},${area}[done];[done][clip]blend=all_mode=difference,signalstats,metadata=print[out]`;
+  const said = await run(['-v', 'info', '-nostats', ...[file, ...segments].flatMap((input) => ['-i', input]), '-lavfi', filter, '-map', '[out]', '-f', 'null', '-']);
+  return { changed: valuesOf(said, 'YMAX', 1)[0] };
+}
+
+export function wordmarkCheck({ changed }: { changed: number }): Check {
+  return check('Wordmark', 'something is drawn where the wordmark goes', [!(changed >= finalCheck.wordmarkChange) && 'the wordmark is missing']);
+}
+
 /** One value for each frame. A missing one would look like a pass, so then the check fails. */
 export function valuesOf(said: string, name: string, frames: number): number[] {
   // Tiny values come as 2.4e-05.
@@ -222,9 +243,21 @@ export function valuesOf(said: string, name: string, frames: number): number[] {
 }
 
 /** Without this, an old video could pass with the newer records of other clips or words. */
-export function recordsCheck({ shots }: FootageCheckResult, cut: CutResult, { shown }: RenderResult): Check {
+export function recordsCheck({ shots }: FootageCheckResult, cut: CutResult, { shown }: RenderResult, wording?: Wording): Check {
   const name = 'Records match the video';
   if (!shown) return check(name, '', ['it was made before we recorded which clips and words are in a video']);
+  if (wording) {
+    // Worked out again from what was checked, not read from the cut.
+    const timeline = timelineOf(wording.style, shots.length);
+    const words = wordsOver(timeline, wording, shots.map(({ screenText }) => screenText));
+    return check(name, 'the clips and words are the ones that were checked', [
+      (shown.length !== words.length || cut.shots.length !== words.length) && 'the video has another number of pictures than its style',
+      ...timeline.pictures.flatMap(({ shot }, i) => [
+        (shown[i]?.clip !== clipKey(shots[shot].clip) || cut.shots[i]?.clip !== clipKey(shots[shot].clip)) && `picture ${i + 1} is another clip than the one that was checked`,
+        shown[i]?.text !== words[i] && `picture ${i + 1} shows other words than its record`,
+      ]),
+    ]);
+  }
   return check(name, 'the clips and words are the ones that were checked', [
     (shown.length !== shots.length || cut.shots.length !== shots.length) && 'the video has another number of shots',
     ...shots.flatMap(({ clip, screenText }, i) => [
@@ -308,12 +341,14 @@ export function scriptShotsCheck({ segments }: ShotList, { shots, leftOut }: Foo
 }
 
 /** The same rules the script had to pass, on the words left after the footage check. recordsCheck makes sure the video has the same ones. */
-export function factsCheck(shotList: ShotList, { shots }: FootageCheckResult, places: ScriptResult['places']): Check {
+export function factsCheck(shotList: ShotList, { shots }: FootageCheckResult, places: ScriptResult['places'], wording?: Wording): Check {
   // A shot that isn't in the script is reported by scriptShotsCheck.
   const segments = shots.filter(({ shot }) => shotList.segments[shot - 1]).map(({ shot, screenText, placeId }) => ({ ...shotList.segments[shot - 1], screenText, placeId }));
   return check('No facts stated', 'no numbers, claims or voice', [
-    !segments.some(({ screenText }) => screenText?.trim()) && 'the video has no words',
-    ...quickClipProblems({ ...shotList, segments }, places),
+    wording?.style !== 'switch' && !segments.some(({ screenText }) => screenText?.trim()) && 'the video has no words',
+    // It is the one place we name without an ID, so it has to come from our own list.
+    wording?.style === 'switch' && !lookalikesFor(wording.city).includes(wording.notCity ?? '') && `"${wording.notCity}" is not on our list of places a city can be taken for`,
+    ...quickClipProblems({ ...shotList, segments }, places, wording?.style),
   ]);
 }
 

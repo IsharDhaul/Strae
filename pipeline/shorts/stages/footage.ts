@@ -4,7 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { footage, shotSeconds } from '../config.ts';
+import { footage, shotSeconds, styles } from '../config.ts';
 import { canUse } from '../lib/clip-list.ts';
 import { downloadVideo } from '../lib/download.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
@@ -26,13 +26,13 @@ export const footageStage: Stage = {
   name: 'footage',
   async run(context): Promise<FootageResult> {
     const { request, folder, workFolder, fetch, now, log } = context;
-    const { shotList, places, clips = [] } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { shotList, places, clips = [], style } = readJson<ScriptResult>(join(folder, 'script.json'));
     const home = homeOf(readPlaces(context.placesFolder, request.city, request.areaId).area, request.city);
     const tries = new Tries(log, context.retryWaitMs);
     const search = { env: context.env, fetch, now, cacheFolder: join(workFolder, 'searches') };
     const find = (query: string) => tries.call(() => searchPixabay(query, search));
 
-    const seconds = shotSeconds[shotList.segments.length];
+    const seconds = style ? styles[style].seconds : shotSeconds[shotList.segments.length];
     const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
     const elsewhere = new Set<string>();
     const isRight = (clip: FoundClip) => {

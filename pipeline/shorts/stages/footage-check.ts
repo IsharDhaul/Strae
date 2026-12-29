@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { endCardSeconds, footage, footageCheck, shotSeconds, video } from '../config.ts';
+import { endCardSeconds, footage, footageCheck, shotSeconds, styles, video } from '../config.ts';
 import { cityInText, cityLabelFor, hasProof, proofText, type CityLabel } from '../lib/city-label.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { CLOSE_UPS, CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
@@ -73,7 +73,7 @@ export const footageCheckStage: Stage = {
   name: 'footage-check',
   async run(context): Promise<FootageCheckResult> {
     const { folder, request, log } = context;
-    const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { shotList, places, style } = readJson<ScriptResult>(join(folder, 'script.json'));
     const footageFound = readJson<FootageResult>(join(folder, 'footage.json'));
     const { area } = readPlaces(context.placesFolder, request.city, request.areaId);
     const home = homeOf(area, request.city);
@@ -160,6 +160,10 @@ export const footageCheckStage: Stage = {
     }
     const leftOut = failed.map((shot) => ({ shot, reason: 'no clip passed the footage check' }));
     const cityLabel = cityLabelFor({ shots, checks }, home, sights);
+    if (style === 'switch' && cityLabel.text === null) {
+      saveJson(join(folder, 'rejected-clips.json'), checks);
+      throw new TopicDropped(`The switch says which city it is, and ${cityLabel.reason}, so this topic is dropped. Try it with another --style.`);
+    }
     log(`City label: ${cityLabel.text ?? 'none'}, because ${cityLabel.reason}. ${cityLabel.proofs.map(proofText).join('. ')}.`);
     return { shots, leftOut, checks, questions: QUESTIONS, cityLabel };
   },
@@ -176,11 +180,16 @@ function worth({ placeConfirmed, proven }: Candidate): number {
  */
 async function problemWithRest(context: StageContext, tries: Tries, shots: CheckedShot[], checks: ClipCheck[]): Promise<string | null> {
   if (shots.length === 0) return '';
+  const { shotList, places, style } = readJson<ScriptResult>(join(context.folder, 'script.json'));
+  if (style && shots.length < styles[style].keep) return `, and ${shots.length} shots are too few for the style ${style}`;
+  // The switch gets its words from our code.
+  if (style === 'switch') return null;
   if (!shots.some(({ screenText }) => screenText?.trim())) return ', and the other shots have no words';
+  // The cut makes each style long enough, from the part that was looked at.
+  if (style) return null;
   const total = shots.reduce((sum, { seconds }) => sum + seconds, endCardSeconds);
   if (total >= video.minSeconds) return null;
 
-  const { shotList, places } = readJson<ScriptResult>(join(context.folder, 'script.json'));
   const seconds = shotSeconds[shots.length];
   for (const one of shots) {
     const { shot, clip, placeId } = one;

@@ -2,6 +2,7 @@ import type { RunFfmpeg, RunFfprobe } from '../lib/ffmpeg.ts';
 import type { Mood } from '../lib/music.ts';
 import type { DrawVideo } from '../lib/remotion.ts';
 import type { Spending } from '../lib/spending.ts';
+import type { Style } from '../lib/styles.ts';
 
 /** What someone asked for. Saved first, so even a short with no script yet can be resumed. */
 export type ShortRequest = {
@@ -13,6 +14,8 @@ export type ShortRequest = {
   areaId: string | null;
   /** The mood a person set with --mood. It wins over Claude's choice. Missing in older shorts. */
   mood?: Mood | null;
+  /** The style a person set with --style. Missing in older shorts. */
+  style?: Style | null;
 };
 
 export type StageContext = {

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import type Anthropic from '@anthropic-ai/sdk';
 
-import { scriptModel } from '../config.ts';
+import { scriptModel, styles } from '../config.ts';
 import { SAMPLE_AREA } from '../fixtures/sample-area.ts';
 import { readJson, saveJson } from '../lib/files.ts';
 import { readTracks } from '../lib/music.ts';
@@ -30,7 +30,7 @@ const answering = (text: string, more: Partial<Anthropic.Message> = {}) => ({
   content: [{ type: 'text' as const, text, citations: null }],
   ...more,
 });
-const tooManyShots = answering(JSON.stringify({ ...JSON.parse(goodText), segments: Array(4).fill(JSON.parse(goodText).segments[0]) }));
+const tooManyShots = answering(JSON.stringify({ ...JSON.parse(goodText), segments: Array(5).fill(JSON.parse(goodText).segments[0]) }));
 
 const hit = (id: number, heading: string, tags: string) => ({
   id, pageURL: `https://pixabay.com/videos/id-${id}/`, type: 'film', duration: 20, user: 'Sample Author', isAiGenerated: false, noAiTraining: false, heading, tags, description: '',
@@ -83,7 +83,7 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}, hits: 
   return { setup, sent, lines, saved, workFolder, searched };
 }
 
-const args = ['--format', 'quick', '--topic', 'Brooklyn Bridge at sunrise', '--city', 'New York', '--area', 'sample'];
+const args = ['--format', 'quick', '--topic', 'Brooklyn Bridge at sunrise', '--city', 'New York', '--area', 'sample', '--style', 'reveal'];
 
 test("Claude's saved answer becomes a shot list, and its cost is kept", async () => {
   const { setup, sent, saved } = setUp([good]);
@@ -113,7 +113,7 @@ test('a shot list that breaks the rules goes back once, with the problems', asyn
   const { setup, sent } = setUp([tooManyShots, good]);
   await runShort(args, setup);
   assert.equal(sent.length, 2);
-  assert.match(String(sent[1].body.messages[0].content), /There are 4 shots/);
+  assert.match(String(sent[1].body.messages[0].content), /There are 5 shots/);
 });
 
 test('a second bad shot list drops the topic, and nothing is saved as done', async () => {
@@ -261,7 +261,7 @@ test('a place that no clip names is not offered', async () => {
 test("a shot asks only for what its own clips have", () => {
   const clips = [found('day', 'Boats on a river. New York, boat'), found('night', 'Ferry at night. New York, speeding'), found('bridge', 'Brooklyn Bridge')];
   const with_ = (change: Partial<ShotList['segments'][number]>) =>
-    clipProblems(listOf({ ...shot, backupQuery: 'boats in New York', mustShow: 'Boats on a river', clips: ['pixabay-day'], ...change }), [bridge], clips).join();
+    clipProblems(listOf({ ...shot, backupQuery: 'boats in New York', mustShow: 'Boats on a river', clips: ['pixabay-day'], ...change }), [bridge], clips, 4).join();
   assert.equal(with_({}), '');
   assert.match(with_({ mustShow: 'A ferry moving fast at night' }), /asks for speed.*night or lights.*type of boat \("ferry"\)/);
   assert.equal(with_({ mustShow: 'A ferry moving fast at night', clips: ['pixabay-day', 'pixabay-night'] }), '');
@@ -271,18 +271,18 @@ test("a shot asks only for what its own clips have", () => {
     assert.match(with_({ mustShow }), /mustShow asks for/, mustShow);
   }
   for (const mustShow of ['A wooden temple among trees', 'A walkway lit by low warm sun']) assert.equal(with_({ mustShow }), '', mustShow);
-  // One shot lasts 7 seconds, and needs a second to spare.
+  // A style that uses 7 seconds of a clip needs a second to spare.
   const short = { ...found('short', 'Boats on a river. New York'), seconds: 6 };
   const one = listOf({ ...shot, backupQuery: 'boats in New York', mustShow: 'Boats on a river', clips: ['pixabay-short'] });
-  assert.match(clipProblems(one, [bridge], [short]).join(), /too short.*at least 8 s/);
+  assert.match(clipProblems(one, [bridge], [short], 7).join(), /too short.*at least 8 s/);
   assert.match(with_({ placeId: bridge.id }), /none of its clips names "Brooklyn Bridge"/);
   assert.equal(with_({ placeId: bridge.id, clips: ['pixabay-bridge'] }), '');
 });
 
 test('a city or a sight with Beach or Island in its name is not a beach', () => {
   const answerFor = (city: string, mustShow: string) => {
-    const segments = [{ ...shot, query: 'Miami Beach skyline night', backupQuery: 'Miami Beach at night', mustShow, placesNamed: [], clips: [1] }];
-    return readAnswer(answering(JSON.stringify({ title: 'Skyline', mood: 'dreamy', segments })), { id: 'x', format: 'quick', city }, [], ['calm', 'dreamy'], [found('n', 'Skyline at night')]);
+    const segments = [1, 2, 3].map((n) => ({ ...shot, screenText: n === 3 ? 'There' : null, query: 'Miami Beach skyline night', backupQuery: 'Miami Beach at night', mustShow, placesNamed: [], clips: [n] }));
+    return readAnswer(answering(JSON.stringify({ title: 'Skyline', mood: 'dreamy', segments })), { id: 'x', format: 'quick', city }, 'reveal', [], ['calm', 'dreamy'], [1, 2, 3].map((n) => found(String(n), 'Skyline at night')));
   };
   assert.deepEqual(answerFor('Miami Beach', 'Tall buildings in Miami Beach at night').problems, []);
   assert.match(answerFor('Miami Beach', 'Tall buildings behind a beach').problems.join(), /never calm or dreamy/);
