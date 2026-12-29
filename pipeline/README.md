@@ -36,7 +36,7 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first step of a quick clip, the script. It doesn't make a video yet.
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first two steps of a quick clip: the script, and finding footage for it. It doesn't make a video yet.
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
@@ -46,9 +46,15 @@ npm run shorts -- --resume <short-id>                     # carry on from the st
 
 `--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city.
 
-It needs `ANTHROPIC_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The second is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
+It needs `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
 
-Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage makes at most three calls: the first try and two retries.
+Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage gets at most two retries.
+
+**Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order and downloads only the first, into `raw/`. The next stage, the footage check, will look at the clip and move down the list if it is wrong. How clips are picked:
+
+- Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out.
+- At least half the words of the search have to be in the clip's title, tags or description, because Pixabay's results are loose. Clips that name the place come first, then the city, then tall ones.
+- A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
 
 | File or folder in `shorts/` | What it is |
 |---|---|
@@ -56,6 +62,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `config.ts` | Every model name, price and limit |
 | `schema.ts` | The shot list format: the file that says what each shot shows and says |
 | `stages/` | One file per stage |
+| `sources/` | One file per footage source. All Pixabay code is in `pixabay.ts` |
 | `prompts/` | The instructions given to Claude |
 | `lib/` | Shared parts: spending, retries, errors and choosing places |
 | `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
@@ -64,10 +71,10 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 |---|---|
 | `places.json` | Our places table. Four real Lisbon places and one in New York, in the shape `npm run places` saves |
 | `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
-| `pixabay-search.json` | A footage search. The first clip is too short to use, one is tall, and one is wide but sharp enough to crop |
+| `pixabay-search.json` | A footage search. One tall clip and one wide clip of the right place, one of another place, one that is not sharp enough, and one marked as AI-made |
 | `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**`claude-quick.json` is a real answer. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
+**`claude-quick.json` is a real answer, and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.
