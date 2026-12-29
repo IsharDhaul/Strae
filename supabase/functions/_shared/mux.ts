@@ -28,6 +28,31 @@ export async function createUploadLink(token: MuxToken): Promise<{ uploadId: str
   return { uploadId: data.id, url: data.url };
 }
 
+/** Whether Mux has the file for an upload link yet. `videoId` is null until it does. */
+export async function findUpload(token: MuxToken, uploadId: string): Promise<{ isWaiting: boolean; videoId: string | null }> {
+  const answer = await call(token, 'GET', `/uploads/${encodeURIComponent(uploadId)}`);
+  if (!answer.ok) throw await problem('find an upload', answer);
+  const { data } = (await answer.json()) as { data: { status: string; asset_id?: string } };
+  return { isWaiting: data.status === 'waiting', videoId: data.asset_id ?? null };
+}
+
+/** Ends an upload link, so nothing sent to it becomes a video. False if Mux already has the file. */
+export async function cancelUpload(token: MuxToken, uploadId: string): Promise<boolean> {
+  const answer = await call(token, 'PUT', `/uploads/${encodeURIComponent(uploadId)}/cancel`);
+  if (answer.ok) return true;
+  // Mux's documentation says 403 for this, but it answers 400.
+  if (answer.status === 400 || answer.status === 403) return false;
+  throw await problem('cancel an upload', answer);
+}
+
+/** How far Mux is with a video it has the file of. */
+export async function videoStatus(token: MuxToken, assetId: string): Promise<'preparing' | 'ready' | 'errored'> {
+  const answer = await call(token, 'GET', `/assets/${encodeURIComponent(assetId)}`);
+  if (!answer.ok) throw await problem('find a video', answer);
+  const { data } = (await answer.json()) as { data: { status: 'preparing' | 'ready' | 'errored' } };
+  return data.status;
+}
+
 /** Deletes a video. One that is already gone counts as deleted. */
 export async function deleteVideo(token: MuxToken, assetId: string): Promise<void> {
   const answer = await call(token, 'DELETE', `/assets/${encodeURIComponent(assetId)}`);

@@ -1,0 +1,12 @@
+{
+  "data": {
+    "video_quality": "basic",
+    "upload_id": "sample-upload",
+    "status": "ready",
+    "playback_ids": [{ "policy": "signed", "id": "sample-playback" }],
+    "ingest_type": "on_demand_direct_upload",
+    "id": "sample-asset",
+    "duration": 9.066667,
+    "aspect_ratio": "9:16"
+  }
+}
