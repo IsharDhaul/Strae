@@ -12,6 +12,7 @@ import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { readPlaces } from '../lib/places.ts';
 import { clipKey } from '../lib/used-clips.ts';
 import type { ShotList } from '../schema.ts';
+import { shade } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, type FootageCheckResult } from './footage-check.ts';
 import { readTracks, type RenderResult, type Track } from './render.ts';
@@ -31,26 +32,28 @@ export const finalCheckStage: Stage = {
   // A person can block a short after it passed, and the footage questions can change.
   runsAgain: true,
   async run(context): Promise<FinalCheckResult> {
-    // An old pass must not stay behind if this look fails or stops halfway.
-    rmSync(join(context.folder, 'final-check.json'), { force: true });
+    // An old result must not stay behind if this look fails or stops halfway.
+    for (const old of ['final-check.json', HELD_BACK]) rmSync(join(context.folder, old), { force: true });
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe } = context;
     const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
     const footage = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     const render = readJson<RenderResult>(join(folder, 'render.json'));
     const file = join(folder, render.file);
+    if (!fileExists(file)) throw new ShortsError('The finished video is missing. Delete render.json from its folder and resume it.');
     const segments = cut.shots.map((shot) => join(folder, shot.file));
     const shotFrames = cut.shots.reduce((sum, { frames }) => sum + frames, 0);
     const placeIds = new Set(readPlaces(context.placesFolder, request.city, request.areaId).places.map(({ overtureId }) => overtureId));
 
     const checks = await Promise.all([
-      videoFacts(probe, file).then((facts) => shapeCheck(facts, shotFrames + cut.endCardFrames)),
+      measured('Shape and length', videoFacts(probe, file).then((facts) => shapeCheck(facts, shotFrames + cut.endCardFrames))),
       sizeCheck(statSync(file).size),
-      loudnessOf(run, file).then(({ loudness }) => loudnessCheck(loudness)),
-      stillsOf(run, file, shotFrames).then(blackAndFrozenCheck),
-      Promise.all(segments.map((segment) => flattestFrame(run, segment))).then(blankCheck),
-      likeness(run, file, segments, shotFrames).then(sameShotsCheck),
-      endCardLight(run, file, shotFrames + Math.floor(cut.endCardFrames / 2)).then(endCardCheck),
+      measured('Loudness', loudnessOf(run, file).then(({ loudness }) => loudnessCheck(loudness))),
+      measured('Black or frozen picture', stillsOf(run, file, shotFrames).then(blackAndFrozenCheck)),
+      measured('Blank picture', Promise.all(cut.shots.map(({ frames }, i) => flattestFrame(run, segments[i], frames))).then(blankCheck)),
+      measured('Same shots as were cut', likeness(run, file, segments, shotFrames).then(sameShotsCheck)),
+      measured('End card', endCardLight(run, file, shotFrames + Math.floor(cut.endCardFrames / 2)).then(endCardCheck)),
+      recordsCheck(footage, cut, render),
       footageCheckedCheck(footage),
       repeatCheck(footage),
       placesCheck(shotList, footage, placeIds),
@@ -65,7 +68,6 @@ export const finalCheckStage: Stage = {
       saveJson(join(folder, HELD_BACK), { checks });
       throw new ShortsError(`This short is held back. It failed: ${failed.map(({ name }) => name).join(', ')}. The reasons are in ${HELD_BACK}.`);
     }
-    rmSync(join(folder, HELD_BACK), { force: true });
     return { checks };
   },
 };
@@ -75,6 +77,16 @@ const check = (name: string, found: string, problems: (string | false)[]): Check
   found,
   problems: problems.filter((problem) => problem !== false),
 });
+
+/** A video that can't be measured fails that check, and the others still run. */
+async function measured(name: string, looking: Promise<Check>): Promise<Check> {
+  try {
+    return await looking;
+  } catch (error) {
+    if (!(error instanceof ShortsError)) throw error;
+    return check(name, '', [error.message]);
+  }
+}
 
 export function shapeCheck({ width, height, fps, frames, startsAt, isHdr, hasSound }: VideoFacts, expected: number): Check {
   const seconds = frames / video.fps;
@@ -104,8 +116,10 @@ type Stills = { black: string[]; frozen: string[] };
 /** The end card is still and nearly black on purpose, so only the shots are looked at. */
 async function stillsOf(run: RunFfmpeg, file: string, shotFrames: number): Promise<Stills> {
   // Words take up some of a black frame, so it counts as black when nine tenths of it is.
-  const filter = `trim=end_frame=${shotFrames},blackdetect=d=0:pix_th=0.1:pic_th=0.9,freezedetect=n=-60dB:d=${finalCheck.frozenSeconds}`;
+  const filter = `trim=end_frame=${shotFrames},blackdetect=d=0:pix_th=${finalCheck.blackLevel}:pic_th=0.9,freezedetect=n=-60dB:d=${finalCheck.frozenSeconds},signalstats,metadata=print`;
   const said = await run(['-v', 'info', '-nostats', '-i', file, '-map', '0:v:0', '-vf', filter, '-f', 'null', '-']);
+  // Finding nothing only counts if FFmpeg really looked at every frame.
+  valuesOf(said, 'YAVG', shotFrames);
   const times = (pattern: RegExp) => [...said.matchAll(pattern)].map(([, time]) => time);
   return { black: times(/black_start:\s*([\d.]+)/g), frozen: times(/freeze_start:\s*([\d.]+)/g) };
 }
@@ -118,9 +132,9 @@ export function blackAndFrozenCheck({ black, frozen }: Stills): Check {
 }
 
 /** How far the dark and light parts of a shot's flattest frame are apart. Measured before words are added. */
-async function flattestFrame(run: RunFfmpeg, segment: string): Promise<number> {
+async function flattestFrame(run: RunFfmpeg, segment: string, frames: number): Promise<number> {
   const said = await run(['-v', 'info', '-nostats', '-i', segment, '-vf', 'signalstats,metadata=print', '-f', 'null', '-']);
-  const [low, high] = [valuesOf(said, 'YLOW'), valuesOf(said, 'YHIGH')];
+  const [low, high] = [valuesOf(said, 'YLOW', frames), valuesOf(said, 'YHIGH', frames)];
   return Math.min(...low.map((value, i) => high[i] - value));
 }
 
@@ -132,19 +146,34 @@ export function blankCheck(flattest: number[]): Check {
   );
 }
 
-/** Compares the top of the finished shots, where no words or shade go, with the shots that were cut. */
-async function likeness(run: RunFfmpeg, file: string, segments: string[], shotFrames: number): Promise<number> {
+type Likeness = { worst: number; darkest: number };
+
+/**
+ * Compares the finished shots with the shots that were cut. The top has no words or shade, so it must
+ * look the same. The rest may only be darker by as much as the shade makes it.
+ */
+async function likeness(run: RunFfmpeg, file: string, segments: string[], shotFrames: number): Promise<Likeness> {
   const top = `crop=${video.width}:${finalCheck.wordlessTop}:0:0`;
   const inputs = segments.map((_, i) => `[${i + 1}:v]`).join('');
-  const filter = `${inputs}concat=n=${segments.length}:v=1,${top}[cut];[0:v]trim=end_frame=${shotFrames},${top}[done];[done][cut]psnr`;
-  const said = await run(['-v', 'info', '-nostats', ...[file, ...segments].flatMap((input) => ['-i', input]), '-lavfi', filter, '-an', '-f', 'null', '-']);
+  const darkest = `format=gray,lut=y='val*${(1 - shade).toFixed(2)}'`;
+  const filter = [
+    `${inputs}concat=n=${segments.length}:v=1,split[cut1][cut2]`,
+    `[0:v]trim=end_frame=${shotFrames},split[done1][done2]`,
+    `[cut1]${top}[cutTop];[done1]${top}[doneTop];[doneTop][cutTop]psnr[top]`,
+    // What is left is only where the finished shot is darker than the shade could make it.
+    `[cut2]${darkest}[least];[done2]format=gray[shown];[least][shown]blend=all_mode=subtract,signalstats,metadata=print[out]`,
+  ].join(';');
+  const said = await run(['-v', 'info', '-nostats', ...[file, ...segments].flatMap((input) => ['-i', input]), '-lavfi', filter, '-map', '[top]', '-map', '[out]', '-f', 'null', '-']);
   const worst = /PSNR .*\bmin:(inf|[\d.]+)/.exec(said)?.[1];
-  return worst === 'inf' ? Infinity : Number(worst);
+  return { worst: worst === 'inf' ? Infinity : Number(worst), darkest: Math.max(...valuesOf(said, 'YAVG', shotFrames)) };
 }
 
-export function sameShotsCheck(worst: number): Check {
+export function sameShotsCheck({ worst, darkest }: Likeness): Check {
   const isSame = worst >= finalCheck.minLikeness;
-  return check('Same shots as were checked', `at least ${worst} dB alike`, [!isSame && 'a frame is not from the shots that were cut']);
+  return check('Same shots as were cut', `at least ${worst} dB alike`, [
+    !isSame && 'a frame is not from the shots that were cut',
+    !(darkest <= finalCheck.maxDarker) && 'part of a frame is much darker than it should be',
+  ]);
 }
 
 type Light = { middle: number; around: number };
@@ -154,7 +183,7 @@ async function endCardLight(run: RunFfmpeg, file: string, frame: number): Promis
   const brightest = async (area: string) => {
     const filter = `select='eq(n,${frame})',crop=${area},signalstats,metadata=print`;
     const said = await run(['-v', 'info', '-nostats', '-i', file, '-map', '0:v:0', '-vf', filter, '-f', 'null', '-']);
-    return valuesOf(said, 'YMAX')[0] ?? 0;
+    return valuesOf(said, 'YMAX', 1)[0];
   };
   const [middle, around] = await Promise.all([brightest('500:260:290:830'), brightest('1080:700:0:0')]);
   return { middle, around };
@@ -164,14 +193,31 @@ export function endCardCheck({ middle, around }: Light): Check {
   return check('End card', 'the wordmark is there', [middle < 180 && 'the wordmark is missing', around > 60 && 'something else is on it']);
 }
 
-function valuesOf(said: string, name: string): number[] {
-  return [...said.matchAll(new RegExp(`signalstats\\.${name}=([\\d.]+)`, 'g'))].map(([, value]) => Number(value));
+/** One value for each frame. A missing one would look like a pass, so then the check fails. */
+export function valuesOf(said: string, name: string, frames: number): number[] {
+  // Tiny values come as 2.4e-05.
+  const values = [...said.matchAll(new RegExp(`signalstats\\.${name}=(\\S+)`, 'g'))].map(([, value]) => Number(value));
+  if (values.length !== frames || !values.every(Number.isFinite)) throw new ShortsError(`FFmpeg measured ${values.length} of ${frames} frames`);
+  return values;
+}
+
+/** Without this, an old video could pass with the newer records of other clips or words. */
+export function recordsCheck({ shots }: FootageCheckResult, cut: CutResult, { shown }: RenderResult): Check {
+  const name = 'Records match the video';
+  if (!shown) return check(name, '', ['it was made before we recorded which clips and words are in a video']);
+  return check(name, 'the clips and words are the ones that were checked', [
+    (shown.length !== shots.length || cut.shots.length !== shots.length) && 'the video has another number of shots',
+    ...shots.flatMap(({ clip, screenText }, i) => [
+      (shown[i]?.clip !== clipKey(clip) || cut.shots[i]?.clip !== clipKey(clip)) && `shot ${i + 1} is another clip than the one that was checked`,
+      shown[i]?.text !== screenText && `shot ${i + 1} shows other words than its record`,
+    ]),
+  ]);
 }
 
 /** The record of what Gemini found. This doesn't ask Gemini again. */
 export function footageCheckedCheck({ shots, checks, questions }: FootageCheckResult): Check {
   return check('Footage was checked', `${shots.length} clips passed`, [
-    questions !== QUESTIONS && 'the clips were checked with older questions, so they have to be checked again',
+    questions !== QUESTIONS && 'the clips were checked with older questions. Delete footage-check.json, cut.json and render.json, and resume it to check them again',
     ...shots.map(({ clip }, i) => {
       const seen = checks.find((one) => one.shot === i + 1 && one.clip === clipKey(clip));
       if (!seen) return `shot ${i + 1} has no footage check`;
@@ -205,7 +251,7 @@ export function placesCheck({ segments }: ShotList, { shots, checks }: FootageCh
   ]);
 }
 
-/** The same rules the script had to pass, on the words that are really in the video. */
+/** The same rules the script had to pass, on the words left after the footage check. recordsCheck makes sure the video has the same ones. */
 export function factsCheck(shotList: ShotList, { shots }: FootageCheckResult, places: ScriptResult['places']): Check {
   const segments = shotList.segments.map((segment, i) => ({ ...segment, screenText: shots[i]?.screenText ?? null, placeId: shots[i]?.placeId ?? null }));
   return check('No facts stated', 'no numbers, claims or voice', quickClipProblems({ ...shotList, segments }, places));

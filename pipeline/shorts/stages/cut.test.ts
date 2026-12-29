@@ -35,7 +35,7 @@ function setUp({
   mkdirSync(join(folder, 'raw'), { recursive: true });
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
   saveJson(join(folder, 'footage-check.json'), {
-    shots: lengths.map((seconds, i) => ({ seconds, file: join('raw', `${i + 1}.mp4`) })),
+    shots: lengths.map((seconds, i) => ({ seconds, clip: { source: 'pixabay', credit: { id: String(i + 1) } }, file: join('raw', `${i + 1}.mp4`) })),
     checks: [],
   });
   const calls: string[][] = [];
@@ -93,7 +93,7 @@ test('each shot is cut from its own clip, and the result says where', async () =
   await run();
   assert.deepEqual(calls.map((args) => args[args.indexOf('-i') + 1]), ['1', '2', '3'].map((name) => join(folder, 'raw', `${name}.mp4`)));
   assert.deepEqual(result(), {
-    shots: ['1', '2', '3'].map((name) => ({ file: join('build', `seg-0${name}.mp4`), frames: 105 })),
+    shots: ['1', '2', '3'].map((name) => ({ clip: `pixabay-${name}`, file: join('build', `seg-0${name}.mp4`), frames: 105 })),
     endCardFrames: 60,
     totalSeconds: 12.5,
   });

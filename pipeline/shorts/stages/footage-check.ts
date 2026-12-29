@@ -45,7 +45,8 @@ export type CheckedShot = { seconds: number; clip: FoundClip; file: string; scre
 export type FootageCheckResult = { shots: CheckedShot[]; checks: ClipCheck[]; questions: string };
 
 /** Stands for the questions as they are now, so the final check can tell when a clip passed older, easier ones. */
-export const QUESTIONS = createHash('sha256').update([footageCheck.name, checkRules, logoRules].join('\n')).digest('hex').slice(0, 12);
+const questions = [checkRules, checkRequest('', '', null), logoRules, logoRequest, CROP, frameTimes(1).join()];
+export const QUESTIONS = createHash('sha256').update([footageCheck.name, footageCheck.thinking, ...questions].join('\n')).digest('hex').slice(0, 12);
 
 type Candidate = { clip: FoundClip; file: string };
 

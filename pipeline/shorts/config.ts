@@ -75,6 +75,10 @@ export const finalCheck = {
   frozenSeconds: 1,
   /** How far apart the dark and light parts of a frame must be, out of 255. A blank one has 0. */
   minSpread: 4,
+  /** A dot this close to black counts as black, from 0 to 1. Dark night clips under our shade are above it. */
+  blackLevel: 0.04,
+  /** How much darker a frame may be, on average, than our shade makes it. Out of 255. */
+  maxDarker: 2,
   /** Rows at the top where the template never draws. */
   wordlessTop: 300,
   /** In decibels. A good render has about 47, and another picture about 10. */

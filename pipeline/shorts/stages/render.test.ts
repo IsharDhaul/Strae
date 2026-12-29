@@ -26,11 +26,11 @@ function setUp({ frames = '165', sound = true, withMusic = true, badMusic = fals
   mkdirSync(musicFolder);
   if (withMusic) for (const { file } of readTracks()) writeFileSync(join(musicFolder, file), 'music');
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
-  const clip = (id: string) => ({ credit: { id, author: `Author ${id}`, url: `https://example.com/${id}` }, license: 'https://example.com/license' });
+  const clip = (id: string) => ({ source: 'pixabay', credit: { id, author: `Author ${id}`, url: `https://example.com/${id}` }, license: 'https://example.com/license' });
   saveJson(join(folder, 'footage-check.json'), { shots: texts.map((screenText, i) => ({ screenText, clip: clip(String(i)) })), checks: [] });
   const shots = ['build/seg-01.mp4', 'build/seg-02.mp4'];
   for (const file of shots) writeFileSync(join(folder, file), file);
-  saveJson(join(folder, 'cut.json'), { shots: shots.map((file, i) => ({ file, frames: 50 + i * 5 })), endCardFrames: 60, totalSeconds: 5.5 });
+  saveJson(join(folder, 'cut.json'), { shots: shots.map((file, i) => ({ clip: `pixabay-${i}`, file, frames: 50 + i * 5 })), endCardFrames: 60, totalSeconds: 5.5 });
 
   const drawn: { props: object; files: string[] }[] = [];
   const setup = {
@@ -84,7 +84,8 @@ test('the template gets each shot with its words, and every file it needs', asyn
 test('every clip and the music track are on record with their link and license', async () => {
   const { run, result } = setUp();
   await run();
-  const { credits, track } = result();
+  const { credits, track, shown } = result();
+  assert.deepEqual(shown[0].clip, 'pixabay-0');
   assert.deepEqual(credits.footage.map(({ id, author, url, license }) => [id, author, url, license]), [
     ['0', 'Author 0', 'https://example.com/0', 'https://example.com/license'],
     ['1', 'Author 1', 'https://example.com/1', 'https://example.com/license'],

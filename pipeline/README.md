@@ -71,7 +71,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 - `template/layout.ts` says where words can go. The app covers the top and bottom of the video, so check it again if the Reels screen changes.
 - `music.json` lists each track's artist, link and license. The files stay out of Git, so download them from those links into `shorts/music/`. A short always gets the same track. All three are in Content ID: YouTube or Instagram may claim a video that uses them. Our own app has no such check.
 
-**The final check** looks at the finished file and its records, and prints PASS or FAIL for each check. If one fails, the short is held back, with every reason in `held-back.json`. There is no way to skip a check. Only a short with a `final-check.json` has passed. This check runs again each time you use `--resume`, because a short can be blocked later.
+**The final check** looks at the finished file and its records, and prints PASS or FAIL for each check. If one fails, the short is held back, with every reason in `held-back.json`. There is no way to skip a check. Only a short with a `final-check.json` and no `not-for-publishing.json` may be used. This check runs again each time you use `--resume`, because a short can be blocked later.
 
 | Check | What has to be true |
 |---|---|
@@ -79,7 +79,8 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | File size | At most 100 MB |
 | Loudness | -14 LUFS, give or take 1 |
 | Black, frozen or blank picture | None in the shots. The end card is still and nearly black on purpose, so it is left out |
-| Same shots as were checked | The video shows the clips that were cut |
+| Same shots as were cut | The top of the picture looks like the cut shots, and the rest is no darker than the shade behind the words makes it |
+| Records match the video | The clips and words in the video are the ones in the footage check's record |
 | End card | The wordmark is there, with nothing above it |
 | Footage was checked | Every clip passed the footage check, with the questions as they are now. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot has its own clip |
@@ -88,7 +89,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | Licenses | Every clip and the music has its author, link and license |
 | Not blocked by a person | There is no `not-for-publishing.json` in the short's folder |
 
-- To block a short yourself, put `not-for-publishing.json` in its folder, with `{ "reason": "…" }`.
+- To block a short yourself, put `not-for-publishing.json` in its folder, with `{ "reason": "…" }`. Then use `--resume`, which takes its pass away.
 - If the footage questions have changed since a short was made, delete `footage-check.json`, `cut.json` and `render.json` from its folder and use `--resume`. That checks the clips again and can pick other ones.
 
 | File or folder in `shorts/` | What it is |
