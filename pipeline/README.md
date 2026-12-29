@@ -36,19 +36,38 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far `shorts/` has its two starting pieces, and nothing here makes a video yet:
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first step of a quick clip, the script. It doesn't make a video yet.
 
-- **`schema.ts`, the shot list format.** A shot list is the file that says what each shot shows and says. Claude writes it, and the builder checks it before downloading anything.
-- **`fixtures/`, saved answers for tests.** A test reads these files instead of calling a paid service, so it needs no key.
+```sh
+npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
+npm run shorts -- --format quick --topic "Brooklyn Bridge at sunrise" --city "New York" --area sample-manhattan
+npm run shorts -- --resume <short-id>                     # carry on from the stage that failed
+```
+
+`--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city.
+
+It needs `ANTHROPIC_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The second is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
+
+Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage makes at most three calls: the first try and two retries.
+
+| File or folder in `shorts/` | What it is |
+|---|---|
+| `run.ts` | Runs the stages in order |
+| `config.ts` | Every model name, price and limit |
+| `schema.ts` | The shot list format: the file that says what each shot shows and says |
+| `stages/` | One file per stage |
+| `prompts/` | The instructions given to Claude |
+| `lib/` | Shared parts: spending, retries, errors and choosing places |
+| `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
 
 | File in `shorts/fixtures/` | Stands in for |
 |---|---|
-| `places.json` | Our places table, until it exists. Four real Lisbon places, in the shape `npm run places` saves |
+| `places.json` | Our places table. Four real Lisbon places and one in New York, in the shape `npm run places` saves |
 | `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
 | `pixabay-search.json` | A footage search. The first clip is too short to use, one is tall, and one is wide but sharp enough to crop |
 | `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**The answers are written by hand from each service's documentation, not recorded.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
+**`claude-quick.json` is a real answer. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.
