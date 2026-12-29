@@ -9,6 +9,7 @@ import { footage, shotSeconds } from '../config.ts';
 import { downloadVideo } from '../lib/download.ts';
 import { ShortsError } from '../lib/errors.ts';
 import { readJson } from '../lib/files.ts';
+import { wordsOf } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { searchPixabay } from '../sources/pixabay.ts';
@@ -66,7 +67,7 @@ export async function downloadClip({ folder, fetch }: StageContext, tries: Tries
  * place or the city come first, because a tall clip of the wrong city is no use. Then tall ones.
  */
 export function rankClips(clips: FoundClip[], query: string, names: { place: string | null; city: string }): FoundClip[] {
-  const queryWords = new Set(normalizeName(query).split(' '));
+  const queryWords = wordsOf(query);
   const score = (clip: FoundClip) => {
     const about = ` ${normalizeName(clip.about)} `;
     const has = (name: string | null) => name !== null && about.includes(` ${normalizeName(name)} `);
@@ -74,8 +75,8 @@ export function rankClips(clips: FoundClip[], query: string, names: { place: str
   };
   return clips
     .filter(({ about }) => {
-      const words = new Set(normalizeName(about).split(' '));
-      return [...queryWords].filter((word) => words.has(word)).length * 2 >= queryWords.size;
+      const words = new Set(wordsOf(about));
+      return queryWords.filter((word) => words.has(word)).length * 2 >= queryWords.length;
     })
     .sort((a, b) => score(b) - score(a));
 }

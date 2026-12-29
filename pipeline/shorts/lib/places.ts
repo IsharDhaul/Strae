@@ -68,6 +68,7 @@ export function choosePlaces({ area, places }: SavedPlaces, topic: string, city:
     .map(({ place }) => ({ id: place.overtureId, name: place.name }));
 }
 
-function wordsOf(text: string): string[] {
+/** The words that say what a text is about, each one once. */
+export function wordsOf(text: string): string[] {
   return [...new Set(normalizeName(text).split(' '))].filter((word) => !smallWords.has(word));
 }
