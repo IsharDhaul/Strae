@@ -56,6 +56,17 @@ export const video = { width: 1080, height: 1920, fps: 30, minSeconds: 8, maxSec
 export const shotSeconds: Record<number, number> = { 1: 7, 2: 4, 3: 3.5 };
 export const endCardSeconds = 2;
 
+export const music = {
+  /** About what video apps play at, in LUFS. */
+  loudness: -14,
+  /** The loudest moment, in decibels. Below 0, so phones don't crackle. */
+  peak: -1.5,
+  /** How far loud and quiet parts may be apart. */
+  range: 11,
+  fadeInSeconds: 0.5,
+  fadeOutSeconds: 1.5,
+} as const;
+
 export const footage = {
   /** The most Pixabay gives. It counts as one request, and its best matches are not always first. */
   resultsPerSearch: 200,

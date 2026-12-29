@@ -36,7 +36,7 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first four steps of a quick clip: the script, finding footage for it, checking that footage, and cutting it. It doesn't put the shots together into a video yet.
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). It turns a topic into a finished quick clip: the script, finding footage, checking it, cutting it, and rendering the video. The last step, the final check of the finished file, isn't built yet, so watch every video before using it.
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
@@ -46,7 +46,7 @@ npm run shorts -- --resume <short-id>                     # carry on from the st
 
 `--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city.
 
-It needs FFmpeg (`brew install ffmpeg`), and `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
+It needs FFmpeg (`brew install ffmpeg`), the music files in `shorts/music/`, and `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
 
 Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage gets at most two retries.
 
@@ -64,6 +64,12 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 
 **The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. A quick clip has no voice to follow, so `config.ts` sets the lengths: one shot of 7 seconds, two of 4, or three of 3.5, plus a 2-second end card. The cut refuses a video that would not last 8 to 15 seconds.
 
+**The render** puts the words over the shots, adds the end card and the music, and saves `<short-id>.mp4` in the short's folder. It takes about a minute.
+
+- [Remotion](https://www.remotion.dev/docs) draws it, in its own copy of Chrome. The first render downloads that, about 475 MB. Remotion is free for a company of up to three people. Freelancers who work on this count too, so check [its license](https://www.remotion.dev/docs/license) before a fourth person joins.
+- `template/layout.ts` says where words can go. The app covers the top and bottom of the video, so check it again if the Reels screen changes.
+- `music.json` lists each track's artist, link and license. The files stay out of Git, so download them from those links into `shorts/music/`. A short always gets the same track. All three are in Content ID: YouTube or Instagram may claim a video that uses them. Our own app has no such check.
+
 | File or folder in `shorts/` | What it is |
 |---|---|
 | `run.ts` | Runs the stages in order |
@@ -72,6 +78,8 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `stages/` | One file per stage |
 | `sources/` | One file per footage source. All Pixabay code is in `pixabay.ts` |
 | `prompts/` | The instructions given to Claude |
+| `template/` | What the video looks like, drawn by Remotion |
+| `music.json` | The music tracks and their licenses |
 | `lib/` | Shared parts: spending, retries, errors, choosing places, Gemini and FFmpeg |
 | `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
 

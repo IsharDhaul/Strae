@@ -24,7 +24,10 @@ const probed = (change: object = {}, extra: object[] = []) =>
 /** A short whose footage is checked. By default FFmpeg and FFprobe are stand-ins. */
 function setUp({
   lengths = [3.5, 3.5, 3.5],
-  runFfmpeg = (async (args) => writeFileSync(args.at(-1)!, 'a video')) as RunFfmpeg,
+  runFfmpeg = (async (args) => {
+    writeFileSync(args.at(-1)!, 'a video');
+    return '';
+  }) as RunFfmpeg,
   runFfprobe = (async () => probed()) as RunFfprobe,
 } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
@@ -45,7 +48,7 @@ function setUp({
     fetch: (() => assert.fail('The cut needs no internet')) as typeof fetch,
     runFfmpeg: (async (args) => {
       calls.push(args);
-      await runFfmpeg(args);
+      return runFfmpeg(args);
     }) as RunFfmpeg,
     runFfprobe,
   };

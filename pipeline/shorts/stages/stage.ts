@@ -1,4 +1,5 @@
 import type { RunFfmpeg, RunFfprobe } from '../lib/ffmpeg.ts';
+import type { DrawVideo } from '../lib/remotion.ts';
 import type { Spending } from '../lib/spending.ts';
 
 /** What someone asked for. Saved first, so even a short with no script yet can be resumed. */
@@ -31,6 +32,10 @@ export type StageContext = {
   /** Tests put a stand-in here, so they need no FFmpeg. */
   runFfmpeg?: RunFfmpeg;
   runFfprobe?: RunFfprobe;
+  /** Tests put a stand-in here, so they need no browser. */
+  drawVideo?: DrawVideo;
+  /** Tests use their own, because Git doesn't have our music. */
+  musicFolder?: string;
 };
 
 export type Stage = {

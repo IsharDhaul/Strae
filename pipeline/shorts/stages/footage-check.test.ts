@@ -69,6 +69,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone =
     runFfmpeg: async (args: string[]) => {
       if (unreadable && args.some((arg) => arg.endsWith(`-${unreadable}.mp4`))) throw new ClipUnavailable('FFmpeg could not read this video');
       writeFileSync(args.at(-1)!, 'a picture');
+      return '';
     },
     fetch: (async (address, options) => {
       const url = String(address);
