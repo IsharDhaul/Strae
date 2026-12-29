@@ -25,9 +25,12 @@ export const footageCheck = {
   /** Three frames are about 3,400, and their twelve close-ups about 13,400. */
   maxInputTokens: 20_000,
   maxOutputTokens: 4000,
-  /** Our own limits. Google shows the real ones only at https://aistudio.google.com/rate-limit. */
+  /**
+   * Our own limits, below Google's. Its free plan allowed 500 calls a day for this model on 28 December 2026.
+   * Google shows the real ones only at https://aistudio.google.com/rate-limit.
+   */
   callsPerMinute: 6,
-  callsPerDay: 100,
+  callsPerDay: 400,
   /** How many clips are looked at for one shot before giving up. */
   clipsPerShot: 3,
   frameWidth: 720,

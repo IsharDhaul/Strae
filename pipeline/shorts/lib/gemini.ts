@@ -5,7 +5,8 @@
 // Google doesn't publish the free plan's limits for our model. We keep to lower ones of our own, and
 // if Google still says a limit is reached, the run stops and isn't tried again.
 
-import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 import { z } from 'zod';
@@ -88,8 +89,8 @@ function limitReached(body: string): LimitReached {
 }
 
 /** Counts calls by every short together, because Google's limits are for the whole project. */
-async function waitForTurn({ workFolder, log, geminiGapMs = 60_000 / footageCheck.callsPerMinute }: StageContext): Promise<void> {
-  const file = join(workFolder, 'gemini-calls.json');
+async function waitForTurn({ workFolder, geminiCallsFile, log, geminiGapMs = 60_000 / footageCheck.callsPerMinute }: StageContext): Promise<void> {
+  const file = geminiCallsFile ?? join(workFolder, 'gemini-calls.json');
   const calls = (fileExists(file) ? readJson<number[]>(file) : []).filter((time) => time > Date.now() - DAY_MS);
   if (calls.length >= footageCheck.callsPerDay) {
     const free = new Date(calls[calls.length - footageCheck.callsPerDay] + DAY_MS).toLocaleString('en-US');
@@ -100,6 +101,7 @@ async function waitForTurn({ workFolder, log, geminiGapMs = 60_000 / footageChec
     log(`Waiting ${Math.ceil(waitMs / 1000)} s to stay inside Gemini's limits.`);
     await wait(waitMs);
   }
+  mkdirSync(dirname(file), { recursive: true });
   saveJson(file, [...calls, Date.now()]);
 }
 

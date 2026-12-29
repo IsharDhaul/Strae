@@ -6,6 +6,7 @@
 //   npm run shorts -- --resume <short-id>
 
 import { mkdirSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -123,6 +124,8 @@ if (import.meta.main) {
     await runShort(process.argv.slice(2), {
       workFolder: fileURLToPath(new URL('./work/', import.meta.url)),
       placesFolder: fileURLToPath(new URL('../places/work/', import.meta.url)),
+      // Outside the repo, so every copy of it on this computer shares one count. Google's limit is for the key.
+      geminiCallsFile: join(homedir(), '.strae', 'gemini-calls.json'),
       env: process.env,
       log: console.log,
       fetch,
