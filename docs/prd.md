@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 28, 2026 · **Status:** in development
+**Last updated:** December 29, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -839,7 +839,7 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | --- | --- | --- | --- |
 | 1 | Topic | Finds the areas and themes with the fewest live clips, and searches that returned nothing. Skips anything made recently | SQL |
 | 2 | Research (guides only) | Saves each fact with its link and date, from tourism boards, venue sites and transit pages. Never from other creators' videos. Leaves out prices and opening hours, because they go stale | Claude with web search |
-| 3 | Script and shot list | Returns one JSON file in the format below | Claude |
+| 3 | Script and shot list | Returns one JSON file in the format below, and the mood of the music | Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
 | 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code puts clips that name the place first, then the city, then tall ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
 | 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one found, which includes the backup search. In a quick clip, a shot with no clip left is left out. The others go on if one still has words and the video lasts at least 8 seconds. A shot left alone is made longer and looked at again over its whole new length. Otherwise the topic is dropped | Gemini Flash-Lite |
@@ -852,6 +852,17 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 The voice comes before the footage so that shots are cut to the real narration, not to a guess.
 
 **End card.** Every quick clip ends with 2 seconds of the stræ wordmark alone, in bone on Black. It fades in, and the music fades out under it. The 8 to 15 seconds include it. The mock doesn't draw it, so Ishar still has to look at it.
+
+**Music.** Every quick clip has one of four moods, and gets a track with that mood:
+
+| Mood | Suits |
+| --- | --- |
+| Calm | Temples, sunrises, skylines at night |
+| Dreamy | Skylines at night, sunsets |
+| Upbeat | Beaches, islands, markets, food, street life |
+| Epic | Beaches, islands, mountains, drone shots |
+
+Claude picks the mood with the script, by the feel of the shots, from the moods that suit the topic and have a track. Beaches and islands are never calm or dreamy. A person can set any mood with `--mood`, and that always wins. If no fitting mood has a track, the run stops before anything is paid for. A short doesn't get the track of the short before it unless there is no other, and it keeps its track when it is drawn again. Tracks made with AI are allowed and marked as such.
 
 ### Shot list format
 
@@ -903,6 +914,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 - Captions match the narration. Quick clips have none, so this waits for lists.
 - Length, size and loudness are within limits.
 - Every clip, voice and music track has a license record.
+- The music has the short's mood.
 - Nobody has blocked it by hand.
 
 **Blocking a short by hand.** Put a file named `not-for-publishing.json` in the short's work folder, with the reason in it, and run the short again with `--resume`. The final check then holds it back, whatever else passes. It runs again on every resume, so a short can be blocked after it passed. No check can be skipped for one short.
@@ -958,6 +970,7 @@ Start with quick clips because they skip research and voice, so the whole path w
 ```bash
 cd pipeline
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
+npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --mood calm   # set the music's mood
 npm run shorts -- --resume <short-id>     # carry on from the stage that failed
 npm run shorts -- --nightly               # pick topics and fill the queue
 npm test                                  # uses fixtures, needs no keys
@@ -1354,6 +1367,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Strae shorts: the music matches one of four moods, picked by Claude or set by a person (section 11) |
 | 2026-12-28 | Strae shorts: a quick clip goes on without a shot that no clip fits, and what a shot must show no longer names the sight (section 11) |
 | 2026-12-28 | Strae shorts: section 11 says which stages are built for quick clips. Added the end card, the close-up look for logos and blocking a short by hand. Quick clips state no facts |
 | 2026-12-28 | Strae shorts: clips that name the place come first, then the city, then tall ones (section 11, stage 5) |

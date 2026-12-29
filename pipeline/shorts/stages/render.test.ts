@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,11 +9,12 @@ import { music, video } from '../config.ts';
 import { ClipUnavailable } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, type RunFfmpeg } from '../lib/ffmpeg.ts';
 import { readJson, saveJson } from '../lib/files.ts';
+import { readTracks } from '../lib/music.ts';
 import type { DrawVideo } from '../lib/remotion.ts';
 import { runShort } from '../run.ts';
 import { colors, shade, textArea } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
-import { chooseTrack, prepareMusic, readTracks, renderStage, type RenderResult } from './render.ts';
+import { prepareMusic, renderStage, type RenderResult } from './render.ts';
 
 const ID = 'tower-20261228';
 const LOUDNESS = { input_i: '-20.50', input_tp: '-3.00', input_lra: '4.00', input_thresh: '-30.60', target_offset: '0.20' };
@@ -28,6 +29,7 @@ function setUp({ frames = '165', sound = true, withMusic = true, badMusic = fals
   if (withMusic) for (const { file } of readTracks()) writeFileSync(join(musicFolder, file), 'music');
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
   const clip = (id: string) => ({ source: 'pixabay', credit: { id, author: `Author ${id}`, url: `https://example.com/${id}` }, license: 'https://example.com/license' });
+  saveJson(join(folder, 'script.json'), {});
   saveJson(join(folder, 'footage-check.json'), { shots: texts.map((screenText, i) => ({ screenText, clip: clip(String(i)) })), checks: [] });
   const shots = ['build/seg-01.mp4', 'build/seg-02.mp4'];
   for (const file of shots) writeFileSync(join(folder, file), file);
@@ -118,11 +120,15 @@ test('a cut that was made from other clips is not drawn', async () => {
   assert.equal(drawn.length, 0);
 });
 
-test('the same short always gets the same track, and different shorts use them all', () => {
-  const tracks = readTracks();
-  assert.equal(chooseTrack(tracks, ID), chooseTrack(tracks, ID));
-  const chosen = new Set(Array.from({ length: 30 }, (_, i) => chooseTrack(tracks, `short-${i}`).file));
-  assert.equal(chosen.size, tracks.length);
+test('the music has the mood of the script, and drawing the short again keeps it', async () => {
+  const { run, folder, result } = setUp();
+  saveJson(join(folder, 'script.json'), { mood: 'epic' });
+  await run();
+  const { track } = result();
+  assert.equal(track.mood, 'epic');
+  rmSync(join(folder, 'render.json'));
+  await run();
+  assert.equal(result().track.file, track.file);
 });
 
 test('words stay on the screen of a tall phone, and off what the app draws', () => {
