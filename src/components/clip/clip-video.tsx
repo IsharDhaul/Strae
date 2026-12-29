@@ -4,7 +4,7 @@
 
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { withTiming, Easing, type SharedValue } from 'react-native-reanimated';
@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { space } from '@/constants/layout';
-import type { Clip, WatchEvent } from '@/lib/shapes';
+import { DataError, type Clip, type WatchEvent } from '@/lib/shapes';
+import { getClipVideo, type ClipVideoFiles } from '@/lib/video';
 
 const UPDATE_SECONDS = 0.25;
 
@@ -36,43 +37,65 @@ export function ClipVideo({ isNear, ...rest }: ClipVideoProps) {
   const [tries, setTries] = useState(0);
   const [drawn, setDrawn] = useState(false);
   const [failed, setFailed] = useState(false);
-  const files = videoFor(clip.videoId);
-  const still = clip.poster?.url ?? files?.still;
+  const [files, setFiles] = useState<ClipVideoFiles | null>(null);
+  const sample = videoFor(clip.videoId);
+  const video = sample?.video ?? files?.video;
+  const pictureUrl = files?.pictureUrl ?? clip.poster?.url;
+  // One name for the picture whichever link it came by, so a new link doesn't load it again.
+  const still = pictureUrl ? { uri: pictureUrl, cacheKey: clip.id } : sample?.still;
 
   // Scrolled away, the player is let go, so the still has to be back before it returns.
-  if (!isNear && (drawn || failed)) {
+  if (!isNear && (drawn || failed || files || tries > 0)) {
     setDrawn(false);
     setFailed(false);
+    setFiles(null);
+    setTries(0);
   }
+
+  const needsLink = isNear && !sample;
+  useEffect(() => {
+    if (!needsLink) return;
+    let isCurrent = true;
+    getClipVideo(clip.id, { isFresh: tries > 0 }).then(
+      (found) => isCurrent && setFiles(found),
+      (error: unknown) => {
+        if (!isCurrent) return;
+        console.warn(`Clip ${clip.id} got no link:`, error instanceof DataError ? error.reason : 'unknown');
+        setFailed(true);
+      },
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [clip.id, needsLink, tries]);
 
   return (
     <View style={styles.fill}>
-      {files && isNear && !failed && (
+      {video && isNear && !failed && (
         <Player
           key={tries}
-          source={files.video}
+          source={video}
           onDrawn={() => setDrawn(true)}
           onFailed={() => setFailed(true)}
           {...rest}
         />
       )}
-      {!drawn && still !== undefined && <Image source={still} contentFit="cover" style={styles.cover} />}
-      {(failed || !files) && (
+      {!drawn && still !== undefined && <Image source={still} cachePolicy="memory" contentFit="cover" style={styles.cover} />}
+      {failed && (
         <View style={styles.failed}>
           <Text type="subhead" color="white">
             This clip didn’t load
           </Text>
-          {files && (
-            <Button
-              label="Try again"
-              kind="secondary"
-              size="medium"
-              onPress={() => {
-                setFailed(false);
-                setTries(tries + 1);
-              }}
-            />
-          )}
+          <Button
+            label="Try again"
+            kind="secondary"
+            size="medium"
+            onPress={() => {
+              setFailed(false);
+              setFiles(null);
+              setTries(tries + 1);
+            }}
+          />
         </View>
       )}
     </View>
@@ -80,7 +103,7 @@ export function ClipVideo({ isNear, ...rest }: ClipVideoProps) {
 }
 
 type PlayerProps = Omit<ClipVideoProps, 'isNear'> & {
-  source: NonNullable<ReturnType<typeof videoFor>>['video'];
+  source: VideoSource;
   onDrawn: () => void;
   onFailed: () => void;
 };
@@ -132,9 +155,10 @@ function Player({ clip, source, isCurrent, isPaused, progress, onWatched, onDraw
     progress.set(startedAgain ? share : withTiming(share, { duration: UPDATE_SECONDS * 1000, easing: Easing.linear }));
   });
 
-  useEventListener(player, 'statusChange', ({ status, error }) => {
+  useEventListener(player, 'statusChange', ({ status }) => {
     if (status !== 'error') return;
-    console.warn(`Clip ${clip.id} didn't play:`, error?.message);
+    // The player's own message is left out, because it can hold the link.
+    console.warn(`Clip ${clip.id} didn't play`);
     onFailed();
   });
 

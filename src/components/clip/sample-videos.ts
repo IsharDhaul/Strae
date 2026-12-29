@@ -1,5 +1,5 @@
-// Test videos kept in the app until clip hosting exists (C3), and then deleted. We drew them in code,
-// so there is no footage to license. C3 changes `videoFor` to ask its playback module instead.
+// Test videos kept in the app until Reels shows real clips (C6), and then deleted. We drew them in code,
+// so there is no footage to license. Real clips play through src/lib/video/ instead.
 
 import type { ImageSource } from 'expo-image';
 import type { VideoSource } from 'expo-video';
@@ -33,7 +33,7 @@ const sampleVideos: Record<string, ClipVideoFiles | undefined> = {
   },
 };
 
-/** Null when there is nothing to play. */
+/** Null for a real clip. */
 export function videoFor(videoId: string): ClipVideoFiles | null {
   return sampleVideos[videoId] ?? null;
 }
