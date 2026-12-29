@@ -842,7 +842,7 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | 3 | Script and shot list | Returns one JSON file in the format below | Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
 | 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code puts clips that name the place first, then the city, then tall ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
-| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one found, which includes the backup search | Gemini Flash-Lite |
+| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one found, which includes the backup search. In a quick clip, a shot with no clip left is left out. The others go on if one still has words and the video lasts at least 8 seconds. A shot left alone is made longer and looked at again over its whole new length. Otherwise the topic is dropped | Gemini Flash-Lite |
 | 7 | Cut | Crops and trims each clip | FFmpeg |
 | 8 | Render | Adds captions, music and the end card, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
@@ -865,7 +865,7 @@ const Segment = z.object({
   screenText: z.string().nullable(),
   query: z.string().min(1),
   backupQuery: z.string().min(1),
-  mustShow: z.string().min(1),
+  mustShow: z.string().min(1),         // the kind of view, never a sight's name
   placeId: z.string().nullable(),      // set when a real place is named
   sourceUrl: z.url().nullable(),       // set when a fact is stated
 });
@@ -898,6 +898,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 - Every fact has a source link, and every named place has an ID from our `places` table.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
 - No black, frozen or blank frames, and no clip used twice. The end card is still and nearly black on purpose, so it is only checked for its wordmark.
+- Every shot of the script is in the video, or was left out for a reason.
 - The video shows the clips and words that were checked, and the footage check has not changed since.
 - Captions match the narration. Quick clips have none, so this waits for lists.
 - Length, size and loudness are within limits.
@@ -1353,6 +1354,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-28 | Strae shorts: a quick clip goes on without a shot that no clip fits, and what a shot must show no longer names the sight (section 11) |
 | 2026-12-28 | Strae shorts: section 11 says which stages are built for quick clips. Added the end card, the close-up look for logos and blocking a short by hand. Quick clips state no facts |
 | 2026-12-28 | Strae shorts: clips that name the place come first, then the city, then tall ones (section 11, stage 5) |
 | 2026-12-28 | AI place suggestions when posting move to later; in Phase 1 AI tags help the reviewer instead. Gemini Embedding 2 for similarity. Travel times are estimates first, then OSRM as a nightly job. One machine runs every nightly job. Video links are signed by a new function, `play-clip` |

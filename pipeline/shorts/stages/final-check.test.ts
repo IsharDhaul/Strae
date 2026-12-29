@@ -12,7 +12,7 @@ import { runShort } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import {
   blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck,
-  loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, shapeCheck, sizeCheck, valuesOf, type Check, type FinalCheckResult,
+  loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, valuesOf, type Check, type FinalCheckResult,
 } from './final-check.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, type FootageCheckResult } from './footage-check.ts';
@@ -50,8 +50,9 @@ function records() {
     file: { url: '', width: 1080, height: 1920, bytes: 1 },
   });
   const footage: FootageCheckResult = {
-    shots: shotList.segments.map(({ screenText, placeId }, i) => ({ seconds: 3, clip: clip(String(i)), file: '', screenText, placeId })),
+    shots: shotList.segments.map(({ screenText, placeId }, i) => ({ shot: i + 1, seconds: 3, clip: clip(String(i)), file: '', screenText, placeId })),
     checks: [0, 1].map((i) => ({ shot: i + 1, clip: `pixabay-${i}`, url: '', problems: [], placeConfirmed: i === 0, reason: '' })),
+    leftOut: [],
     questions: QUESTIONS,
   };
   const render: RenderResult = {
@@ -152,7 +153,33 @@ test('a place that is not ours, not confirmed, or has lost its ID, and words tha
   fails(placesCheck(shotList, { ...footage, checks: footage.checks.map((one) => ({ ...one, placeConfirmed: false })) }, ours), /not confirmed/);
   fails(placesCheck(shotList, { ...footage, shots: [{ ...first, placeId: null }, second] }, ours), /lost the ID/);
   fails(placesCheck(shotList, { ...footage, shots: [first, { ...second, screenText: 'Other words' }] }, ours), /other words/);
-  fails(placesCheck(shotList, { ...footage, shots: [first] }, ours), /another number of shots/);
+});
+
+test('a shot of the script that is missing without a reason, out of order or made up', () => {
+  const { shotList, footage } = records();
+  const [first, second] = footage.shots;
+  const leftOut = [{ shot: 1, reason: 'no clip passed' }];
+  passes(scriptShotsCheck(shotList, footage));
+  passes(scriptShotsCheck(shotList, { ...footage, shots: [second], leftOut }));
+  fails(scriptShotsCheck(shotList, { ...footage, shots: [second] }), /shot 1 is missing without a reason/);
+  fails(scriptShotsCheck(shotList, { ...footage, shots: [second], leftOut: [{ shot: 1, reason: ' ' }] }), /without a reason/);
+  fails(scriptShotsCheck(shotList, { ...footage, leftOut }), /also left out/);
+  fails(scriptShotsCheck(shotList, { ...footage, shots: [second, first] }), /in order/);
+  fails(scriptShotsCheck(shotList, { ...footage, shots: [first, second, { ...second, shot: 3 }] }), /in order/);
+  fails(scriptShotsCheck(shotList, { ...footage, shots: [], leftOut }), /no shots/);
+});
+
+test('a shot after one that was left out is matched with its own line and its own last look', () => {
+  const { shotList, footage } = records();
+  const [first, second] = footage.shots;
+  const later = { ...footage, shots: [second], leftOut: [{ shot: 1, reason: 'no clip passed' }] };
+  for (const one of [placesCheck(shotList, later, new Set()), factsCheck(shotList, later, PLACES), footageCheckedCheck(later)]) passes(one);
+  // Only the named shot is left. Its place was confirmed, so its words are enough.
+  passes(factsCheck(shotList, { ...footage, shots: [first] }, PLACES));
+  fails(factsCheck(shotList, { ...footage, shots: [{ ...first, screenText: null, placeId: null }] }, PLACES), /no words/);
+  // The longer look found a logo that the first one missed.
+  const longer = { ...footage.checks[1], problems: ['shows a logo or advert'] };
+  fails(footageCheckedCheck({ ...later, checks: [...footage.checks, longer] }), /shot 2 shows a logo/);
 });
 
 test('a fact, a voice or a place without its ID', () => {
@@ -243,7 +270,7 @@ test('a short that fails is held back with every reason, and passes once it is f
   saveJson(join(folder, 'footage-check.json'), { ...footage, questions: undefined });
   await assert.rejects(run(), /held back. It failed: Footage was checked, Not blocked by a person/);
   assert.equal(passed(), false);
-  assert.equal(checks().length, 14);
+  assert.equal(checks().length, 15);
   assert.deepEqual(failedIn(checks()), ['Footage was checked', 'Not blocked by a person']);
 
   saveJson(join(folder, 'footage-check.json'), footage);
@@ -269,7 +296,7 @@ test('no check passes when FFmpeg says nothing, and the rest are still reported'
     runFfprobe: async () => '',
   });
   await assert.rejects(run(), /held back/);
-  assert.equal(checks().length, 14);
+  assert.equal(checks().length, 15);
   assert.deepEqual(failedIn(checks()), ['Shape and length', 'Loudness', 'Black or frozen picture', 'Blank picture', 'Same shots as were cut', 'End card']);
 });
 

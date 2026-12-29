@@ -10,7 +10,7 @@ import { scriptModel } from '../config.ts';
 import { readJson } from '../lib/files.ts';
 import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
-import { quickClipProblems, scriptStage, type ScriptResult } from './script.ts';
+import { fallbackProblems, quickClipProblems, scriptStage, type ScriptResult } from './script.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const good = readJson<Anthropic.Message>(join(fixtures, 'claude-quick.json'));
@@ -183,6 +183,8 @@ test('a place only Claude can recognize is caught too', async () => {
 
 const shot = { voice: null, screenText: 'Get up early for this one', query: 'a', backupQuery: 'b', mustShow: 'c', placeId: null, sourceUrl: null };
 
+const listOf = (...segments: ShotList['segments']): ShotList => ({ id: 'x', format: 'quick', city: 'New York', title: 'Bridge', segments });
+
 function problemsWith(change: Partial<ShotList['segments'][number]>): string {
   const segments = [shot, { ...shot, ...change }];
   return quickClipProblems({ id: 'x', format: 'quick', city: 'New York', title: 'Bridge', segments }, [bridge]).join('\n');
@@ -234,6 +236,25 @@ test('ordinary words and names with numbers are not mistaken for problems', () =
 
 test('a clip always keeps some words if a place cannot be confirmed', () => {
   const only = { ...shot, screenText: 'Brooklyn Bridge at dawn', placeId: bridge.id };
-  const problems = quickClipProblems({ id: 'x', format: 'quick', city: 'New York', title: 'Bridge', segments: [only] }, [bridge]);
-  assert.match(problems.join(), /no words/);
+  assert.match(fallbackProblems(listOf(only), [bridge]).join(), /no words/);
+  assert.deepEqual(fallbackProblems(listOf(only, shot), [bridge]), []);
+});
+
+test('what a shot must show never names a sight, so a clip of another one can still be used', () => {
+  const park = { id: 'park', name: 'Park' };
+  const named = (mustShow: string, placeId: string | null) => fallbackProblems(listOf(shot, { ...shot, mustShow, placeId }), [bridge, park]).join();
+  assert.equal(named('A large bridge over water at dawn', bridge.id), '');
+  assert.match(named('The Brooklyn Bridge at dawn', bridge.id), /Shot 2: mustShow names "Brooklyn Bridge"/);
+  assert.match(named('The brooklyn bridge at dawn', null), /mustShow names/);
+  // An ordinary word, unless it is the place of this shot.
+  assert.equal(named('A path in a park', null), '');
+  assert.match(named('A path in a park', 'park'), /mustShow names "Park"/);
+});
+
+test('a shot list whose mustShow names the place goes back', async () => {
+  const draft = JSON.parse(goodText);
+  draft.segments.find(({ placeId }: { placeId: string | null }) => placeId === bridge.id).mustShow = 'The Brooklyn Bridge at dawn.';
+  const { setup, sent } = setUp([answering(JSON.stringify(draft)), good]);
+  await runShort(args, setup);
+  assert.match(String(sent[1].body.messages[0].content), /Describe the kind of view instead/);
 });

@@ -9,7 +9,7 @@ Shots
 - Write 1 to ${quickClip.maxShots} shots. Use more than one only when each shows something different.
 - "query" is a stock video search of 2 to 5 plain words. If the shot is about a real place, put its name and city in the query.
 - "backupQuery" is a broader search for the same kind of shot, for when the first finds nothing.
-- "mustShow" is one sentence saying what has to be visible, so that someone looking at three still frames could say yes or no. Describe things, light and setting, not mood.
+- "mustShow" is one sentence saying what has to be visible, so that someone looking at three still frames could say yes or no. Describe things, light and setting, not mood. Never name a sight in it, or describe what only that sight has. For a shot of a real place, describe the kind of view, such as "a tall tower lit up against a dusk sky". Another check looks for the exact place, and if it isn't confirmed we can still use the clip without its words.
 
 Text on screen ("screenText")
 - At most ${quickClip.maxTextLength} characters, in sentence case. Speak to the traveler. Short, calm and specific. No exclamation marks, emoji, hashtags or quotation marks, and never "we".
