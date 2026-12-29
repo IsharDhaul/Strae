@@ -1,5 +1,6 @@
 // Stage 3 in PRD section 11: Claude writes the shot list. Its answer is checked here, and goes back
-// once with the problems. If it is still wrong, the topic is dropped.
+// once with the problems. If it is still wrong, the topic is dropped. A person still reads every
+// short before it goes live, because no list of words can catch every fact or place.
 
 import { join } from 'node:path';
 
@@ -9,7 +10,7 @@ import { z } from 'zod';
 
 import { normalizeName } from '../../places/clean.ts';
 import { quickClip, scriptModel } from '../config.ts';
-import { ServiceError, ShortsError } from '../lib/errors.ts';
+import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
 import { choosePlaces, readPlaces, type PlaceChoice } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
@@ -17,6 +18,12 @@ import { readSetting } from '../lib/settings.ts';
 import { scriptCorrection, scriptRequest, scriptRules } from '../prompts/script.ts';
 import { ShotList } from '../schema.ts';
 import type { ShortRequest, Stage, StageContext } from './stage.ts';
+
+/** Words the prompt bans because they claim something about a place, and numbers written out. */
+const CLAIMS =
+  /\b(free|quiet|empty|cheap(est)?|famous|since|best|oldest|newest|tallest|highest|biggest|largest|smallest|longest|busiest|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|(twen|thir|for|fif|six|seven|eigh|nine)ty|hundreds?|thousands?|millions?)\b/i;
+/** Capitalized in English, but not places. */
+const DATES = /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?$|^(January|February|March|April|May|June|July|August|September|October|November|December)$/;
 
 /** What Claude fills in. The rest of the shot list never changes for a quick clip, so our code adds it. */
 const Draft = z.object({
@@ -28,6 +35,8 @@ const Draft = z.object({
       backupQuery: z.string(),
       mustShow: z.string(),
       placeId: z.string().nullable(),
+      /** Claude knows "Dumbo" is a place where our code would only see the start of a sentence. */
+      placesNamed: z.array(z.string()),
     }),
   ),
 });
@@ -38,9 +47,9 @@ export const scriptStage: Stage = {
   name: 'script',
   async run(context): Promise<ScriptResult> {
     const { request, folder, log } = context;
-    const places = choosePlaces(readPlaces(context.placesFolder, request.city, request.areaId), request.topic);
+    const places = choosePlaces(readPlaces(context.placesFolder, request.city, request.areaId), request.topic, request.city);
     const ask = scriptRequest(request.topic, request.city, places);
-    const tries = new Tries(context.retryWaitMs);
+    const tries = new Tries(log, context.retryWaitMs);
 
     let message = ask;
     for (let attempt = 1; ; attempt += 1) {
@@ -48,9 +57,9 @@ export const scriptStage: Stage = {
       saveJson(join(folder, `script-answer-${attempt}.json`), answer);
       const { shotList, problems, text } = readAnswer(answer, request, places);
       if (shotList) return { shotList, places };
-      if (attempt === 2 || tries.left <= 0) {
-        throw new ShortsError(`Claude's shot list broke the rules, so this topic is dropped:\n- ${problems.join('\n- ')}`);
-      }
+      const list = `\n- ${problems.join('\n- ')}`;
+      if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
+      if (tries.left <= 0) throw new ShortsError(`Claude's shot list broke the rules, and no tries are left:${list}`);
       log(`The shot list broke ${problems.length} of our rules. Asking Claude to fix it.`);
       message = `${ask}\n\n${scriptCorrection(text, problems)}`;
     }
@@ -102,7 +111,7 @@ export function readAnswer(
   places: PlaceChoice[],
 ): { shotList: ShotList | null; problems: string[]; text: string } {
   const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
-  if (answer.stop_reason === 'refusal') throw new ShortsError('Claude refused to write about this topic.');
+  if (answer.stop_reason === 'refusal') throw new TopicDropped('Claude refused to write about this topic.');
   // With any other stop reason the JSON can be cut short.
   if (answer.stop_reason !== 'end_turn') {
     return { shotList: null, problems: [`The answer was not finished (${answer.stop_reason})`], text };
@@ -115,18 +124,29 @@ export function readAnswer(
     format: request.format,
     city: request.city,
     title: draft.data.title,
-    segments: draft.data.segments.map((segment) => ({ voice: null, ...segment, sourceUrl: null })),
+    segments: draft.data.segments.map(({ placesNamed: _, ...segment }) => ({ voice: null, ...segment, sourceUrl: null })),
   });
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
-  const problems = quickClipProblems(parsed.data, places);
+  const problems = [...quickClipProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
   return { shotList: problems.length === 0 ? parsed.data : null, problems, text };
+}
+
+/** Places Claude says its text names, apart from the one it gave the ID of and that one's city. */
+function undeclaredPlaces({ segments }: z.infer<typeof Draft>, city: string, places: PlaceChoice[]): string[] {
+  return segments.flatMap(({ placeId, placesNamed }, index) => {
+    const place = places.find(({ id }) => id === placeId);
+    const others = placesNamed.filter((name) => !place || (name !== place.name && name !== city));
+    return others.length > 0 ? [`Shot ${index + 1}: placesNamed has a place without its placeId: ${others.join(', ')}`] : [];
+  });
 }
 
 /** The rules for a quick clip that the shot list format itself doesn't hold. */
 export function quickClipProblems({ title, city, segments }: ShotList, places: PlaceChoice[]): string[] {
   const problems: string[] = [];
   if (segments.length > quickClip.maxShots) problems.push(`There are ${segments.length} shots. The most is ${quickClip.maxShots}`);
-  if (/\p{N}/u.test(title)) problems.push('The title has a number in it');
+  // A sight's own name can hold a number.
+  const titleWithoutPlaces = places.reduce((text, { name }) => text.replaceAll(name, 'it'), title);
+  if (/\p{N}/u.test(titleWithoutPlaces)) problems.push('The title has a number in it');
   if (!segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {
     problems.push('No shot has text that names no place, so the clip could end up with no words');
   }
@@ -147,14 +167,18 @@ export function quickClipProblems({ title, city, segments }: ShotList, places: P
     }
     if (screenText.trim() === '') report('screenText is empty. Use null for no text');
     if (screenText.length > quickClip.maxTextLength) report(`screenText is longer than ${quickClip.maxTextLength} characters`);
-    if (/\p{N}/u.test(screenText)) report('screenText has a number in it, which reads as a fact');
     if (screenText.includes('!')) report('screenText has an exclamation mark');
     if (place && !screenText.includes(place.name)) report(`screenText does not name "${place.name}" exactly as listed`);
 
     // Once a sight is confirmed, its city is too. Without one, the city is a place like any other.
     const rest = place ? screenText.replaceAll(place.name, 'it').replaceAll(city, 'it') : screenText;
-    const others = [...places.map(({ name }) => name), ...(place ? [] : [city])];
+    if (/\p{N}/u.test(rest)) report('screenText has a number in it, which reads as a fact');
+    const claim = CLAIMS.exec(rest)?.[0];
+    if (claim) report(`"${claim}" in screenText reads as a fact`);
+    // One word, such as a park called "Park" or a city called "Nice", can also be an ordinary word.
+    const others = [...places.map(({ name }) => name), city].filter((name) => normalizeName(name).includes(' '));
     const named = [...others.filter((name) => includesName(rest, name)), ...capitalized(rest)];
+    if (new RegExp(`(^|[^\\p{L}])${RegExp.escape(city)}([^\\p{L}]|$)`, 'u').test(rest)) named.push(city);
     if (named.length > 0) report(`screenText names a place without its placeId: ${[...new Set(named)].join(', ')}`);
   });
   return problems;
@@ -166,7 +190,7 @@ function includesName(text: string, name: string): boolean {
 
 /**
  * Words that look like names. Our text is in sentence case, so a capital anywhere but at the start
- * of a sentence is a name. This catches places that are not on our list.
+ * of a sentence is a name, and so is one inside a word. This catches places that are not on our list.
  */
 function capitalized(text: string): string[] {
   let atStart = true;
@@ -174,7 +198,7 @@ function capitalized(text: string): string[] {
   for (const word of text.split(/\s+/).filter(Boolean)) {
     const letters = word.replace(/[^\p{L}'’]/gu, '');
     const isPronoun = /^I(['’]|$)/.test(letters);
-    if (!isPronoun && (/^\p{Lu}{2}/u.test(letters) || (!atStart && /^\p{Lu}/u.test(letters)))) names.push(letters);
+    if (!isPronoun && !DATES.test(letters) && (/.\p{Lu}/u.test(letters) || (!atStart && /^\p{Lu}/u.test(letters)))) names.push(letters);
     atStart = /[.?…:]$/.test(word);
   }
   return names;

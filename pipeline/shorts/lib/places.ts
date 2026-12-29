@@ -36,15 +36,17 @@ export function readPlaces(folder: string, city: string, areaId: string | null):
 /**
  * Sights with most of their name in the topic, then the area's landmarks. Overture does not say how
  * famous a place is, and a looser match brings in dozens of obscure ones. The prompt also asks
- * Claude to use only a place it knows is famous.
+ * Claude to use only a place it knows is famous. The city's own name says nothing about which sight
+ * is meant, so it doesn't count.
  */
-export function choosePlaces({ area, places }: SavedPlaces, topic: string): PlaceChoice[] {
-  const topicWords = new Set(wordsOf(topic));
+export function choosePlaces({ area, places }: SavedPlaces, topic: string, city: string): PlaceChoice[] {
+  const cityWords = new Set(wordsOf(city));
+  const topicWords = new Set(wordsOf(topic).filter((word) => !cityWords.has(word)));
   const landmarks = new Set(area.landmarks.map(normalizeName));
   const ranked = places
     .filter((place) => sightKinds.has(place.kind))
     .map((place) => {
-      const words = wordsOf(place.name);
+      const words = wordsOf(place.name).filter((word) => !cityWords.has(word));
       const shared = words.filter((word) => topicWords.has(word)).length;
       return { place, shared, share: shared / Math.max(words.length, 1), isLandmark: landmarks.has(normalizeName(place.name)) };
     })
@@ -52,12 +54,18 @@ export function choosePlaces({ area, places }: SavedPlaces, topic: string): Plac
     .sort((a, b) => b.shared - a.shared || b.share - a.share || b.place.confidence - a.place.confidence);
 
   // One entry per name. Overture can list a sight twice, and the most trusted copy comes first.
-  const byName = new Map<string, PlaceChoice>();
-  for (const { place } of ranked) {
-    const key = normalizeName(place.name);
-    if (!byName.has(key)) byName.set(key, { id: place.overtureId, name: place.name });
+  const byName = new Map<string, (typeof ranked)[number]>();
+  for (const entry of ranked) {
+    const key = normalizeName(entry.place.name);
+    if (!byName.has(key)) byName.set(key, entry);
   }
-  return [...byName.values()].slice(0, MAX_PLACES);
+  // Landmarks are the best known, so a topic with many matches must not push them out.
+  const chosen = [...byName.values()];
+  let room = MAX_PLACES - chosen.filter(({ isLandmark }) => isLandmark).length;
+  return chosen
+    .filter(({ isLandmark }) => isLandmark || room-- > 0)
+    .slice(0, MAX_PLACES)
+    .map(({ place }) => ({ id: place.overtureId, name: place.name }));
 }
 
 function wordsOf(text: string): string[] {

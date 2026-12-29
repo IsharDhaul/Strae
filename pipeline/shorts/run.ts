@@ -1,5 +1,5 @@
 // Makes one short. Each stage saves its answer in shorts/work/<short-id>/, which git ignores, and a
-// stage whose answer is already there is skipped. That is how --resume starts where it failed.
+// stage whose answer is already there is skipped. That is how --resume starts where it failed. A dropped topic can't be resumed.
 //
 //   npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { normalizeName } from '../places/clean.ts';
-import { printable, ShortsError } from './lib/errors.ts';
+import { printable, ShortsError, TopicDropped } from './lib/errors.ts';
 import { fileExists, readJson, saveJson } from './lib/files.ts';
 import { readCap } from './lib/settings.ts';
 import { Spending } from './lib/spending.ts';
@@ -19,6 +19,7 @@ import { scriptStage } from './stages/script.ts';
 import type { ShortRequest, Stage, StageContext } from './stages/stage.ts';
 
 const stages: Stage[] = [scriptStage];
+const DROPPED = 'dropped.json';
 
 type Setup = Pick<StageContext, 'placesFolder' | 'env' | 'log' | 'fetch' | 'retryWaitMs'> & { workFolder: string; today: Date };
 
@@ -40,6 +41,10 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
     try {
       saveJson(file, await stage.run({ ...setup, request, folder, spending }));
     } catch (error) {
+      if (error instanceof TopicDropped) {
+        saveJson(join(folder, DROPPED), { stage: stage.name, reason: error.message });
+        throw error;
+      }
       setup.log(`${stage.name}: failed. To carry on from here: npm run shorts -- --resume ${request.id}`);
       throw error;
     }
@@ -54,6 +59,9 @@ function readRequest(args: string[], { workFolder, today }: Setup): ShortRequest
   if (options.resume !== undefined) {
     const file = join(workFolder, options.resume, 'request.json');
     if (!/^[a-z0-9-]+$/.test(options.resume) || !fileExists(file)) throw new ShortsError('There is no short with that ID.');
+    if (fileExists(join(workFolder, options.resume, DROPPED))) {
+      throw new ShortsError('That topic was dropped, so it can\'t be resumed. Start it again with --topic, or try another.');
+    }
     return readJson(file);
   }
   const topic = options.topic?.trim();

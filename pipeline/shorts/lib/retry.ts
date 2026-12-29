@@ -6,9 +6,11 @@ import { ServiceError } from './errors.ts';
 /** Counts every call one stage makes, so a busy service and a bad answer share the same two retries. */
 export class Tries {
   #used = 0;
+  readonly #log: (line: string) => void;
   readonly #waitMs: number;
 
-  constructor(waitMs: number = RETRY_WAIT_MS) {
+  constructor(log: (line: string) => void, waitMs: number = RETRY_WAIT_MS) {
+    this.#log = log;
     this.#waitMs = waitMs;
   }
 
@@ -24,6 +26,7 @@ export class Tries {
         return await make();
       } catch (error) {
         if (!(error instanceof ServiceError) || !error.canRetry || this.left <= 0) throw error;
+        this.#log(`${error.message}. Trying again.`);
         await wait(this.#waitMs * 2 ** (this.#used - 1));
       }
     }

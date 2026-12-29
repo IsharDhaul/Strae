@@ -22,6 +22,7 @@ Naming places
 - To name a place, set "placeId" to its ID from the list and write its name in "screenText" exactly as listed.
 - When "placeId" is null, "screenText" must not name any place at all: no sight, street, neighborhood, river or city.
 - Set "placeId" only on a shot whose text names that place.
+- In "placesNamed", list every place "screenText" names, exactly as written there, including any street, neighborhood, river or city. Use an empty list if it names none.
 - At least one shot must have text and a null "placeId". We remove a place's name if the footage can't be confirmed, and the clip still needs words then. A clip with one shot therefore names no place.
 
 "title" is a short label for our own list, in sentence case, with no numbers.`;

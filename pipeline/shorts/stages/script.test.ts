@@ -94,6 +94,9 @@ test('a second bad shot list drops the topic, and nothing is saved as done', asy
   await assert.rejects(runShort(args, setup), /topic is dropped/);
   assert.equal(sent.length, 2);
   assert.ok(!readdirSync(join(workFolder, 'brooklyn-bridge-at-sunrise-20261228')).includes('script.json'));
+  // Resuming would only pay for the same topic again.
+  await assert.rejects(runShort(['--resume', 'brooklyn-bridge-at-sunrise-20261228'], setup), /was dropped/);
+  assert.equal(sent.length, 2);
 });
 
 test('an unfinished answer is not trusted, even if it looks right', async () => {
@@ -109,9 +112,10 @@ test('a refusal stops at once', async () => {
 });
 
 test('busy answers and bad answers together never make more than three calls', async () => {
-  const { setup, sent } = setUp([529, 529, tooManyShots, good]);
-  await assert.rejects(runShort(args, setup), /topic is dropped/);
+  const { setup, sent, lines } = setUp([529, 529, tooManyShots, good]);
+  await assert.rejects(runShort(args, setup), /no tries are left/);
   assert.equal(sent.length, 3);
+  assert.equal(lines.filter((line) => line.includes('error 529')).length, 2);
 });
 
 test('--resume starts at the stage that failed, and skips finished ones', async () => {
@@ -165,6 +169,15 @@ test('unknown formats, missing topics and unsafe IDs are turned down', async () 
   await assert.rejects(runShort(['--colour', 'red'], setup), /colour/);
 });
 
+test('a place only Claude can recognize is caught too', async () => {
+  const draft = JSON.parse(goodText);
+  const neutral = draft.segments.find(({ placeId }: { placeId: string | null }) => placeId === null);
+  Object.assign(neutral, { screenText: 'Dumbo at dawn, before anyone else', placesNamed: ['Dumbo'] });
+  const { setup, sent } = setUp([answering(JSON.stringify(draft)), good]);
+  await runShort(args, setup);
+  assert.match(String(sent[1].body.messages[0].content), /without its placeId: Dumbo/);
+});
+
 const shot = { voice: null, screenText: 'Get up early for this one', query: 'a', backupQuery: 'b', mustShow: 'c', placeId: null, sourceUrl: null };
 
 function problemsWith(change: Partial<ShotList['segments'][number]>): string {
@@ -182,7 +195,7 @@ test('text that follows the rules passes', () => {
 });
 
 test('a place is named only with its ID', () => {
-  for (const screenText of ['brooklyn bridge at dawn', 'Dawn in New York', 'Coffee in Dumbo first', 'DUMBO at dawn']) {
+  for (const screenText of ['brooklyn bridge at dawn', 'Dawn in New York', 'New York at dawn', 'Coffee in Dumbo first', 'DUMBO at dawn', 'SoHo in the rain']) {
     assert.match(problemsWith({ screenText }), /names a place without its placeId/, screenText);
   }
   assert.match(problemsWith({ screenText: 'Brooklyn Bridge from Dumbo', placeId: bridge.id }), /placeId: Dumbo/);
@@ -193,11 +206,25 @@ test('a place is named only with its ID', () => {
 
 test('facts, voice, long text and long searches are caught', () => {
   assert.match(problemsWith({ screenText: 'Open since 1883' }), /number/);
+  for (const screenText of ['Free all day', 'The oldest in town', 'Here since forever', 'Three miles of path', 'Eighteen steps up']) {
+    assert.match(problemsWith({ screenText }), /reads as a fact/, screenText);
+  }
   assert.match(problemsWith({ screenText: 'Go now!' }), /exclamation/);
   assert.match(problemsWith({ screenText: 'a'.repeat(61) }), /longer than 60/);
   assert.match(problemsWith({ query: 'a'.repeat(101) }), /longer than 100/);
   assert.match(problemsWith({ voice: 'Hello' }), /no voice/);
   assert.match(problemsWith({ sourceUrl: 'https://example.com' }), /no source/);
+});
+
+test('ordinary words and names with numbers are not mistaken for problems', () => {
+  const places = [bridge, { id: 'park', name: 'Park' }, { id: 'memorial', name: '9/11 Memorial & Museum' }];
+  const check = (city: string, title: string, screenText: string, placeId: string | null = null) =>
+    quickClipProblems({ id: 'x', format: 'quick', city, title, segments: [shot, { ...shot, screenText, placeId }] }, places);
+  assert.deepEqual(check('New York', 'Park', 'A slow morning in the park'), []);
+  assert.deepEqual(check('New York', 'Park', 'Save this for a slow Sunday'), []);
+  assert.deepEqual(check('Nice', 'Morning', 'A nice slow morning'), []);
+  assert.deepEqual(check('New York', '9/11 Memorial & Museum at dusk', '9/11 Memorial & Museum at dusk', 'memorial'), []);
+  assert.match(check('Lisbon', 'Morning', 'Lisbon wakes up slowly').join(), /Lisbon/);
 });
 
 test('a clip always keeps some words if a place cannot be confirmed', () => {

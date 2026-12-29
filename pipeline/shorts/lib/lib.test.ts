@@ -47,6 +47,8 @@ test('a call the service refused costs nothing', async () => {
   const file = join(newFolder(), 'spend.json');
   await assert.rejects(new Spending(file, 1).pay('call', 0.5, () => Promise.reject(new ServiceError('Claude', 429))));
   assert.equal(new Spending(file, 1).total, 0);
+  await assert.rejects(new Spending(file, 1).pay('call', 0.5, () => Promise.reject(new ServiceError('Claude', 529))));
+  assert.equal(new Spending(file, 1).total, 0);
 });
 
 test('the cap has to be a number above 0', () => {
@@ -59,7 +61,7 @@ test('the cap has to be a number above 0', () => {
 test('a busy service is tried three times, and a refusal once', async () => {
   for (const [status, expected] of [[529, 3], [undefined, 3], [401, 1]] as const) {
     let calls = 0;
-    const call = new Tries(0).call(() => {
+    const call = new Tries(() => {}, 0).call(() => {
       calls += 1;
       return Promise.reject(new ServiceError('Claude', status));
     });
@@ -77,7 +79,7 @@ test('a key is never printed, not even inside an unexpected error', () => {
 });
 
 test('places that fit the topic come first, then landmarks, and nothing else', () => {
-  const names = choosePlaces(saved, 'Brooklyn Bridge at sunrise').map(({ name }) => name);
+  const names = choosePlaces(saved, 'Brooklyn Bridge at sunrise', 'New York').map(({ name }) => name);
   assert.deepEqual(names, ['Brooklyn Bridge', 'Castelo de São Jorge']);
 });
 
@@ -88,13 +90,22 @@ test('a sight listed twice is sent once, as its most trusted copy, and a busines
     place('Old Bridge', { overtureId: 'restaurant', confidence: 1, kind: 'food' }),
     place('Glide at Old Bridge Park Rink'),
   ];
-  const chosen = choosePlaces({ area: { ...saved.area, landmarks: [] }, places }, 'the old bridge');
+  const chosen = choosePlaces({ area: { ...saved.area, landmarks: [] }, places }, 'the old bridge', 'Lisbon');
   assert.deepEqual(chosen, [{ id: 'right-spot', name: 'Old Bridge' }]);
 });
 
-test('Claude never gets more than a short list', () => {
-  const places = Array.from({ length: 40 }, (_, i) => place(`Old Bridge ${'abcdefghijklmnopqrstuvwxyz'[i % 26]}${i}`));
-  assert.equal(choosePlaces({ ...saved, places }, 'old bridge').length, MAX_PLACES);
+test('Claude never gets more than a short list, and landmarks always fit in it', () => {
+  const places = Array.from({ length: 40 }, (_, i) => place(`Old Bridge n${i}`));
+  const chosen = choosePlaces({ ...saved, places: [...places, saved.places[0]] }, 'old bridge', 'Lisbon');
+  assert.equal(chosen.length, MAX_PLACES);
+  assert.equal(chosen.at(-1)?.name, 'Castelo de São Jorge');
+});
+
+test("the city's own name does not make a place fit the topic", () => {
+  const places = ['New York', 'Atlas New York', 'New York Public Library'].map((name) => place(name));
+  const names = (topic: string) => choosePlaces({ ...saved, places }, topic, 'New York').map(({ name }) => name);
+  assert.deepEqual(names('New York skyline at night'), []);
+  assert.deepEqual(names('New York public library'), ['New York Public Library']);
 });
 
 test('saved places are found by city or by area ID, and never outside their folder', () => {

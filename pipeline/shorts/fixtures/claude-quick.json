@@ -11,7 +11,7 @@
     },
     {
       "type": "text",
-      "text": "{\"title\":\"Brooklyn Bridge first light\",\"segments\":[{\"screenText\":\"Watch the sky wake up behind the cables\",\"query\":\"bridge cables sunrise sky\",\"backupQuery\":\"suspension bridge silhouette dawn\",\"mustShow\":\"Suspension bridge cables are seen against an orange or pink low-sun sky.\",\"placeId\":null},{\"screenText\":\"Morning on Brooklyn Bridge, take it slow\",\"query\":\"Brooklyn Bridge New York sunrise\",\"backupQuery\":\"Brooklyn Bridge New York morning\",\"mustShow\":\"The Brooklyn Bridge, with its stone towers and pointed arches, is visible in warm low sunlight or a dawn sky.\",\"placeId\":\"ca930aec-061f-4f5c-8e2e-701f24459466\"}]}"
+      "text": "{\"title\":\"Brooklyn Bridge at sunrise\",\"segments\":[{\"screenText\":\"Brooklyn Bridge, as the sky slowly warms\",\"query\":\"Brooklyn Bridge sunrise New York\",\"backupQuery\":\"suspension bridge sunrise city\",\"mustShow\":\"The Brooklyn Bridge with its stone arched towers and cables against an orange or pink sunrise sky.\",\"placeId\":\"ca930aec-061f-4f5c-8e2e-701f24459466\",\"placesNamed\":[\"Brooklyn Bridge\"]},{\"screenText\":\"Walk slowly and let the morning find you\",\"query\":\"Brooklyn Bridge walkway morning New York\",\"backupQuery\":\"bridge walkway cables morning light\",\"mustShow\":\"A wooden plank bridge walkway with steel cables overhead, lit by low warm sunlight.\",\"placeId\":null,\"placesNamed\":[]}]}"
     }
   ],
   "container": null,
@@ -19,16 +19,16 @@
   "stop_sequence": null,
   "stop_details": null,
   "usage": {
-    "input_tokens": 1384,
+    "input_tokens": 1490,
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "cache_creation": {
       "ephemeral_5m_input_tokens": 0,
       "ephemeral_1h_input_tokens": 0
     },
-    "output_tokens": 327,
+    "output_tokens": 425,
     "output_tokens_details": {
-      "thinking_tokens": 53
+      "thinking_tokens": 120
     },
     "service_tier": "standard",
     "inference_geo": "global",
