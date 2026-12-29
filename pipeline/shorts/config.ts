@@ -11,6 +11,28 @@ export const scriptModel = {
   maxOutputTokens: 6000,
 } as const;
 
+export const footageCheck = {
+  name: 'gemini-3.5-flash-lite',
+  /**
+   * Whether our Gemini key is on Google's free plan. Change it to 'paid' if billing is turned on, or
+   * the spending cap misses what the calls cost. On the free plan Google may train on what we send,
+   * so clips whose author said no to AI training are left out.
+   */
+  plan: 'free' as 'free' | 'paid',
+  inputPrice: 0.3,
+  outputPrice: 2.5,
+  thinking: 'medium',
+  /** Three frames are about 3,400. */
+  maxInputTokens: 10_000,
+  maxOutputTokens: 4000,
+  /** Our own limits. Google shows the real ones only at https://aistudio.google.com/rate-limit. */
+  callsPerMinute: 6,
+  callsPerDay: 100,
+  /** How many clips are looked at for one shot before giving up. */
+  clipsPerShot: 3,
+  frameWidth: 720,
+} as const;
+
 /** The first try and at most two retries (PRD section 11, Rules). */
 export const MAX_TRIES = 3;
 /** Doubles after each failed try. */
@@ -39,6 +61,8 @@ export const footage = {
   resultsPerSearch: 200,
   /** Pixabay's own rule. */
   keepSearchHours: 24,
+  /** Where in a clip we start. */
+  startSeconds: 0.5,
   /** A clip must run at least this much longer than its shot. */
   spareSeconds: 1,
   /** A clip is not used again for the same city within this time. */

@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { normalizeName } from '../../places/clean.ts';
-import { footage, shotSeconds } from '../config.ts';
+import { footage, footageCheck, shotSeconds } from '../config.ts';
 import { downloadVideo } from '../lib/download.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { readJson } from '../lib/files.ts';
@@ -33,7 +33,11 @@ export const footageStage: Stage = {
     const seconds = shotSeconds[shotList.segments.length];
     const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
     const canUse = (clip: FoundClip) =>
-      clip.seconds >= seconds + footage.spareSeconds && clip.file.bytes <= footage.maxBytes && !used.has(clipKey(clip));
+      clip.seconds >= seconds + footage.spareSeconds &&
+      clip.file.bytes <= footage.maxBytes &&
+      !used.has(clipKey(clip)) &&
+      // The footage check would send its frames to Google, which may train on them.
+      !(footageCheck.plan === 'free' && clip.noAiTraining);
 
     let optionsPerShot: FoundClip[][] = [];
     for (const { query, backupQuery, placeId } of shotList.segments) {
@@ -62,14 +66,20 @@ function fileOf(clip: FoundClip): string {
   return join('raw', `${clipKey(clip)}.mp4`);
 }
 
+/** Downloads a clip, unless it is already there, and returns where it is inside the short's folder. */
+export async function downloadClip({ folder, fetch }: StageContext, tries: Tries, clip: FoundClip): Promise<string> {
+  await tries.call(() => downloadVideo('Pixabay', clip.file.url, join(folder, fileOf(clip)), fetch));
+  return fileOf(clip);
+}
+
 /** Returns the first clip that can't be had, if there is one. */
-async function downloadAll({ folder, fetch, log }: StageContext, tries: Tries, clips: FoundClip[]): Promise<FoundClip | null> {
+async function downloadAll(context: StageContext, tries: Tries, clips: FoundClip[]): Promise<FoundClip | null> {
   for (const clip of clips) {
     try {
-      await tries.call(() => downloadVideo('Pixabay', clip.file.url, join(folder, fileOf(clip)), fetch));
+      await downloadClip(context, tries, clip);
     } catch (error) {
       if (!(error instanceof ClipUnavailable)) throw error;
-      log(`${clip.credit.url}: ${error.message}. Choosing again.`);
+      context.log(`${clip.credit.url}: ${error.message}. Choosing again.`);
       return clip;
     }
   }

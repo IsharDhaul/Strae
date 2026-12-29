@@ -33,6 +33,7 @@ const Answer = z.object({
       tags: z.string(),
       // Not in the docs, so they may be missing one day.
       isAiGenerated: z.boolean().optional(),
+      noAiTraining: z.boolean().optional(),
       heading: z.string().optional(),
       description: z.string().optional(),
     }),
@@ -99,6 +100,7 @@ function toClip(hit: Hit): FoundClip | null {
     license: LICENSE,
     seconds: hit.duration,
     about: [hit.heading, hit.tags, hit.description].filter(Boolean).join('. '),
+    noAiTraining: hit.noAiTraining ?? false,
     file: { url: file.url, width: file.width, height: file.height, bytes: file.size },
   };
 }
