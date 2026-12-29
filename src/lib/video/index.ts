@@ -10,10 +10,12 @@ import { supabase } from '../supabase';
 import { keepLinks, type PicturesAnswer, type VideoAnswer } from './links';
 
 const MAX_WAIT_MS = 10_000;
+/** Shorter, because search results and chats wait for their pictures. */
+const MAX_PICTURES_WAIT_MS = 3000;
 
 const links = keepLinks({
-  video: (clipId) => askForLinks<VideoAnswer>({ clipId }),
-  pictures: (clipIds) => askForLinks<PicturesAnswer>({ clipIds }),
+  video: (clipId) => askForLinks<VideoAnswer>({ clipId }, MAX_WAIT_MS),
+  pictures: (clipIds) => askForLinks<PicturesAnswer>({ clipIds }, MAX_PICTURES_WAIT_MS),
 });
 
 export type ClipVideoFiles = { video: VideoSource; pictureUrl: string };
@@ -39,8 +41,8 @@ supabase.auth.onAuthStateChange((_event, session) => {
   personId = nextId;
 });
 
-async function askForLinks<T>(body: { clipId: string } | { clipIds: string[] }): Promise<T> {
-  const { data, error } = await supabase.functions.invoke<T>('play-clip', { body, timeout: MAX_WAIT_MS });
+async function askForLinks<T>(body: { clipId: string } | { clipIds: string[] }, timeout: number): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>('play-clip', { body, timeout });
   if (error || !data) throw new DataError(reasonFor(error));
   return data;
 }

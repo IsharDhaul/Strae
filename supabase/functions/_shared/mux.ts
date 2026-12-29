@@ -68,12 +68,18 @@ export function signLinks(
 ): { video: string; picture: string } {
   const expires = Math.floor(now.getTime() / 1000) + linkSeconds;
   const video = signToken(key, { sub: playbackId, aud: 'v', exp: expires });
-  // Mux refuses a signed link with the second in the address, so it goes inside the token.
-  const picture = signToken(key, { sub: playbackId, aud: 't', exp: expires, time: coverSecond ?? 0 });
   return {
     video: `https://stream.mux.com/${playbackId}.m3u8?token=${video}`,
-    picture: `https://image.mux.com/${playbackId}/thumbnail.jpg?token=${picture}`,
+    picture: signPicture(key, playbackId, coverSecond, now),
   };
+}
+
+/** Only the picture, for lists: signing takes processor time, and a function gets little of it. */
+export function signPicture(key: MuxSigningKey, playbackId: string, coverSecond: number | null = null, now = new Date()): string {
+  const expires = Math.floor(now.getTime() / 1000) + linkSeconds;
+  // Mux refuses a signed link with the second in the address, so it goes inside the token.
+  const picture = signToken(key, { sub: playbackId, aud: 't', exp: expires, time: coverSecond ?? 0 });
+  return `https://image.mux.com/${playbackId}/thumbnail.jpg?token=${picture}`;
 }
 
 /** Whether Mux sent this text, and sent it recently. `text` has to be the body exactly as it arrived. */

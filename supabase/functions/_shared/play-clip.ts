@@ -1,7 +1,7 @@
 // Which links someone gets for the clips they ask for. The database decides which clips they may see.
 // This only holds back the ones that must not play, such as their own removed clips.
 
-import { type MuxSigningKey, linkSeconds, signLinks } from './mux.ts';
+import { type MuxSigningKey, linkSeconds, signLinks, signPicture } from './mux.ts';
 import type { ClipStatus } from './video-webhook.ts';
 
 /** The same as `readClips` in the app. */
@@ -31,18 +31,20 @@ export async function playClip(text: string, reader: Reader, key: MuxSigningKey,
     // Anything that is not an ID can't be a clip, and the database would refuse the whole question.
     const ids = wanted.clipIds.filter((id) => uuid.test(id));
     const clips = ids.length > 0 ? await reader.findClips(ids) : [];
-    const links = clips.flatMap(({ id, status, video_playback_id: playbackId, cover_second: coverSecond }) =>
-      playbackId && playable.includes(status) ? [{ id, ...signLinks(key, playbackId, coverSecond, now) }] : [],
+    const shown = clips.flatMap(({ id, status, video_playback_id: playbackId, cover_second: coverSecond }) =>
+      playbackId && playable.includes(status) ? [{ id, playbackId, coverSecond }] : [],
     );
 
     if (wanted.isList) {
-      const pictures = Object.fromEntries(links.map(({ id, picture }) => [id, picture]));
+      const pictures = Object.fromEntries(
+        shown.map(({ id, playbackId, coverSecond }) => [id, signPicture(key, playbackId, coverSecond, now)]),
+      );
       return { status: 200, body: { pictures, secondsLeft: linkSeconds } };
     }
     // The same for a clip that doesn't exist, so nobody learns that a hidden one does.
-    if (!links[0]) return refuse(404, 'not found');
-    const { video, picture } = links[0];
-    return { status: 200, body: { video, picture, secondsLeft: linkSeconds } };
+    if (!shown[0]) return refuse(404, 'not found');
+    const links = signLinks(key, shown[0].playbackId, shown[0].coverSecond, now);
+    return { status: 200, body: { ...links, secondsLeft: linkSeconds } };
   } catch (error) {
     console.error('Could not make links', error instanceof Error ? error.message : 'unknown');
     return refuse(500, 'failed');
