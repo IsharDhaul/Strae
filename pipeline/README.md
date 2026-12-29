@@ -152,9 +152,38 @@ It only works when you start a short, not with `--resume`.
 - To block a short yourself, put `not-for-publishing.json` in its folder, with `{ "reason": "…" }`. Then use `--resume`, which takes its pass away.
 - If the footage questions have changed since a short was made, delete `footage-check.json`, `cut.json` and `render.json` from its folder and use `--resume`. That checks the clips again and can pick other ones.
 
+### Sending a short to Mux
+
+Once you have watched a short and like it, this sends it to Mux, our video host. Its clip then waits for review. This command never makes a clip live.
+
+```sh
+npm run send -- <short-id>
+```
+
+It needs `EXPO_PUBLIC_SUPABASE_URL` (for the private database that is `http://127.0.0.1:54321`), `SUPABASE_SECRET_KEY`, `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET` in `.env`, and the city list in the database (`npm run load -- --cities-only`). It takes only a short with a `final-check.json` and no `not-for-publishing.json`.
+
+`video-webhook` has to be running **before** you send, because it saves the finished video on the clip. For the private database, keep these open in two other terminals, both from the top of the repo:
+
+```sh
+npm run db -- functions serve video-webhook --no-verify-jwt --env-file .env
+mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
+```
+
+- The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
+- The clip has no caption. The reviewer writes it.
+- If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
+
+**Don't use `--real` yet.** It sends to the real project, and has to wait until `video-webhook` is deployed there and added in Mux. Before that, Mux has nobody to tell that the video is ready, and the clip stays `uploading` for good.
+
+**If a clip is stuck,** the command says that Mux has the video ready but its message has not reached the database. Running it again won't fix that.
+
+- **Private database:** first start the two commands above. Mux's message is not sent again, so delete the clip's row (its ID is the first line the command prints) and send the short again. The first video stays in Mux until you delete it on Mux's website.
+- **Real project:** don't delete anything. Mux tries a message again for a while if `video-webhook` answered with an error, so check that function's logs first.
+
 | File or folder in `shorts/` | What it is |
 |---|---|
 | `run.ts` | Runs the stages in order |
+| `send.ts` | Sends a finished short to Mux |
 | `config.ts` | Every model name, price and limit |
 | `schema.ts` | The shot list format: the file that says what each shot shows and says |
 | `stages/` | One file per stage |

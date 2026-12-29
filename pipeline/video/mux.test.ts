@@ -3,12 +3,19 @@ import { createHmac, createVerify, generateKeyPairSync } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
 
 import {
+  cancelUpload,
   checkSignature,
   createUploadLink,
   deleteVideo,
+  findUpload,
   signLinks,
+  videoStatus,
 } from '../../supabase/functions/_shared/mux.ts';
+import tooLate from './saved/upload-cancel-too-late.json' with { type: 'json' };
+import uploadDone from './saved/upload-done.json' with { type: 'json' };
 import uploadLink from './saved/upload-link.json' with { type: 'json' };
+import uploadWaiting from './saved/upload-waiting.json' with { type: 'json' };
+import videoReady from './saved/video-status-ready.json' with { type: 'json' };
 
 const token = { id: 'sample-id', secret: 'sample-secret' };
 const now = new Date('2026-12-29T12:00:00Z');
@@ -58,6 +65,31 @@ test('deletes a video, and one already gone counts as deleted', async (t) => {
   t.mock.restoreAll();
   fakeMux(t, 500);
   await assert.rejects(deleteVideo(token, 'sample-asset'));
+});
+
+test('says whether Mux has the file of an upload yet', async (t) => {
+  const calls = fakeMux(t, 200, uploadWaiting);
+  assert.deepEqual(await findUpload(token, 'sample-upload'), { isWaiting: true, videoId: null });
+  assert.equal(calls[0].url, 'https://api.mux.com/video/v1/uploads/sample-upload');
+  t.mock.restoreAll();
+  fakeMux(t, 200, uploadDone);
+  assert.deepEqual(await findUpload(token, 'sample-upload'), { isWaiting: false, videoId: 'sample-asset' });
+  t.mock.restoreAll();
+  fakeMux(t, 200, videoReady);
+  assert.equal(await videoStatus(token, 'sample-asset'), 'ready');
+});
+
+test('cancels an upload, and says when it is too late', async (t) => {
+  const calls = fakeMux(t, 200, uploadWaiting);
+  assert.equal(await cancelUpload(token, 'sample-upload'), true);
+  assert.equal(calls[0].url, 'https://api.mux.com/video/v1/uploads/sample-upload/cancel');
+  assert.equal(calls[0].init.method, 'PUT');
+  t.mock.restoreAll();
+  fakeMux(t, 400, tooLate);
+  assert.equal(await cancelUpload(token, 'sample-upload'), false);
+  t.mock.restoreAll();
+  fakeMux(t, 500);
+  await assert.rejects(cancelUpload(token, 'sample-upload'));
 });
 
 test('signed links carry the right claims and end after an hour', () => {
