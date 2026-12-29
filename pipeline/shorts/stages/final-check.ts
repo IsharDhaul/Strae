@@ -6,7 +6,7 @@ import { rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { finalCheck, music, video } from '../config.ts';
-import { cityLabelFor, lastLook, proofText } from '../lib/city-label.ts';
+import { cityLabelFor, labelProblems, lastLook, proofText } from '../lib/city-label.ts';
 import { ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg, type VideoFacts } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
@@ -62,7 +62,7 @@ export const finalCheckStage: Stage = {
       footageCheckedCheck(footage),
       repeatCheck(footage),
       placesCheck(shotList, footage, placeIds),
-      cityLabelCheck(footage, render, homeOf(saved.area, request.city), sightsOf(saved.area, places)),
+      cityLabelCheck(footage, render, homeOf(saved.area, request.city), sightsOf(saved.area)),
       factsCheck(shotList, footage, places),
       licenseCheck(footage, render, readTracks()),
       moodCheck(mood ?? OLD_MOOD, render, readTracks()),
@@ -273,7 +273,7 @@ export function cityLabelCheck(footage: FootageCheckResult, { cityLabel: drawn =
   const found = saved ? `${saved.text ?? `none, because ${saved.reason}`}. ${saved.proofs.map(proofText).join('. ')}` : 'none, from before there was a label';
   return check('City label', found, [
     drawn !== (saved?.text ?? null) && `the video shows ${drawn ?? 'no city'}, and its record says ${saved?.text ?? 'none'}`,
-    JSON.stringify(saved ?? null) !== JSON.stringify(expected) && 'the saved label or its proof is not what the clips show',
+    ...(saved && expected ? labelProblems(saved, expected) : []),
   ]);
 }
 

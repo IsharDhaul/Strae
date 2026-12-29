@@ -4,7 +4,7 @@
 import { clipList, footage, footageCheck, quickClip, shotSeconds } from '../config.ts';
 import type { FoundClip } from '../sources/source.ts';
 import { TopicDropped } from './errors.ts';
-import { isElsewhere, type Home } from './other-place.ts';
+import { isElsewhere, namesHome, type Home } from './other-place.ts';
 import { namesIt, namesPlace, wordsOf } from './places.ts';
 import { clipKey } from './used-clips.ts';
 
@@ -32,14 +32,14 @@ export function listSearches(topic: string, { city, country }: Home): string[] {
 
 /**
  * The clips Claude can write for: first those of the city that fit the topic, then others of the
- * city, then those that fit the topic and name no place. `places` are sights in the city.
+ * city, then those that fit the topic and name no place. `sights` are the city's landmarks.
  */
-export function listClips(found: FoundClip[], topic: string, home: Home, places: string[], used: Set<string>): FoundClip[] {
+export function listClips(found: FoundClip[], topic: string, home: Home, sights: string[], used: Set<string>): FoundClip[] {
   const shortest = Math.min(...Object.values(shotSeconds));
   const usable = [...new Map(found.map((clip) => [clipKey(clip), clip])).values()].filter(
     (clip) => canUse(clip, shortest, used) && !isElsewhere(clip.about, home),
   );
-  const isOfCity = ({ about }: FoundClip) => namesIt(about, home.city) || places.some((name) => namesPlace(about, name));
+  const isOfCity = ({ about }: FoundClip) => namesHome(about, home) || sights.some((name) => namesPlace(about, name));
   const fits = fitsTopic(topic, home.city);
   const ofCity = usable.filter(isOfCity);
   const fitting = ofCity.filter(fits);
@@ -47,9 +47,15 @@ export function listClips(found: FoundClip[], topic: string, home: Home, places:
   return [...fitting, ...ofCity.filter((clip) => !fits(clip)), ...usable.filter((clip) => !isOfCity(clip) && fits(clip))].slice(0, clipList.maxClips);
 }
 
+/** "beaches" is "beach", "ferries" is "ferry" and "boats" is "boat". */
+function singular(word: string): string {
+  if (word.length <= 3 || word.endsWith('ss')) return word;
+  if (word.endsWith('ies')) return `${word.slice(0, -3)}y`;
+  return word.replace(/(?<=ch|sh|x|ss)es$|s$/, '');
+}
+
 /** At least half of the topic's words, where "boats" is also "boat". */
 function fitsTopic(topic: string, city: string): (clip: FoundClip) => boolean {
-  const singular = (word: string) => (word.length > 3 ? word.replace(/s$/, '') : word);
   const wordsIn = (text: string) => [...new Set(wordsOf(text).map(singular))];
   const cityWords = wordsIn(city);
   const wanted = wordsIn(topic).filter((word) => !cityWords.includes(word) && !VAGUE.has(word));
@@ -74,6 +80,6 @@ function tooFew(city: string, topic: string, clips: FoundClip[], fitting: number
 }
 
 /** What Claude reads about a clip. Each one is on a single line, in quotes, so its text can't look like part of our request. */
-export function clipLine({ about }: FoundClip, index: number): string {
-  return `${index + 1} | ${JSON.stringify(about.split(/\s+/).filter(Boolean).slice(0, clipList.maxWords).join(' '))}`;
+export function clipLine({ about, seconds }: FoundClip, index: number): string {
+  return `${index + 1} | ${Math.floor(seconds)} s | ${JSON.stringify(about.split(/\s+/).filter(Boolean).slice(0, clipList.maxWords).join(' '))}`;
 }

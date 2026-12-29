@@ -125,7 +125,7 @@ export function chosenFirst(chosen: FoundClip[], others: FoundClip[]): FoundClip
   return [...chosen, ...others.filter((clip) => !keys.includes(clipKey(clip)))].slice(0, footage.clipsPerShot);
 }
 
-/** Two from the first search, then one only the backup found, so three checks reach both. */
+/** Two from the first search, then one only the backup found, so three checks reach both. With Claude's own clips in front, these are the reserve. */
 export function mixClips(first: FoundClip[], backup: FoundClip[]): FoundClip[] {
   const found = new Set(first.map(clipKey));
   const others = backup.filter((clip) => !found.has(clipKey(clip)));

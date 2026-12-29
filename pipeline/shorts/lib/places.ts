@@ -91,10 +91,12 @@ export function namesIt(text: string, name: string): boolean {
 
 /** Our list has "The Grand Palace", and most people write "Grand Palace". */
 export function namesPlace(text: string, name: string): boolean {
-  return namesIt(text, name.replace(/^the (?=\S+ \S)/i, ''));
+  // "The Skyline" without its "The" is an ordinary word, so it needs its capitals.
+  if (/^the \S+$/i.test(name)) return ` ${plainWords(text).join(' ')} `.includes(` ${plainWords(name).join(' ')} `);
+  return namesIt(text, name.replace(/^the /i, ''));
 }
 
-/** Names that show a clip is of the city: its landmarks, and the places a script could use, unless they are one ordinary word such as "Park". */
-export function sightsOf(area: Area, places: PlaceChoice[]): string[] {
-  return [...new Set([...(area.landmarks ?? []), ...places.map(({ name }) => name).filter((name) => normalizeName(name).includes(' '))])];
+/** Names that show a clip is of the city. Only its landmarks, because other places can have names such as "Night Market". */
+export function sightsOf(area: Area): string[] {
+  return area.landmarks ?? [];
 }

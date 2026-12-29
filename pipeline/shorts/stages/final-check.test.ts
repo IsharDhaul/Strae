@@ -165,8 +165,13 @@ test('a city label that was not saved, or has no proof', () => {
   fails(checkWith(good, 'Lisbon'), /shows Lisbon/);
   // The label and the video agree, but the clips no longer prove it.
   const lying = { ...labeled('Skyline'), cityLabel: good.cityLabel };
-  fails(checkWith(lying, 'New York'), /not what the clips show/);
-  fails(checkWith({ ...good, checks: plain.checks }, 'New York'), /not what the clips show/);
+  fails(checkWith(lying, 'New York'), /nothing proves that shot 2/);
+  fails(checkWith({ ...good, checks: plain.checks }, 'New York'), /nothing proves that shot 1/);
+  // Both clips have a proof, but not the one on record.
+  const [seen, named] = good.cityLabel.proofs;
+  fails(checkWith({ ...good, cityLabel: { ...good.cityLabel, proofs: [{ ...seen, seen: 'Big Ben' }, named] } }, 'New York'), /not of the clips/);
+  // A clip that gained a second proof since is fine.
+  passes(cityLabelCheck({ ...good, shots: [{ ...first, clip: { ...first.clip, about: 'Brooklyn Bridge' } }, good.shots[1]] }, { ...render, cityLabel: 'New York' }, home, ['Brooklyn Bridge']));
 });
 
 test('a clip that is used twice', () => {

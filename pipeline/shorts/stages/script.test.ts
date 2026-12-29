@@ -234,7 +234,7 @@ test('Claude writes for real clips, and the shot list says which', async () => {
   const id = await runShort(args, setup);
   assert.deepEqual(searched, ['New York Brooklyn Bridge at sunrise', 'New York', 'New York United States']);
   const message = String(sent[0].body.messages[0].content);
-  assert.ok(message.includes('1 | "Bridge at sunrise. Brooklyn Bridge, New York, sunrise, sky"'));
+  assert.ok(message.includes('1 | 20 s | "Bridge at sunrise. Brooklyn Bridge, New York, sunrise, sky"'));
   assert.ok(!message.includes('Sample Author') && !message.includes('pixabay.com'));
   const { shotList, clips } = saved<ScriptResult>(id, 'script');
   assert.deepEqual(shotList.segments.map((segment) => segment.clips), [['pixabay-1'], ['pixabay-2'], ['pixabay-3']]);
@@ -267,6 +267,14 @@ test("a shot asks only for what its own clips have", () => {
   assert.equal(with_({ mustShow: 'A ferry moving fast at night', clips: ['pixabay-day', 'pixabay-night'] }), '');
   assert.match(with_({ backupQuery: 'boats on a river' }), /does not have the city, New York/);
   for (const chosen of [[], undefined, ['pixabay-made-up']]) assert.match(with_({ clips: chosen }), /1 to 3 numbers/);
+  for (const mustShow of ['Lit boats on a river', 'Boats moving quickly', 'A narrow gondola on a canal', 'A rowboat on a lake', 'A catamaran at sea', 'A long-tailed boat', 'A neon street', 'A street in golden light', 'A wooden boat']) {
+    assert.match(with_({ mustShow }), /mustShow asks for/, mustShow);
+  }
+  for (const mustShow of ['A wooden temple among trees', 'A walkway lit by low warm sun']) assert.equal(with_({ mustShow }), '', mustShow);
+  // One shot lasts 7 seconds, and needs a second to spare.
+  const short = { ...found('short', 'Boats on a river. New York'), seconds: 6 };
+  const one = listOf({ ...shot, backupQuery: 'boats in New York', mustShow: 'Boats on a river', clips: ['pixabay-short'] });
+  assert.match(clipProblems(one, [bridge], [short]).join(), /too short.*at least 8 s/);
   assert.match(with_({ placeId: bridge.id }), /none of its clips names "Brooklyn Bridge"/);
   assert.equal(with_({ placeId: bridge.id, clips: ['pixabay-bridge'] }), '');
 });

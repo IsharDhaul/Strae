@@ -59,7 +59,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 **Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order, Claude's own choices first, and downloads only the first, into `raw/`. The footage check then looks at the clip and moves down the list if it is wrong. How clips are picked:
 
 - Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out. So are clips marked "no AI training", while our Gemini key is on the free plan.
-- At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones. Accents make no difference. Claude's own choices skip this rule.
+- At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones. Accents make no difference. Claude's own choices skip this rule. If Claude chose three, those are the three Gemini looks at, and the searches are only used when one can't be.
 - Clips whose text names another country, or another city of at least 100,000 people, are skipped, unless it also names our city. This costs nothing, so it happens before Gemini is asked. The lists are the app's own, in `src/lib/cities/`, and `lib/other-place.ts` holds the names that are also ordinary words.
 - A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
 
@@ -73,7 +73,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 **The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if every clip in the video has at least one of these proofs:
 
 - **Seen:** Gemini recognizes the city from the picture, and names a landmark. "Could be this city" is not enough.
-- **Text:** the clip's Pixabay text names the city, one of the area's landmarks, or a place Claude could have named. It doesn't count if the text also names another city or country.
+- **Text:** the clip's Pixabay text names the city or one of the area's landmarks. It doesn't count if the text also names another city or country. Outside English-speaking countries, small towns of the same country cancel it too. In English-speaking ones too many towns are called Sunset or Bridge, so only cities of at least 100,000 people and the names of states do. A city whose name is also an ordinary word, such as Nice, has to stand alone between commas.
 
 `footage-check.json` says how each clip passed, under `cityLabel`. If one has no proof there is no label, and the run says which clip it was. This never makes the footage check easier: a clip that Gemini says could not be the city is still rejected.
 
@@ -138,7 +138,7 @@ It only works when you start a short, not with `--resume`.
 | Footage was checked | Every clip passed the footage check, with the questions as they are now, or older ones that were just as strict. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot has its own clip |
 | Named places | Each is in our places, and the frames confirmed it |
-| City label | The city in the video is the one on record, and every clip still has its proof. Shorts from before the label have none |
+| City label | The city in the video is the one on record, and every clip still has a proof. Shorts from before the label have none |
 | No facts stated | No numbers, claims or voice, and no place named without its ID |
 | Licenses | Every clip and the music has its author, link and license |
 | Music fits the mood | The track's mood in `music.json` is the short's mood |

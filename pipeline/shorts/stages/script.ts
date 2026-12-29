@@ -9,7 +9,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
 import { normalizeName } from '../../places/clean.ts';
-import { clipList, quickClip, scriptModel } from '../config.ts';
+import { clipList, footage, quickClip, scriptModel, shotSeconds } from '../config.ts';
 import { listClips, listSearches } from '../lib/clip-list.ts';
 import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
@@ -91,7 +91,7 @@ async function findClips(context: StageContext, tries: Tries, { area }: SavedPla
   const found: FoundClip[] = [];
   for (const query of listSearches(request.topic, home)) found.push(...(await tries.call(() => searchPixabay(query, search))));
   const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
-  const clips = listClips(found, request.topic, home, sightsOf(area, places), used);
+  const clips = listClips(found, request.topic, home, sightsOf(area), used);
   log(`Found ${clips.length} clips for Claude to choose from.`);
   return clips;
 }
@@ -189,12 +189,12 @@ function undeclaredPlaces({ segments }: z.infer<typeof Draft>, city: string, pla
 
 /** Details that only some clips have. A shot may ask for one if a clip it can use has it. */
 const DETAILS = [
-  { name: 'speed', words: /\b(fast|speed\w*|racing|rushing)\b/i },
-  { name: 'night or lights', words: /\b(night|nighttime|lit up|lights|illuminated|glowing)\b/i },
-  { name: 'dusk or sunset', words: /\b(dusk|sunsets?|twilight|evening|golden hour)\b/i },
+  { name: 'speed', words: /\b(fast|quick|quickly|speed\w*|racing|rushing)\b/i },
+  { name: 'night or lights', words: /\b(night|nighttime|lit(?! by (\w+ )*sun)|lights|illuminated|glowing|neon)\b/i },
+  { name: 'dusk or sunset', words: /\b(dusk|sunsets?|twilight|evening|golden (hour|light))\b/i },
   { name: 'dawn or sunrise', words: /\b(dawn|sunrise|morning)\b/i },
   { name: 'daylight', words: /\b(day|daylight|daytime|midday|noon|sunny|sunlight|sunlit)\b/i },
-  ...['long-?\\s?tail', 'speed-?\\s?boats?', 'motor-?\\s?boats?', 'sail-?\\s?boats?', 'ferry|ferries', 'yachts?', 'canoes?', 'kayaks?', 'paddle-?\\s?boats?', 'cruise', 'wooden'].map((words) => ({
+  ...['long-?\\s?tail(ed)?', 'speed-?\\s?boats?', 'motor-?\\s?boats?', 'sail-?\\s?boats?', 'ferry|ferries', 'yachts?', 'canoes?', 'kayaks?', 'paddle-?\\s?boats?', 'cruise', 'gondolas?', 'row-?\\s?boats?', 'catamarans?', 'wooden (\\w+ )?boats?'].map((words) => ({
     name: 'a type of boat',
     words: new RegExp(`\\b(${words})\\b`, 'i'),
   })),
@@ -202,12 +202,16 @@ const DETAILS = [
 
 /** Whether the clips Claude was shown can fill its shots. Only asked of a new script, because older ones had no list. */
 export function clipProblems({ city, segments }: ShotList, places: PlaceChoice[], found: FoundClip[]): string[] {
+  // Fewer shots are longer, so a clip can be long enough for three shots and too short for one.
+  const needed = (shotSeconds[segments.length] ?? 0) + footage.spareSeconds;
   return segments.flatMap(({ clips = [], mustShow, backupQuery, placeId }, index) => {
-    const texts = found.filter((clip) => clips.includes(clipKey(clip))).map(({ about }) => about);
+    const listed = found.filter((clip) => clips.includes(clipKey(clip)));
+    const texts = listed.filter(({ seconds }) => seconds >= needed).map(({ about }) => about);
     const place = places.find(({ id }) => id === placeId);
     const asked = DETAILS.filter(({ words }) => words.test(mustShow) && !texts.some((text) => words.test(text)));
     return [
-      (texts.length === 0 || clips.length > clipList.perShot) && `clips needs 1 to ${clipList.perShot} numbers from the list`,
+      (listed.length === 0 || clips.length > clipList.perShot) && `clips needs 1 to ${clipList.perShot} numbers from the list`,
+      listed.length > 0 && texts.length === 0 && `its clips are too short. With this many shots, one has to be at least ${needed} s long`,
       !includesName(backupQuery, city) && `backupQuery does not have the city, ${city}`,
       place && !texts.some((text) => namesPlace(text, place.name)) && `none of its clips names "${place.name}", so it can't be named`,
       ...asked.map(({ name, words }) => `mustShow asks for ${name} ("${words.exec(mustShow)![0]}"), and none of its clips has it`),

@@ -3,8 +3,8 @@
 
 import type { CheckedShot, ClipCheck, FootageCheckResult } from '../stages/footage-check.ts';
 import type { FoundClip } from '../sources/source.ts';
-import { otherPlacesIn, type Home } from './other-place.ts';
-import { hasOurLetters, namesIt, namesPlace } from './places.ts';
+import { namesHome, otherPlacesIn, type Home } from './other-place.ts';
+import { hasOurLetters, namesPlace } from './places.ts';
 import { clipKey } from './used-clips.ts';
 
 /** `seen` is what Gemini recognized the city by. `text` is the name in the clip's own text. Null is no proof. */
@@ -17,10 +17,10 @@ export function lastLook({ checks }: Pick<FootageCheckResult, 'checks'>, { shot,
   return checks.findLast((one) => one.shot === shot && one.clip === clipKey(clip));
 }
 
-/** The name of the city, or of a sight in it, in the clip's text. A text that also names another city or country proves nothing. */
+/** The name of the city, or of a landmark in it, in the clip's text. A text that also names another city, town or country proves nothing. */
 export function cityInText({ about }: Pick<FoundClip, 'about'>, home: Home, sights: string[]): string | null {
-  if (otherPlacesIn(about, home).length > 0) return null;
-  return namesIt(about, home.city) ? home.city : (sights.find((name) => namesPlace(about, name)) ?? null);
+  if (otherPlacesIn(about, home, true).length > 0) return null;
+  return namesHome(about, home) ? home.city : (sights.find((name) => namesPlace(about, name)) ?? null);
 }
 
 export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks'>, home: Home, sights: string[]): CityLabel {
@@ -37,6 +37,14 @@ export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks
   }
   if (!hasOurLetters(home.city)) return { text: null, reason: 'the name has a letter our font lacks', proofs };
   return { text: home.city, reason: 'every clip is proven to be of the city', proofs };
+}
+
+/** What is wrong with a saved label, given what the clips prove now. A clip may have gained a proof since, but each needs one. */
+export function labelProblems(saved: CityLabel, now: CityLabel): string[] {
+  if (saved.text === null) return [];
+  if (saved.text !== now.text) return [`the label says ${saved.text}, but ${now.reason}. Make this short again`];
+  const isSame = saved.proofs.length === now.proofs.length && saved.proofs.every(({ shot, clip, seen }, i) => shot === now.proofs[i].shot && clip === now.proofs[i].clip && seen === now.proofs[i].seen);
+  return isSame ? [] : ['the saved proofs are not of the clips in the video'];
 }
 
 /** How a clip passed, in words. */

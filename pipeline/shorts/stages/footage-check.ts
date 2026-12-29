@@ -144,7 +144,7 @@ export const footageCheckStage: Stage = {
       log(`Left out shot ${failed.join(' and shot ')}, because no clip passed. The video goes on with the rest.`);
     }
     const leftOut = failed.map((shot) => ({ shot, reason: 'no clip passed the footage check' }));
-    const cityLabel = cityLabelFor({ shots, checks }, home, sightsOf(area, places));
+    const cityLabel = cityLabelFor({ shots, checks }, home, sightsOf(area));
     log(`City label: ${cityLabel.text ?? 'none'}, because ${cityLabel.reason}. ${cityLabel.proofs.map(proofText).join('. ')}.`);
     return { shots, leftOut, checks, questions: QUESTIONS, cityLabel };
   },
