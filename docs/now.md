@@ -28,7 +28,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 ## Ishaan: Instagram, clips and AI
 
 - **Done:** C2 (the shorts builder, quick clips). One command turns a topic into a finished video that has passed every automatic check, or says why it was dropped or held back. How to run it is in `pipeline/README.md`
-- **Good to know about C2:** a person still has to watch every short. A shot that no clip fits is left out if the others can still make a video. Topics are still dropped, because Pixabay's clips often don't fit or have logos in them. Our Gemini key is on the free plan, which we keep to 100 calls a day. **Ishar:** the end card is not drawn in the mock, so please look at it: the stræ wordmark in bone on Black
+- **Good to know about C2:** a person still has to watch every short. A shot that no clip fits is left out if the others can still make a video. Topics are still dropped, because Pixabay's clips often don't fit or have logos in them. Our Gemini key is on the free plan, which we keep to 400 calls a day (Google allows 500). **Ishar:** the end card is not drawn in the mock, so please look at it: the stræ wordmark in bone on Black
 - **Next:** C3 (video uploads and playback), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
 - **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing

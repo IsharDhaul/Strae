@@ -29,6 +29,8 @@ export type StageContext = {
   retryWaitMs?: number;
   /** The least time between two Gemini calls. Tests set 0. */
   geminiGapMs?: number;
+  /** Where Gemini calls are counted. In the work folder if left out. */
+  geminiCallsFile?: string;
   /** Tests put a stand-in here, so they need no FFmpeg. */
   runFfmpeg?: RunFfmpeg;
   runFfprobe?: RunFfprobe;

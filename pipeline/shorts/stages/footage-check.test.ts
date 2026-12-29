@@ -340,7 +340,7 @@ test('our own limits come first: a full day stops, and calls are spread out', as
   const full = setUp();
   const calls = join(full.workFolder, 'gemini-calls.json');
   saveJson(calls, Array(footageCheck.callsPerDay).fill(Date.now() - 1000));
-  await assert.rejects(full.run(), /Our own limit of 100/);
+  await assert.rejects(full.run(), new RegExp(`Our own limit of ${footageCheck.callsPerDay}`));
   assert.equal(full.asked.length, 0);
   // Yesterday's calls don't count.
   saveJson(calls, Array(footageCheck.callsPerDay).fill(Date.now() - 86_500_000));
@@ -353,6 +353,19 @@ test('our own limits come first: a full day stops, and calls are spread out', as
   const [first, second] = readJson<number[]>(join(paced.workFolder, 'gemini-calls.json'));
   assert.ok(second - first >= 995, `only ${second - first} ms apart`);
   assert.ok(paced.lines.some((line) => line.startsWith('Waiting')));
+});
+
+test('two copies of the repo share one count of Gemini calls', async () => {
+  const geminiCallsFile = join(mkdtempSync(join(tmpdir(), 'home-')), '.strae', 'gemini-calls.json');
+  const [one, other] = [setUp(), setUp()];
+  for (const { setup } of [one, other]) await runShort(['--resume', ID], { ...setup, geminiCallsFile }, [footageCheckStage]);
+  assert.equal(readJson<number[]>(geminiCallsFile).length, 4);
+  assert.equal(fileExists(join(one.workFolder, 'gemini-calls.json')), false);
+
+  saveJson(geminiCallsFile, Array(footageCheck.callsPerDay).fill(Date.now() - 1000));
+  const third = setUp();
+  await assert.rejects(runShort(['--resume', ID], { ...third.setup, geminiCallsFile }, [footageCheckStage]), /Our own limit/);
+  assert.equal(third.asked.length, 0);
 });
 
 test('a busy Gemini and an unfinished answer share two retries', async () => {
