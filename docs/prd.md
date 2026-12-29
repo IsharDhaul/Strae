@@ -1094,7 +1094,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `complete_signup` | Checks age, saves accepted terms, creates the profile. A database function, so all of it happens or none of it does |
 | `create-upload` | Returns a one-time upload link |
 | `video-webhook` | Checks the message is from Mux, then marks a clip as ready to tag |
-| `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture |
+| `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
 | `cast_vote` | Records votes and adds or removes the stop when a poll passes. A database function, like `complete_signup` |

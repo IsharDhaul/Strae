@@ -1,5 +1,5 @@
-// Mux calls this when an uploaded video is ready or has failed. Run and deploy it with
-// --no-verify-jwt: Mux has no account with us, and signs its messages with MUX_WEBHOOK_SECRET instead.
+// Mux calls this when an uploaded video is ready or has failed. Its login check is off in
+// supabase/config.jsonc: Mux has no account with us, and signs its messages with MUX_WEBHOOK_SECRET instead.
 
 import { createClient } from '@supabase/supabase-js';
 
