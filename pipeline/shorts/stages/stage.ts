@@ -39,6 +39,8 @@ export type StageContext = {
 };
 
 export type Stage = {
+  /** True for a stage that runs even if its answer is already saved. */
+  runsAgain?: true;
   /** Its answer is saved as `<name>.json` in the short's folder. */
   name: string;
   run: (context: StageContext) => Promise<unknown>;

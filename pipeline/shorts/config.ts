@@ -22,8 +22,8 @@ export const footageCheck = {
   inputPrice: 0.3,
   outputPrice: 2.5,
   thinking: 'medium',
-  /** Three frames are about 3,400. */
-  maxInputTokens: 10_000,
+  /** Three frames are about 3,400, and their twelve close-ups about 13,400. */
+  maxInputTokens: 20_000,
   maxOutputTokens: 4000,
   /** Our own limits. Google shows the real ones only at https://aistudio.google.com/rate-limit. */
   callsPerMinute: 6,
@@ -65,6 +65,20 @@ export const music = {
   range: 11,
   fadeInSeconds: 0.5,
   fadeOutSeconds: 1.5,
+} as const;
+
+export const finalCheck = {
+  maxBytes: 100_000_000,
+  /** How far from the right loudness is still fine, in LUFS. */
+  loudnessSpread: 1,
+  /** A picture that stands still this long is frozen. */
+  frozenSeconds: 1,
+  /** How far apart the dark and light parts of a frame must be, out of 255. A blank one has 0. */
+  minSpread: 4,
+  /** Rows at the top where the template never draws. */
+  wordlessTop: 300,
+  /** In decibels. A good render has about 47, and another picture about 10. */
+  minLikeness: 30,
 } as const;
 
 export const footage = {

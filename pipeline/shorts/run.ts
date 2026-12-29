@@ -1,5 +1,5 @@
 // Makes one short. Each stage saves its answer in shorts/work/<short-id>/, which git ignores, and a
-// stage whose answer is already there is skipped. That is how --resume starts where it failed. A dropped topic can't be resumed.
+// stage whose answer is already there is skipped, except the final check. That is how --resume starts where it failed. A dropped topic can't be resumed.
 //
 //   npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
@@ -17,13 +17,14 @@ import { readCap } from './lib/settings.ts';
 import { Spending } from './lib/spending.ts';
 import { clipKey, markUsed } from './lib/used-clips.ts';
 import { cutStage } from './stages/cut.ts';
+import { finalCheckStage } from './stages/final-check.ts';
 import { footageCheckStage, type FootageCheckResult } from './stages/footage-check.ts';
 import { footageStage } from './stages/footage.ts';
 import { renderStage } from './stages/render.ts';
 import { scriptStage } from './stages/script.ts';
 import type { ShortRequest, Stage, StageContext } from './stages/stage.ts';
 
-const stages: Stage[] = [scriptStage, footageStage, footageCheckStage, cutStage, renderStage];
+const stages: Stage[] = [scriptStage, footageStage, footageCheckStage, cutStage, renderStage, finalCheckStage];
 const DROPPED = 'dropped.json';
 
 type Setup = Omit<StageContext, 'request' | 'folder' | 'spending'>;
@@ -39,7 +40,7 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
 
   for (const stage of allStages) {
     const file = join(folder, `${stage.name}.json`);
-    if (fileExists(file)) {
+    if (fileExists(file) && !stage.runsAgain) {
       setup.log(`${stage.name}: already done`);
     } else {
       try {
