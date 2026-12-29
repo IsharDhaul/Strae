@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,7 +13,7 @@ import { runShort } from '../run.ts';
 import { cutArgs, cutStage, planOf, problemWith, type CutResult } from './cut.ts';
 
 const ID = 'tower-20261228';
-const GOOD = { width: 1080, height: 1920, fps: 30, frames: 105, hasSound: false };
+const GOOD = { width: 1080, height: 1920, fps: 30, frames: 105, startsAt: 0, isHdr: false, hasSound: false };
 
 /** What FFprobe prints for a shot that was cut right, unless changed. */
 const probed = (change: object = {}, extra: object[] = []) =>
@@ -103,6 +103,8 @@ test('each thing that can be wrong with a cut is found', () => {
   assert.match(problemWith({ ...GOOD, height: 1080 }, 105)!, /1080 × 1080/);
   assert.match(problemWith({ ...GOOD, fps: 29.97 }, 105)!, /29.97 frames a second/);
   assert.match(problemWith({ ...GOOD, frames: 104 }, 105)!, /104 frames instead of 105/);
+  assert.match(problemWith({ ...GOOD, startsAt: 0.033 }, 105)!, /starts 0.033 s late/);
+  assert.match(problemWith({ ...GOOD, isHdr: true }, 105)!, /HDR/);
   assert.match(problemWith({ ...GOOD, hasSound: true }, 105)!, /sound/);
 });
 
@@ -121,18 +123,46 @@ test("FFprobe's answer is read right", async () => {
   assert.deepEqual(await videoFacts(async () => probed(), 'a.mp4'), GOOD);
   assert.equal((await videoFacts(async () => probed({}, [{ codec_type: 'audio' }]), 'a.mp4')).hasSound, true);
   assert.equal((await videoFacts(async () => probed({ avg_frame_rate: '24000/1001' }), 'a.mp4')).fps.toFixed(3), '23.976');
+  const phone = await videoFacts(async () => probed({ color_transfer: 'arib-std-b67', start_time: '0.033333' }), 'a.mp4');
+  assert.equal(phone.isHdr, true);
+  assert.equal(phone.startsAt, 0.033333);
 });
 
 const hasFfmpeg = ['ffmpeg', 'ffprobe'].every((tool) => spawnSync(tool, ['-version']).status === 0);
-test('real cuts are right for wide, tall, slow and fast clips, and lose their sound', { skip: hasFfmpeg ? false : 'FFmpeg is not installed here' }, async () => {
-  const { run, result, folder } = setUp({ runFfmpeg, runFfprobe });
-  for (const [index, source] of ['640x360:rate=50', '360x640:rate=24000/1001', '640x480:rate=60'].entries()) {
-    const picture = ['-f', 'lavfi', '-i', `testsrc=size=${source}:duration=5`];
-    const sound = ['-f', 'lavfi', '-i', 'sine=duration=5'];
-    await runFfmpeg([...picture, ...sound, '-pix_fmt', 'yuv420p', join(folder, 'raw', `${index + 1}.mp4`)]);
-  }
-  await run();
-  for (const { file, frames } of result().shots) {
-    assert.deepEqual(await videoFacts(runFfprobe, join(folder, file)), { ...GOOD, frames, fps: video.fps });
-  }
+const skip = hasFfmpeg ? false : 'FFmpeg is not installed here';
+test('real cuts are right for wide, tall, slow, fast and uneven clips, and lose their sound', { skip }, async () => {
+  // Three at a time, because a short has at most three shots.
+  const groups = [
+    ['testsrc=size=640x360:rate=50', 'testsrc=size=360x640:rate=24000/1001', 'testsrc=size=640x480:rate=60'],
+    // The last has no frames from 0.4 to 1 second, which is where the cut starts.
+    ['testsrc=size=640x360:rate=25', 'testsrc=size=640x360:rate=15', "testsrc=size=640x360:rate=30,select='lt(t,0.4)+gt(t,1)'"],
+  ];
+  await Promise.all(
+    groups.map(async (sources) => {
+      const { run, result, folder } = setUp({ runFfmpeg, runFfprobe });
+      for (const [index, source] of sources.entries()) {
+        const inputs = ['-f', 'lavfi', '-t', '5', '-i', source, '-f', 'lavfi', '-i', 'sine=duration=5'];
+        await runFfmpeg([...inputs, '-fps_mode', 'vfr', '-pix_fmt', 'yuv420p', join(folder, 'raw', `${index + 1}.mp4`)]);
+      }
+      await run();
+      for (const { file, frames } of result().shots) {
+        assert.deepEqual(await videoFacts(runFfprobe, join(folder, file)), { ...GOOD, frames, fps: video.fps });
+      }
+    }),
+  );
+});
+
+test('pixels that are not square keep their shape', { skip }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'pixels-'));
+  const [clip, out, middle] = ['clip.mp4', 'out.mp4', 'middle.gray'].map((name) => join(folder, name));
+  // Shown twice as wide as stored: a white box over the middle half of a square picture.
+  const box = 'color=black:size=180x360:rate=30,drawbox=x=45:y=90:w=90:h=180:color=white:t=fill,setsar=2';
+  await runFfmpeg(['-f', 'lavfi', '-t', '1', '-i', box, '-pix_fmt', 'yuv420p', clip]);
+  await runFfmpeg(cutArgs(clip, 2, out));
+  await runFfmpeg(['-i', out, '-frames:v', '1', '-vf', 'scale=108:192,format=gray', '-f', 'rawvideo', middle]);
+  const pixels = readFileSync(middle);
+  const isWhite = (x: number, y: number) => pixels[y * 108 + x] > 128;
+  const across = Array.from({ length: 108 }, (_, x) => isWhite(x, 96)).filter(Boolean).length;
+  const down = Array.from({ length: 192 }, (_, y) => isWhite(54, y)).filter(Boolean).length;
+  assert.ok(Math.abs(across - 96) <= 2 && Math.abs(down - 96) <= 2, `the box is ${across} by ${down}, not square`);
 });

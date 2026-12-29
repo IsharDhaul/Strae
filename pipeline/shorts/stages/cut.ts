@@ -57,7 +57,9 @@ export function cutArgs(clip: string, frames: number, file: string): string[] {
     ...['-ss', String(footage.startSeconds), '-i', clip],
     // Only the picture: no sound, and nothing about who made the clip.
     ...['-map', '0:v:0', '-an', '-map_metadata', '-1', '-map_chapters', '-1'],
-    ...['-vf', `${CROP},setsar=1,fps=${video.fps}`, '-frames:v', String(frames)],
+    // Without start_time, a clip with no frame at exactly this moment would start with a gap.
+    // Some clips use a wider range of brightness values, so all are brought to the usual one.
+    ...['-vf', `${CROP},setsar=1,fps=${video.fps}:start_time=0,scale=out_range=tv,format=yuv420p`, '-frames:v', String(frames)],
     ...['-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', file],
   ];
 }
@@ -66,5 +68,7 @@ export function problemWith(facts: VideoFacts, frames: number): string | null {
   if (facts.width !== video.width || facts.height !== video.height) return `it is ${facts.width} × ${facts.height}`;
   if (facts.fps !== video.fps) return `it has ${facts.fps} frames a second`;
   if (facts.frames !== frames) return `it has ${facts.frames} frames instead of ${frames}`;
+  if (facts.startsAt !== 0) return `it starts ${facts.startsAt} s late`;
+  if (facts.isHdr) return 'it is HDR video';
   return facts.hasSound ? 'it has sound' : null;
 }

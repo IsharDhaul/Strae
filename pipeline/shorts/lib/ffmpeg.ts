@@ -16,8 +16,8 @@ export type RunFfmpeg = (args: string[]) => Promise<void>;
 /** FFprobe comes with FFmpeg and describes a video. Returns what it prints. */
 export type RunFfprobe = (args: string[]) => Promise<string>;
 
-/** Fills a phone's tall frame and cuts off what sticks out (PRD section 11). */
-export const CROP = `scale=${video.width}:${video.height}:force_original_aspect_ratio=increase,crop=${video.width}:${video.height}`;
+/** Fills a phone's tall frame and cuts off what sticks out (PRD section 11). Pixels that are not square are made square first. */
+export const CROP = `scale=iw*sar:ih,setsar=1,scale=${video.width}:${video.height}:force_original_aspect_ratio=increase,crop=${video.width}:${video.height}`;
 
 export const runFfmpeg: RunFfmpeg = async (args) => void (await runTool('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...args]));
 export const runFfprobe: RunFfprobe = (args) => runTool('ffprobe', ['-v', 'error', ...args]);
@@ -40,10 +40,12 @@ const Probe = z.object({
       height: z.number().optional(),
       avg_frame_rate: z.string().optional(),
       nb_read_frames: z.string().optional(),
+      start_time: z.string().optional(),
+      color_transfer: z.string().optional(),
     }),
   ),
 });
-export type VideoFacts = { width: number; height: number; fps: number; frames: number; hasSound: boolean };
+export type VideoFacts = { width: number; height: number; fps: number; frames: number; startsAt: number; isHdr: boolean; hasSound: boolean };
 
 /** Counts the frames by reading them all, because a file can claim a length it doesn't have. */
 export async function videoFacts(run: RunFfprobe, file: string): Promise<VideoFacts> {
@@ -55,6 +57,9 @@ export async function videoFacts(run: RunFfprobe, file: string): Promise<VideoFa
     height: picture?.height ?? 0,
     fps: frames / seconds,
     frames: Number(picture?.nb_read_frames ?? 0),
+    startsAt: Number(picture?.start_time ?? 0),
+    // The two kinds of HDR. Phones film in them, and they look washed out next to normal video.
+    isHdr: ['smpte2084', 'arib-std-b67'].includes(picture?.color_transfer ?? ''),
     hasSound: streams.some(({ codec_type: type }) => type === 'audio'),
   };
 }

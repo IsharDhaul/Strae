@@ -40,20 +40,21 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
     const file = join(folder, `${stage.name}.json`);
     if (fileExists(file)) {
       setup.log(`${stage.name}: already done`);
-      continue;
-    }
-    try {
-      saveJson(file, await stage.run({ ...setup, request, folder, spending }));
-    } catch (error) {
-      if (error instanceof TopicDropped) {
-        saveJson(join(folder, DROPPED), { stage: stage.name, reason: error.message });
+    } else {
+      try {
+        saveJson(file, await stage.run({ ...setup, request, folder, spending }));
+      } catch (error) {
+        if (error instanceof TopicDropped) {
+          saveJson(join(folder, DROPPED), { stage: stage.name, reason: error.message });
+          throw error;
+        }
+        setup.log(`${stage.name}: failed. To carry on from here: npm run shorts -- --resume ${request.id}`);
         throw error;
       }
-      setup.log(`${stage.name}: failed. To carry on from here: npm run shorts -- --resume ${request.id}`);
-      throw error;
+      setup.log(`${stage.name}: done, saved in ${file}`);
     }
-    setup.log(`${stage.name}: done, saved in ${file}`);
-    // At once, so no other short takes these clips if a later stage stops this run.
+    // At once, so no other short takes these clips if a later stage stops this run. Also when the
+    // stage was already done, in case the last run stopped right here.
     if (stage === footageCheckStage) {
       const clips = readJson<FootageCheckResult>(file).shots.map(({ clip }) => clipKey(clip));
       markUsed(join(setup.workFolder, 'used-clips.json'), request, clips, setup.now);

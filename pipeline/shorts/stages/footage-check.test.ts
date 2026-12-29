@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { footageCheck } from '../config.ts';
-import { ClipUnavailable } from '../lib/errors.ts';
+import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
@@ -81,7 +81,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone =
     }) as typeof fetch,
   };
   return {
-    asked, lines, folder, workFolder,
+    setup, asked, lines, folder, workFolder,
     run: () => runShort(['--resume', ID], setup, [footageCheckStage]),
     result: () => readJson<FootageCheckResult>(join(folder, 'footage-check.json')),
   };
@@ -112,6 +112,18 @@ test('a confirmed clip keeps the words that name the place', async () => {
   assert.equal(shot.file, join('raw', 'pixabay-a.mp4'));
   assert.equal(asked.length, 1);
   assert.deepEqual(readJson<{ clip: string }[]>(join(workFolder, 'used-clips.json')).map((used) => used.clip), ['pixabay-a']);
+});
+
+test('the clips are marked as used even if a later stage fails, or the run stopped before marking them', async () => {
+  const { setup, run, workFolder } = setUp();
+  const broken = { name: 'later', run: () => Promise.reject(new ShortsError('It broke')) };
+  await assert.rejects(runShort(['--resume', ID], setup, [footageCheckStage, broken]), /It broke/);
+  const ledger = join(workFolder, 'used-clips.json');
+  const marked = () => readJson<{ clip: string }[]>(ledger).map((used) => used.clip);
+  assert.deepEqual(marked(), ['pixabay-a']);
+  rmSync(ledger);
+  await run();
+  assert.deepEqual(marked(), ['pixabay-a']);
 });
 
 test('a clip that fails is replaced by the next, and both are on record', async () => {
