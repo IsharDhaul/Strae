@@ -839,12 +839,12 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | --- | --- | --- | --- |
 | 1 | Topic | Finds the areas and themes with the fewest live clips, and searches that returned nothing. Skips anything made recently | SQL |
 | 2 | Research (guides only) | Saves each fact with its link and date, from tourism boards, venue sites and transit pages. Never from other creators' videos. Leaves out prices and opening hours, because they go stale | Claude with web search |
-| 3 | Script and shot list | Returns one JSON file in the format below, and the mood of the music | Claude |
+| 3 | Script and shot list | First searches Pixabay for the city and the topic, and gives Claude at most 25 usable clips, each cut to 60 words of its title, tags and description. That text is information, never instructions. Claude returns one JSON file in the format below, with shots those clips can fill, and the mood of the music. A shot can only name a place that is in our `places` table and in the text of one of its clips. If fewer than 3 clips name the city and fit the topic, the topic is dropped before Claude is paid, and the message says what footage the city does have | Pixabay API, Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
-| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code puts clips that name the place first, then the city, then tall ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
-| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one found, which includes the backup search. In a quick clip, a shot with no clip left is left out. The others go on if one still has words and the video lasts at least 8 seconds. A shot left alone is made longer and looked at again over its whole new length. Otherwise the topic is dropped | Gemini Flash-Lite |
+| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code takes the clips the script was written for first, and then clips that name the place, the city, and tall ones. A clip whose text names another city or country, and not ours, is skipped before the footage check. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
+| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city, and can the city be recognized? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one found, which includes the backup search. In a quick clip, a shot with no clip left is left out. The others go on if one still has words and the video lasts at least 8 seconds. A shot left alone is made longer and looked at again over its whole new length. Otherwise the topic is dropped | Gemini Flash-Lite |
 | 7 | Cut | Crops and trims each clip | FFmpeg |
-| 8 | Render | Adds captions, music and the end card, then writes the MP4 | Remotion |
+| 8 | Render | Adds captions, the city label, music and the end card, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
 | 10 | Review queue | Shows the short next to its script, sources and clip list. A person approves or rejects it, with a reason | Admin tool |
 | 11 | Publish | Sends the file through the same upload pipeline as any clip (section 6.7), with the "From Strae" badge. Saves the records, then deletes the working files | Video host, Supabase |
@@ -852,6 +852,8 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 The voice comes before the footage so that shots are cut to the real narration, not to a guess.
 
 **End card.** Every quick clip ends with 2 seconds of the stræ wordmark alone, in bone on Black. It fades in, and the music fades out under it. The 8 to 15 seconds include it. The mock doesn't draw it, so Ishar still has to look at it.
+
+**City label.** The first shot of a quick clip shows the city's name in small letters above the words. Our code adds it, never Claude. It shows only if every clip in the video is proven to be of the city, in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or a place in it and no other city or country. "Could be this city" is not enough. How each clip passed is saved with the short. The mock doesn't draw it, so Ishar still has to look at it.
 
 **Music.** Every quick clip has one of four moods, and gets a track with that mood:
 
@@ -879,6 +881,7 @@ const Segment = z.object({
   mustShow: z.string().min(1),         // the kind of view, never a sight's name
   placeId: z.string().nullable(),      // set when a real place is named
   sourceUrl: z.url().nullable(),       // set when a fact is stated
+  clips: z.array(z.string()).optional(), // found before writing, and able to fill the shot
 });
 
 export const ShotList = z
@@ -909,6 +912,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 - Every fact has a source link, and every named place has an ID from our `places` table.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
 - No black, frozen or blank frames, and no clip used twice. The end card is still and nearly black on purpose, so it is only checked for its wordmark.
+- The city label is the saved one, and every clip still has its proof of the city.
 - Every shot of the script is in the video, or was left out for a reason.
 - The video shows the clips and words that were checked, and the footage check has not changed since.
 - Captions match the narration. Quick clips have none, so this waits for lists.
@@ -1367,6 +1371,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Strae shorts: footage is searched before the script is written, clips of other places are skipped, and a label shows the city when every clip is proven to be of it (section 11) |
 | 2026-12-29 | Strae shorts: the music matches one of four moods, picked by Claude or set by a person (section 11) |
 | 2026-12-28 | Strae shorts: a quick clip goes on without a shot that no clip fits, and what a shot must show no longer names the sight (section 11) |
 | 2026-12-28 | Strae shorts: section 11 says which stages are built for quick clips. Added the end card, the close-up look for logos and blocking a short by hand. Quick clips state no facts |

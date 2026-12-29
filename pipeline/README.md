@@ -6,7 +6,7 @@ Getting clips in, tagging them, scoring them by taste, and importing places. It 
 cd pipeline
 npm install
 npm run typecheck
-npm test             # needs no keys and no internet. Skips the tests on real video if FFmpeg is missing
+npm test             # needs no keys and no internet. Skips the tests on real video if FFmpeg or Remotion's browser is missing
 ```
 
 ## Places
@@ -36,7 +36,7 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). It turns a topic into a finished quick clip: the script, finding footage, checking it, cutting it, rendering the video, and a final check of the finished file. A person still has to watch every video before it is used.
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). It turns a topic into a finished quick clip: seeing what footage there is, the script, picking footage, checking it, cutting it, rendering the video, and a final check of the finished file. A person still has to watch every video before it is used.
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
@@ -50,10 +50,17 @@ It needs FFmpeg (`brew install ffmpeg`), the music files in `shorts/music/`, and
 
 Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage gets at most two retries.
 
-**Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order and downloads only the first, into `raw/`. The footage check then looks at the clip and moves down the list if it is wrong. How clips are picked:
+**Footage comes first.** Before Claude is paid, the builder searches Pixabay for the city with the topic, the city alone, and the city with its country. Claude gets at most 25 usable clips, each cut to 60 words of its title, tags and description, and writes shots those clips can fill. That text is written by strangers, so Claude is told to read it as information and never as instructions.
+
+- Clips that name the city and fit the topic come first, then others of the city, then ones that fit the topic and name no place. "Fit" means at least half of the topic's words.
+- **If fewer than 3 clips name the city and fit the topic,** the topic is dropped before Claude is paid. The message says what Pixabay does have for that city, so you can pick a better topic. The number is `clipList.minClips` in `config.ts`.
+- Claude says which 1 to 3 clips can fill each shot. A shot can only ask for speed, a time of day, lights or a type of boat if the text of one of those clips has it, and can only name a place that one of them names.
+
+**Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order, Claude's own choices first, and downloads only the first, into `raw/`. The footage check then looks at the clip and moves down the list if it is wrong. How clips are picked:
 
 - Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out. So are clips marked "no AI training", while our Gemini key is on the free plan.
-- At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones.
+- At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones. Accents make no difference. Claude's own choices skip this rule.
+- Clips whose text names another country, or another city of at least 100,000 people, are skipped, unless it also names our city. This costs nothing, so it happens before Gemini is asked. The lists are the app's own, in `src/lib/cities/`, and `lib/other-place.ts` holds the names that are also ordinary words.
 - A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
 
 **The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a logo, a child or a clear face in it. A clip that passes gets a second look, at twelve close-ups, only for logos: small, dark or cut-off signs don't show in the whole frames. If a clip fails, the next one is tried, up to three per shot.
@@ -62,6 +69,13 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, it is left out and the video goes on with the others. When only one shot is left, it runs for 7 seconds, and Gemini looks at the clip again over that whole length. The topic is dropped if no shot passed, no words are left, or the longer clip is too short or fails. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
+
+**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if every clip in the video has at least one of these proofs:
+
+- **Seen:** Gemini recognizes the city from the picture, and names a landmark. "Could be this city" is not enough.
+- **Text:** the clip's Pixabay text names the city, one of the area's landmarks, or a place Claude could have named. It doesn't count if the text also names another city or country.
+
+`footage-check.json` says how each clip passed, under `cityLabel`. If one has no proof there is no label, and the run says which clip it was. This never makes the footage check easier: a clip that Gemini says could not be the city is still rejected.
 
 **The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. A quick clip has no voice to follow, so `config.ts` sets the lengths: one shot of 7 seconds, two of 4, or three of 3.5 (two left from three stay at 3.5), plus a 2-second end card. The cut refuses a video that would not last 8 to 15 seconds.
 
@@ -121,9 +135,10 @@ It only works when you start a short, not with `--resume`.
 | Records match the video | The clips and words in the video are the ones in the footage check's record |
 | End card | The wordmark is there, with nothing above it |
 | Shots of the script | Each is in the video, in order, or was left out for a reason |
-| Footage was checked | Every clip passed the footage check, with the questions as they are now. This reads the saved result and doesn't ask Gemini again |
+| Footage was checked | Every clip passed the footage check, with the questions as they are now, or older ones that were just as strict. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot has its own clip |
 | Named places | Each is in our places, and the frames confirmed it |
+| City label | The city in the video is the one on record, and every clip still has its proof. Shorts from before the label have none |
 | No facts stated | No numbers, claims or voice, and no place named without its ID |
 | Licenses | Every clip and the music has its author, link and license |
 | Music fits the mood | The track's mood in `music.json` is the short's mood |
@@ -142,7 +157,7 @@ It only works when you start a short, not with `--resume`.
 | `prompts/` | The instructions given to Claude and Gemini |
 | `template/` | What the video looks like, drawn by Remotion |
 | `music.json` | The music tracks, their moods and their licenses |
-| `lib/` | Shared parts: spending, retries, errors, choosing places, Gemini and FFmpeg |
+| `lib/` | Shared parts: the list of clips, noticing other places, the city label, spending, retries, errors, choosing places, Gemini and FFmpeg |
 | `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
 
 | File in `shorts/fixtures/` | Stands in for |
@@ -154,6 +169,6 @@ It only works when you start a short, not with `--resume`.
 | `gemini-logos-pass.json`, `gemini-logos-fail.json` | Gemini looking for logos in the close-ups. The pass is a skyline, and the fail is a street with small signs |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**`claude-quick.json` and the four Gemini files are real answers (the `mood` in `claude-quick.json` was added by hand), and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
+**`claude-quick.json` and the four Gemini files are real answers (added by hand: the `mood`, `clips` and `backupQuery` in `claude-quick.json`, and `recognizesCity` and `cityClue` in the two `gemini-check` files), and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.
