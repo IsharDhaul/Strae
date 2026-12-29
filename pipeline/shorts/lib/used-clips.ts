@@ -22,10 +22,17 @@ export function recentlyUsed(file: string, { id, city }: { id: string; city: str
   );
 }
 
-/** Replaces what this short had before, in case it was finished again with other clips. */
+/**
+ * Replaces what this short had before, in case it was finished again with other clips. A clip it
+ * already had keeps its date, so running a finished short again doesn't block the clip for longer.
+ */
 export function markUsed(file: string, { id, city }: { id: string; city: string }, clips: string[], now: Date): void {
-  const others = read(file).filter(({ shortId }) => shortId !== id);
-  const mine = clips.map((clip) => ({ clip, city: normalizeName(city), shortId: id, usedAt: now.toISOString() }));
+  const all = read(file);
+  const others = all.filter(({ shortId }) => shortId !== id);
+  const mine = clips.map((clip) => {
+    const before = all.find((used) => used.shortId === id && used.clip === clip);
+    return before ?? { clip, city: normalizeName(city), shortId: id, usedAt: now.toISOString() };
+  });
   saveJson(file, [...others, ...mine]);
 }
 

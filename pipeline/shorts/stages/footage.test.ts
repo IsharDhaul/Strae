@@ -91,6 +91,7 @@ test('a clip is left out for any one reason alone', async () => {
     { isAiGenerated: true },
     { type: 'animation' },
     { duration: 7 },
+    { videos: { large: { url: 'https://cdn.pixabay.com/x.mp4', width: 1080, height: 1920, size: 300_000_000 } } },
     { videos: { large: { ...small, url: '', width: 2160, height: 3840 }, small } },
     { heading: 'Beach', tags: 'sea, waves', description: 'Waves on a beach' },
   ]) {
@@ -158,16 +159,34 @@ test('the whole stage gets two retries, however many calls it makes', async () =
 
 test('a broken download is never kept as a clip', async () => {
   const cutShort: Reply = () => new Response('half', { headers: { 'content-type': 'video/mp4', 'content-length': '999' } });
-  for (const [reply, message] of [[cutShort, /could not be reached/], [file('text/html'), /not a video/]] as const) {
-    const { run, folder } = setUp({ downloads: [reply, reply, reply] });
+  for (const [reply, message] of [[cutShort, /could not be reached/], [file('text/html'), /No footage/]] as const) {
+    const { run, folder } = setUp({ shots: 1, downloads: [reply, reply, reply] });
     await assert.rejects(run(), message);
     assert.deepEqual(readdirSync(join(folder, 'raw')), []);
   }
 });
 
+test('a clip whose file is gone is replaced by the next one', async () => {
+  const { run, result } = setUp({ shots: 1, downloads: [failed(404)] });
+  await run();
+  const { clip, options } = result().shots[0];
+  assert.equal(clipKey(clip), WIDE);
+  assert.deepEqual(options.map(clipKey), [WIDE]);
+});
+
+test('a saved search that no longer fits is asked again', async () => {
+  const { run, searched, workFolder, folder } = setUp({ shots: 1 });
+  await run();
+  const searches = join(workFolder, 'searches');
+  for (const name of readdirSync(searches)) saveJson(join(searches, name), { savedAt: NOW.toISOString(), answer: { hits: [{}] } });
+  rmSync(join(folder, 'footage.json'));
+  await run();
+  assert.equal(searched().length, 4);
+});
+
 test('resuming keeps the clips that were already downloaded', async () => {
-  const { run, asked } = setUp({ downloads: [file(), failed(404)] });
-  await assert.rejects(run(), /error 404/);
+  const { run, asked } = setUp({ downloads: [file(), failed(503), failed(503), failed(503)] });
+  await assert.rejects(run(), /error 503/);
   const before = asked.length;
   await run();
   assert.equal(asked.length, before + 1);
@@ -188,6 +207,9 @@ test('a used clip comes back after 30 days, for another city, and for the same s
   const after = (days: number, id = 'second', city = 'new york') =>
     [...recentlyUsed(list, { id, city }, new Date(NOW.getTime() + days * 86_400_000))];
   assert.deepEqual(after(29), ['a']);
+  assert.deepEqual(after(31), []);
+  // Running the finished short again must not block its clip for longer.
+  markUsed(list, { id: 'first', city: 'New York' }, ['a'], new Date(NOW.getTime() + 20 * 86_400_000));
   assert.deepEqual(after(31), []);
   assert.deepEqual(after(0, 'first'), []);
   assert.deepEqual(after(0, 'second', 'Lisbon'), []);
@@ -212,9 +234,26 @@ test('the right place comes before the right city, and that before a tall clip',
   assert.deepEqual(ranked, ['place', 'city', 'tall', 'wide', 'york']);
 });
 
+test('naming the city is not enough to fit the search', () => {
+  const names = { place: null, city: 'New York' };
+  const clips = [
+    clip('wheel', 'Ferris wheel at Coney Island, Brooklyn, New York City', true),
+    clip('bridge', 'Brooklyn Bridge, New York'),
+    clip('walkway', 'Brooklyn Bridge walkway, New York'),
+  ];
+  assert.deepEqual(idsOf(rankClips(clips, 'Brooklyn Bridge walkway morning New York', names)), ['walkway', 'bridge']);
+  assert.deepEqual(idsOf(rankClips(clips, 'New York', names)), ['wheel', 'bridge', 'walkway']);
+});
+
+test('a city that is also an ordinary word needs its capital', () => {
+  const clips = [clip('thailand', 'nice beach in Thailand', true), clip('nice', 'Promenade beach, Nice, France')];
+  assert.deepEqual(idsOf(rankClips(clips, 'beach', { place: null, city: 'Nice' })), ['nice', 'thailand']);
+});
+
 test('the third choice comes from the backup search', () => {
   const list = (ids: string) => [...ids].map((id) => clip(id, ''));
-  assert.deepEqual(idsOf(mixClips(list('abcdef'), list('axyz'))), ['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.deepEqual(idsOf(mixClips(list('abcdef'), list('axyz'))), ['a', 'b', 'x', 'c', 'd', 'e']);
+  assert.deepEqual(idsOf(mixClips(list('abc'), list('ab'))), ['a', 'b', 'c']);
   assert.deepEqual(idsOf(mixClips(list('abcdef'), list('xyz'))), ['a', 'b', 'x', 'c', 'd', 'e']);
   assert.deepEqual(idsOf(mixClips([], list('xy'))), ['x', 'y']);
 });

@@ -60,7 +60,11 @@ async function savedOrNew(query: string, { env, fetch, cacheFolder, now }: Searc
   if (fileExists(file)) {
     const saved = readJson<{ savedAt: string; answer: unknown }>(file);
     const age = now.getTime() - new Date(saved.savedAt).getTime();
-    if (age >= 0 && age < footage.keepSearchHours * 3_600_000) return Answer.parse(saved.answer);
+    if (age >= 0 && age < footage.keepSearchHours * 3_600_000) {
+      // One saved before this code changed may not fit any more. Then it is asked again.
+      const parsed = Answer.safeParse(saved.answer);
+      if (parsed.success) return parsed.data;
+    }
   }
 
   const key = readSetting(env, 'PIXABAY_API_KEY');

@@ -45,6 +45,6 @@ export const footage = {
   reuseAfterDays: 30,
   /** Kept for each shot, in order, so the footage check can move on to the next one. */
   clipsPerShot: 6,
-  /** Nothing we need is this big. */
-  maxBytes: 400_000_000,
+  /** A few seconds of footage are not worth a bigger download. */
+  maxBytes: 200_000_000,
 } as const;

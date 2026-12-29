@@ -53,7 +53,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 **Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order and downloads only the first, into `raw/`. The next stage, the footage check, will look at the clip and move down the list if it is wrong. How clips are picked:
 
 - Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out.
-- At least half the words of the search have to be in the clip's title, tags or description, because Pixabay's results are loose. Clips that name the place come first, then the city, then tall ones.
+- At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones.
 - A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
 
 | File or folder in `shorts/` | What it is |

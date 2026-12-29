@@ -4,7 +4,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 import { footage } from '../config.ts';
-import { ServiceError, ShortsError } from './errors.ts';
+import { ClipUnavailable, ServiceError, ShortsError } from './errors.ts';
 import { fileExists } from './files.ts';
 
 /** Saves one video. It gets its real name only once it is whole, so a broken download is never used. */
@@ -13,13 +13,14 @@ export async function downloadVideo(service: string, address: string, file: stri
   const unfinished = `${file}.part`;
   let received = 0;
   try {
-    const response = await get(address, { signal: AbortSignal.timeout(180_000) });
+    const response = await get(address, { signal: AbortSignal.timeout(300_000) });
+    if ([403, 404, 410].includes(response.status)) throw new ClipUnavailable(`${service} no longer has this video`);
     if (!response.ok || !response.body) throw new ServiceError(service, response.status);
-    if (!response.headers.get('content-type')?.startsWith('video/')) throw new ShortsError(`${service} sent something that is not a video`);
+    if (!response.headers.get('content-type')?.startsWith('video/')) throw new ClipUnavailable(`${service} sent something that is not a video`);
     const count = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         received += chunk.length;
-        done(received > footage.maxBytes ? new ShortsError(`${service} sent a video that is too big`) : null, chunk);
+        done(received > footage.maxBytes ? new ClipUnavailable(`${service} sent a video that is too big`) : null, chunk);
       },
     });
     await pipeline(Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]), count, createWriteStream(unfinished));
