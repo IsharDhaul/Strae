@@ -6,7 +6,7 @@ import { rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { finalCheck, music, video } from '../config.ts';
-import { cityLabelFor, labelProblems, lastLook, proofText } from '../lib/city-label.ts';
+import { cityLabelFor, hasProof, labelProblems, lastLook, proofText } from '../lib/city-label.ts';
 import { ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg, type VideoFacts } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
@@ -24,7 +24,8 @@ import type { Stage } from './stage.ts';
 
 /** `problems` is empty for a check that passed. `found` is what was measured. */
 export type Check = { name: string; found: string; problems: string[] };
-export type FinalCheckResult = { checks: Check[] };
+/** `lookAt` is what a person should check by eye. It never fails a short. */
+export type FinalCheckResult = { checks: Check[]; lookAt: string[] };
 
 /** A person puts this in a short's folder to say it must never go out: `{ "reason": "…" }`. */
 export const BLOCKED = 'not-for-publishing.json';
@@ -47,6 +48,7 @@ export const finalCheckStage: Stage = {
     const segments = cut.shots.map((shot) => join(folder, shot.file));
     const shotFrames = cut.shots.reduce((sum, { frames }) => sum + frames, 0);
     const saved = readPlaces(context.placesFolder, request.city, request.areaId);
+    const [home, sights] = [homeOf(saved.area, request.city), sightsOf(saved.area)];
     const placeIds = new Set(saved.places.map(({ overtureId }) => overtureId));
 
     const checks = await Promise.all([
@@ -62,7 +64,7 @@ export const finalCheckStage: Stage = {
       footageCheckedCheck(footage),
       repeatCheck(footage),
       placesCheck(shotList, footage, placeIds),
-      cityLabelCheck(footage, render, homeOf(saved.area, request.city), sightsOf(saved.area)),
+      cityLabelCheck(footage, render, home, sights),
       factsCheck(shotList, footage, places),
       licenseCheck(footage, render, readTracks()),
       moodCheck(mood ?? OLD_MOOD, render, readTracks()),
@@ -71,11 +73,16 @@ export const finalCheckStage: Stage = {
 
     for (const { name, found, problems } of checks) log(`${problems.length === 0 ? 'PASS' : 'FAIL'}  ${name}: ${problems.join('; ') || found}`);
     const failed = checks.filter(({ problems }) => problems.length > 0);
+    const lookAt = unprovenClips(footage, home, sights);
+    log(lookAt.length === 0 ? 'Check by eye: every clip has a proof of the city.' : `Check by eye:\n${lookAt.map((line) => `  - ${line}`).join('\n')}`);
     if (failed.length > 0) {
-      saveJson(join(folder, HELD_BACK), { checks });
+      saveJson(join(folder, HELD_BACK), { checks, lookAt });
       throw new ShortsError(`This short is held back. It failed: ${failed.map(({ name }) => name).join(', ')}. The reasons are in ${HELD_BACK}.`);
     }
-    return { checks };
+    if (!render.cityLabel && cityLabelFor(footage, home, sights).text !== null) {
+      log(`This video has no city label, but it could have one now. To make it again, delete footage-check.json, cut.json and render.json from its folder and resume it. That may ask Gemini about more clips.`);
+    }
+    return { checks, lookAt };
   },
 };
 
@@ -266,7 +273,14 @@ export function placesCheck({ segments }: ShotList, footage: FootageCheckResult,
   ]);
 }
 
-/** The city's name is only on screen if every clip is proven to be of it. Shorts from before the label have none saved and none drawn. */
+/** The clips that could be of another city, for a person to look at. */
+export function unprovenClips(footage: FootageCheckResult, home: Home, sights: string[]): string[] {
+  return cityLabelFor(footage, home, sights).proofs.flatMap((proof, i) =>
+    hasProof(proof) ? [] : [`Shot ${proof.shot}, ${footage.shots[i].clip.credit.url}: no proof that it is ${home.city}`],
+  );
+}
+
+/** The city's name is only on screen if the first shot and more than half of the clips are proven to be of it. Shorts from before the label have none saved and none drawn. */
 export function cityLabelCheck(footage: FootageCheckResult, { cityLabel: drawn = null }: RenderResult, home: Home, sights: string[]): Check {
   const saved = footage.cityLabel;
   const expected = saved ? cityLabelFor(footage, home, sights) : null;

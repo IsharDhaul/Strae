@@ -1,5 +1,6 @@
 // Decides whether a short may show its city's name. Our code writes the label, never Claude, and only
-// if every clip in the video is proven to be of the city. The final check works it out again.
+// if the first shot and more than half of all the clips are proven to be of the city. The final check
+// works it out again. Clips without a proof are listed at the end of a run, for a person to look at.
 
 import type { CheckedShot, ClipCheck, FootageCheckResult } from '../stages/footage-check.ts';
 import type { FoundClip } from '../sources/source.ts';
@@ -23,6 +24,10 @@ export function cityInText({ about }: Pick<FoundClip, 'about'>, home: Home, sigh
   return namesHome(about, home) ? home.city : (sights.find((name) => namesPlace(about, name)) ?? null);
 }
 
+export function hasProof({ seen, text }: Pick<CityProof, 'seen' | 'text'>): boolean {
+  return seen !== null || text !== null;
+}
+
 export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks'>, home: Home, sights: string[]): CityLabel {
   const proofs = footage.shots.map(({ shot, clip }) => ({
     shot,
@@ -30,16 +35,16 @@ export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks
     seen: lastLook(footage, { shot, clip })?.citySeen ?? null,
     text: cityInText(clip, home, sights),
   }));
-  const without = proofs.filter(({ seen, text }) => seen === null && text === null);
-  if (without.length > 0) {
-    const which = without.map(({ shot, clip }) => `shot ${shot} (${clip})`).join(' and ');
-    return { text: null, reason: `nothing proves that ${which} is in ${home.city}`, proofs };
-  }
+  const proven = proofs.filter(hasProof).length;
+  const count = `${proven} of ${proofs.length} clips ${proven === 1 ? 'is' : 'are'} proven to be of ${home.city}`;
+  // The label is drawn on the first shot, so that one always needs its own proof.
+  if (!proofs[0] || !hasProof(proofs[0])) return { text: null, reason: `nothing proves that the first shot is in ${home.city}`, proofs };
+  if (proven * 2 <= proofs.length) return { text: null, reason: `only ${count}, and it has to be more than half`, proofs };
   if (!hasOurLetters(home.city)) return { text: null, reason: 'the name has a letter our font lacks', proofs };
-  return { text: home.city, reason: 'every clip is proven to be of the city', proofs };
+  return { text: home.city, reason: `${count}, with the first shot`, proofs };
 }
 
-/** What is wrong with a saved label, given what the clips prove now. A clip may have gained a proof since, but each needs one. */
+/** What is wrong with a saved label, given what the clips prove now. A clip may have gained a proof since. */
 export function labelProblems(saved: CityLabel, now: CityLabel): string[] {
   if (saved.text === null) return [];
   if (saved.text !== now.text) return [`the label says ${saved.text}, but ${now.reason}. Make this short again`];
