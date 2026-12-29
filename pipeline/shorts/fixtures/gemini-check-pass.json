@@ -9,7 +9,7 @@
       "content": [
         {
           "type": "text",
-          "text": "{\n  \"seen\": \"The Empire State Building stands centrally in the frame, lit up against a dusk sky, towering over the surrounding city skyline with ambient light coming from the horizon.\",\n  \"landmarks\": [\n    \"Empire State Building\",\n    \"One World Trade Center\"\n  ],\n  \"showsShot\": true,\n  \"couldBeCity\": true,\n  \"confirmsPlace\": true,\n  \"logos\": false,\n  \"children\": false,\n  \"clearFaces\": false,\n  \"looksAiMade\": false,\n  \"reason\": \"The frames clearly feature the Empire State Building in New York City during dusk, perfectly matching the required description.\"\n}"
+          "text": "{\n  \"seen\": \"The Empire State Building stands centrally in the frame, lit up against a dusk sky, towering over the surrounding city skyline with ambient light coming from the horizon.\",\n  \"landmarks\": [\n    \"Empire State Building\",\n    \"One World Trade Center\"\n  ],\n  \"showsShot\": true,\n  \"couldBeCity\": true,\n  \"recognizesCity\": true,\n  \"cityClue\": \"Empire State Building\",\n  \"confirmsPlace\": true,\n  \"logos\": false,\n  \"children\": false,\n  \"clearFaces\": false,\n  \"looksAiMade\": false,\n  \"reason\": \"The frames clearly feature the Empire State Building in New York City during dusk, perfectly matching the required description.\"\n}"
         }
       ]
     }

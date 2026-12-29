@@ -4,12 +4,13 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { normalizeName } from '../../places/clean.ts';
-import { footage, footageCheck, shotSeconds } from '../config.ts';
+import { footage, shotSeconds } from '../config.ts';
+import { canUse } from '../lib/clip-list.ts';
 import { downloadVideo } from '../lib/download.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { readJson } from '../lib/files.ts';
-import { wordsOf } from '../lib/places.ts';
+import { homeOf, isElsewhere } from '../lib/other-place.ts';
+import { namesIt, namesPlace, readPlaces, wordsOf } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { searchPixabay } from '../sources/pixabay.ts';
@@ -25,27 +26,32 @@ export const footageStage: Stage = {
   name: 'footage',
   async run(context): Promise<FootageResult> {
     const { request, folder, workFolder, fetch, now, log } = context;
-    const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { shotList, places, clips = [] } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const home = homeOf(readPlaces(context.placesFolder, request.city, request.areaId).area, request.city);
     const tries = new Tries(log, context.retryWaitMs);
     const search = { env: context.env, fetch, now, cacheFolder: join(workFolder, 'searches') };
     const find = (query: string) => tries.call(() => searchPixabay(query, search));
 
     const seconds = shotSeconds[shotList.segments.length];
     const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
-    const canUse = (clip: FoundClip) =>
-      clip.seconds >= seconds + footage.spareSeconds &&
-      clip.file.bytes <= footage.maxBytes &&
-      !used.has(clipKey(clip)) &&
-      // The footage check would send its frames to Google, which may train on them.
-      !(footageCheck.plan === 'free' && clip.noAiTraining);
+    const elsewhere = new Set<string>();
+    const isRight = (clip: FoundClip) => {
+      if (!canUse(clip, seconds, used)) return false;
+      if (!isElsewhere(clip.about, home)) return true;
+      elsewhere.add(clipKey(clip));
+      return false;
+    };
 
     let optionsPerShot: FoundClip[][] = [];
-    for (const { query, backupQuery, placeId } of shotList.segments) {
+    for (const { query, backupQuery, placeId, clips: chosen = [] } of shotList.segments) {
       const names = { place: places.find(({ id }) => id === placeId)?.name ?? null, city: request.city };
-      const first = rankClips((await find(query)).filter(canUse), query, names);
-      const backup = rankClips((await find(backupQuery)).filter(canUse), backupQuery, names);
-      optionsPerShot.push(mixClips(first, backup));
+      const first = rankClips((await find(query)).filter(isRight), query, names);
+      const backup = rankClips((await find(backupQuery)).filter(isRight), backupQuery, names);
+      const listed = chosen.flatMap((key) => clips.find((clip) => clipKey(clip) === key) ?? []).filter(isRight);
+      const namesOurs = (clip: FoundClip) => Number(names.place !== null && namesPlace(clip.about, names.place));
+      optionsPerShot.push(chosenFirst(listed.sort((a, b) => namesOurs(b) - namesOurs(a)), mixClips(first, backup)));
     }
+    if (elsewhere.size > 0) log(`Skipped ${elsewhere.size} clips whose text names another city or country.`);
 
     mkdirSync(join(folder, 'raw'), { recursive: true });
     // Every round either finishes or takes one clip off the lists, so this ends.
@@ -113,13 +119,13 @@ export function rankClips(clips: FoundClip[], query: string, names: { place: str
     .sort((a, b) => score(b) - score(a) || matches(b) - matches(a));
 }
 
-/** A name of one word has to have its capital, because a city such as Nice is also an ordinary word. */
-function namesIt(about: string, name: string): boolean {
-  if (normalizeName(name).includes(' ')) return ` ${normalizeName(about)} `.includes(` ${normalizeName(name)} `);
-  return about.split(/[^\p{L}\p{N}]+/u).includes(name);
+/** The clips Claude wrote the shot for come before those the searches found. */
+export function chosenFirst(chosen: FoundClip[], others: FoundClip[]): FoundClip[] {
+  const keys = chosen.map(clipKey);
+  return [...chosen, ...others.filter((clip) => !keys.includes(clipKey(clip)))].slice(0, footage.clipsPerShot);
 }
 
-/** Two from the first search, then one only the backup found, so three checks reach both. */
+/** Two from the first search, then one only the backup found, so three checks reach both. With Claude's own clips in front, these are the reserve. */
 export function mixClips(first: FoundClip[], backup: FoundClip[]): FoundClip[] {
   const found = new Set(first.map(clipKey));
   const others = backup.filter((clip) => !found.has(clipKey(clip)));

@@ -9,14 +9,17 @@ import { runFfmpeg, runFfprobe, type RunFfmpeg, type RunFfprobe } from '../lib/f
 import { LimitReached, TopicDropped } from '../lib/errors.ts';
 import { readJson, saveJson } from '../lib/files.ts';
 import { readTracks } from '../lib/music.ts';
+import { SAMPLE_AREA } from '../fixtures/sample-area.ts';
+import { cityLabelFor } from '../lib/city-label.ts';
+import { homeOf } from '../lib/other-place.ts';
 import { runShort } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import {
-  blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck, moodCheck,
+  blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, cityLabelCheck, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck, moodCheck,
   loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, valuesOf, type Check, type FinalCheckResult,
 } from './final-check.ts';
 import type { CutResult } from './cut.ts';
-import { QUESTIONS, type FootageCheckResult } from './footage-check.ts';
+import { QUESTIONS, STILL_GOOD_QUESTIONS, type FootageCheckResult } from './footage-check.ts';
 import type { RenderResult } from './render.ts';
 import type { Stage } from './stage.ts';
 
@@ -122,6 +125,8 @@ test('footage that was not checked, failed, or passed older questions', () => {
   const failed = footage.checks.map((one) => ({ ...one, problems: ['shows a logo or advert'] }));
   fails(footageCheckedCheck({ ...footage, checks: failed }), /shot 2 shows a logo or advert/);
   fails(footageCheckedCheck({ ...footage, questions: 'older' }), /older questions/);
+  // Just as strict, so finished shorts still pass.
+  for (const questions of STILL_GOOD_QUESTIONS) passes(footageCheckedCheck({ ...footage, questions }));
 });
 
 test('a video that was made from other clips or words than its records say', () => {
@@ -135,6 +140,38 @@ test('a video that was made from other clips or words than its records say', () 
   fails(recordsCheck(footage, cut, { ...render, shown: render.shown.slice(1) }), /another number of shots/);
   const { shown: _, ...older } = render;
   fails(recordsCheck(footage, cut, older as RenderResult), /made before/);
+});
+
+test('a city label that was not saved, or has no proof', () => {
+  const { footage: plain, render } = records();
+  const home = homeOf(SAMPLE_AREA, 'New York');
+  const [first, second] = plain.shots;
+  const labeled = (about: string) => {
+    const footage = {
+      ...plain,
+      shots: [first, { ...second, clip: { ...second.clip, about } }],
+      checks: [{ ...plain.checks[0], citySeen: 'Empire State Building' }, plain.checks[1]],
+    };
+    return { ...footage, cityLabel: cityLabelFor(footage, home, []) };
+  };
+  const good = labeled('Skyline. New York');
+  const checkWith = (footage: FootageCheckResult, cityLabel?: string | null) => cityLabelCheck(footage, { ...render, cityLabel }, home, []);
+  passes(checkWith(good, 'New York'));
+  passes(checkWith(labeled('Skyline'), null));
+  // From before there was a label.
+  passes(checkWith(plain));
+  fails(checkWith(plain, 'New York'), /shows New York, and its record says none/);
+  fails(checkWith(good), /shows no city/);
+  fails(checkWith(good, 'Lisbon'), /shows Lisbon/);
+  // The label and the video agree, but the clips no longer prove it.
+  const lying = { ...labeled('Skyline'), cityLabel: good.cityLabel };
+  fails(checkWith(lying, 'New York'), /nothing proves that shot 2/);
+  fails(checkWith({ ...good, checks: plain.checks }, 'New York'), /nothing proves that shot 1/);
+  // Both clips have a proof, but not the one on record.
+  const [seen, named] = good.cityLabel.proofs;
+  fails(checkWith({ ...good, cityLabel: { ...good.cityLabel, proofs: [{ ...seen, seen: 'Big Ben' }, named] } }, 'New York'), /not of the clips/);
+  // A clip that gained a second proof since is fine.
+  passes(cityLabelCheck({ ...good, shots: [{ ...first, clip: { ...first.clip, about: 'Brooklyn Bridge' } }, good.shots[1]] }, { ...render, cityLabel: 'New York' }, home, ['Brooklyn Bridge']));
 });
 
 test('a clip that is used twice', () => {
@@ -230,7 +267,7 @@ function setUp(tools: { runFfmpeg?: RunFfmpeg; runFfprobe?: RunFfprobe } = {}) {
   mkdirSync(join(folder, 'build'), { recursive: true });
   mkdirSync(placesFolder);
   const { shotList, footage, cut, render } = records();
-  saveJson(join(placesFolder, 'sample.json'), { area: { name: 'New York' }, places: [{ overtureId: 'esb', name: 'Empire State Building' }] });
+  saveJson(join(placesFolder, 'sample.json'), { area: SAMPLE_AREA, places: [{ overtureId: 'esb', name: 'Empire State Building' }] });
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
   saveJson(join(folder, 'script.json'), { shotList, places: PLACES });
   saveJson(join(folder, 'footage-check.json'), footage);
@@ -279,7 +316,7 @@ test('a short that fails is held back with every reason, and passes once it is f
   saveJson(join(folder, 'footage-check.json'), { ...footage, questions: undefined });
   await assert.rejects(run(), /held back. It failed: Footage was checked, Not blocked by a person/);
   assert.equal(passed(), false);
-  assert.equal(checks().length, 16);
+  assert.equal(checks().length, 17);
   assert.deepEqual(failedIn(checks()), ['Footage was checked', 'Not blocked by a person']);
 
   saveJson(join(folder, 'footage-check.json'), footage);
@@ -313,7 +350,7 @@ test('no check passes when FFmpeg says nothing, and the rest are still reported'
     runFfprobe: async () => '',
   });
   await assert.rejects(run(), /held back/);
-  assert.equal(checks().length, 16);
+  assert.equal(checks().length, 17);
   assert.deepEqual(failedIn(checks()), ['Shape and length', 'Loudness', 'Black or frozen picture', 'Blank picture', 'Same shots as were cut', 'End card']);
 });
 

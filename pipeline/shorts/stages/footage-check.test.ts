@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { footageCheck } from '../config.ts';
+import { samplePlaces } from '../fixtures/sample-area.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { CLOSE_UPS, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
@@ -13,7 +14,7 @@ import { jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { markUsed } from '../lib/used-clips.ts';
 import { logoRequest } from '../prompts/footage-check.ts';
 import { runShort } from '../run.ts';
-import { footageCheckStage, LogoCheck, problemsOf, QUESTION_PARTS, QUESTIONS, Verdict, type FootageCheckResult } from './footage-check.ts';
+import { citySeenIn, footageCheckStage, LogoCheck, problemsOf, QUESTION_PARTS, QUESTIONS, Verdict, type FootageCheckResult } from './footage-check.ts';
 
 const KEY = 'fake-key-for-tests';
 const ID = 'tower-20261228';
@@ -48,7 +49,7 @@ const clip = (id: string, seconds = 20) => ({
 });
 
 /** A short with its footage found, and stand-ins for Gemini, Pixabay and FFmpeg. Each shot lists its clips' IDs. */
-function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0, seconds = 4, clipSeconds = 20 } = {}) {
+function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0, seconds = 4, clipSeconds = 20, abouts = {} as Record<string, string> } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   mkdirSync(join(folder, 'raw'), { recursive: true });
@@ -59,7 +60,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
     places: [{ id: 'esb', name: 'Empire State Building' }],
   });
   saveJson(join(folder, 'footage.json'), {
-    shots: shots.map((ids) => ({ seconds, clip: clip(ids[0], clipSeconds), file: '', options: [...ids].map((id) => clip(id, clipSeconds)) })),
+    shots: shots.map((ids) => ({ seconds, clip: { ...clip(ids[0], clipSeconds), about: abouts[ids[0]] ?? '' }, file: '', options: [...ids].map((id) => ({ ...clip(id, clipSeconds), about: abouts[id] ?? '' })) })),
   });
   const asked: { headers: Record<string, string>; body: string }[] = [];
   const askedCloseUp: typeof asked = [];
@@ -67,7 +68,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
   const lines: string[] = [];
   const setup = {
     workFolder,
-    placesFolder: '',
+    placesFolder: samplePlaces(workFolder),
     env: { GEMINI_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50' },
     log: (line: string) => void lines.push(line),
     retryWaitMs: 0,
@@ -202,6 +203,46 @@ test('a shot that names no place needs no confirmation and keeps its words', asy
   await run();
   assert.equal(result().shots[0].screenText, 'Stay a while');
   assert.match(asked[0].body, /Exact place to confirm: none/);
+});
+
+test('a clip whose text names another country is skipped before Gemini is asked, and one of our city is not', async () => {
+  const { run, result, asked, lines } = setUp({ shots: ['abc'], abouts: { a: 'Black sand beach. beach, Costa Rica', b: 'Two towers. New York, Tokyo' } });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.equal(asked.length, 1);
+  assert.ok(lines.some((line) => /skipped https:\/\/example.com\/a,/.test(line)));
+});
+
+const unseen = { recognizesCity: false, cityClue: '' };
+test('the city label needs a proof for every clip, and each clip says which', async () => {
+  const both = setUp({ shots: ['a', 'b'], named: false, replies: [says(), says(unseen)], abouts: { b: 'Skyline. New York, night' } });
+  await both.run();
+  assert.equal(both.result().cityLabel!.text, 'New York');
+  assert.deepEqual(both.result().cityLabel!.proofs, [
+    { shot: 1, clip: 'pixabay-a', seen: 'Empire State Building', text: null },
+    { shot: 2, clip: 'pixabay-b', seen: null, text: 'New York' },
+  ]);
+  const one = setUp({ shots: ['a', 'b'], named: false, replies: [says(), says(unseen)], abouts: { b: 'Skyline. city, night' } });
+  await one.run();
+  assert.equal(one.result().cityLabel!.text, null);
+  assert.match(one.result().cityLabel!.reason, /shot 2 \(pixabay-b\)/);
+  assert.ok(one.lines.some((line) => line.startsWith('City label: none, because nothing proves that shot 2')));
+  // Without the shot that had no proof, the label is fine.
+  const rest = setUp({ shots: ['a', 'b', 'c'], seconds: 3.5, named: false, replies: [says(), says({ ...unseen, ...WRONG })], abouts: { b: 'Skyline' } });
+  await rest.run();
+  assert.equal(rest.result().cityLabel!.text, 'New York');
+});
+
+test('a clip that got longer is proven by its last look', async () => {
+  const { run, result } = setUp({ shots: ['a', 'bcde'], named: false, replies: [says(), ...threeWrong, says(unseen)] });
+  await run();
+  assert.equal(result().cityLabel!.text, null);
+});
+
+test('Gemini has to recognize the city by a landmark it can name', () => {
+  assert.equal(citySeenIn(PASS), 'Empire State Building');
+  // "Could be this city" alone is not enough.
+  for (const change of [unseen, { landmarks: [] }, { landmarks: [' '] }, { couldBeCity: false }]) assert.equal(citySeenIn({ ...PASS, ...change }), null);
 });
 
 const wrong = says(WRONG);

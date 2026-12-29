@@ -77,3 +77,26 @@ export function wordsOf(text: string): string[] {
 export function hasOurLetters(text: string): boolean {
   return /^[\p{Script=Latin}\p{M}\p{N}\p{P}\p{Zs}+&$€£]*$/u.test(text);
 }
+
+/** The words of a text without accents, keeping their capitals. */
+export function plainWords(text: string): string[] {
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+/** Accents don't matter: "Cancun" is "Cancún". A name of one word has to have its capital, because a city such as Nice is also an ordinary word. */
+export function namesIt(text: string, name: string): boolean {
+  if (normalizeName(name).includes(' ')) return ` ${normalizeName(text)} `.includes(` ${normalizeName(name)} `);
+  return plainWords(text).includes(plainWords(name).join(''));
+}
+
+/** Our list has "The Grand Palace", and most people write "Grand Palace". */
+export function namesPlace(text: string, name: string): boolean {
+  // "The Skyline" without its "The" is an ordinary word, so it needs its capitals.
+  if (/^the \S+$/i.test(name)) return ` ${plainWords(text).join(' ')} `.includes(` ${plainWords(name).join(' ')} `);
+  return namesIt(text, name.replace(/^the /i, ''));
+}
+
+/** Names that show a clip is of the city. Only its landmarks, because other places can have names such as "Night Market". */
+export function sightsOf(area: Area): string[] {
+  return area.landmarks ?? [];
+}

@@ -12,7 +12,7 @@
     "cities": "node places/build-cities.ts",
     "metros": "node places/build-metros.ts",
     "names": "node places/city-names.test.ts",
-    "shorts": "node --env-file=../.env shorts/run.ts",
+    "shorts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=../.env shorts/run.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"**/*.test.ts\""
   },

@@ -11,6 +11,8 @@ Look first, before you compare with the request:
 Then answer:
 - "showsShot": true only if everything the shot needs is there, and its main subject is easy to notice in every frame. False if it is tiny, far away, hidden or missing from a frame, or if the time of day is clearly different. Sunrise and sunset can look the same, so don't reject one for the other.
 - "couldBeCity": false if anything shows it is somewhere else, such as another city's landmark, signs, plants or style of building. True if nothing rules the city out.
+- "recognizesCity": true only if a landmark you listed, or something else that only this city has, proves by itself that this is the city in the request. False if it only could be the city, or if another city could look like this.
+- "cityClue": what you recognized the city by, in a few words. Empty if "recognizesCity" is false.
 - "confirmsPlace": true only if the frames themselves prove it is the exact place named in the request, by features no similar place has. False if it only could be, or if no place is named.
 - "logos": true if any sign, screen or lettering ${LOGO_RULE}
 - "children": true if anyone who looks under 18 can be seen.

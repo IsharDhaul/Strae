@@ -1,4 +1,4 @@
-// Stage 3 in PRD section 11: Claude writes the shot list. Its answer is checked here, and goes back
+// Stage 3 in PRD section 11: finds the clips there are, and then Claude writes the shot list for them. Its answer is checked here, and goes back
 // once with the problems. If it is still wrong, the topic is dropped. A person still reads every
 // short before it goes live, because no list of words can catch every fact or place.
 
@@ -9,15 +9,20 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
 import { normalizeName } from '../../places/clean.ts';
-import { quickClip, scriptModel } from '../config.ts';
+import { clipList, footage, quickClip, scriptModel, shotSeconds } from '../config.ts';
+import { listClips, listSearches } from '../lib/clip-list.ts';
 import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
 import { moodProblems, moodsToOffer, MOODS, MUSIC_FOLDER, type Mood } from '../lib/music.ts';
-import { choosePlaces, hasOurLetters, readPlaces, type PlaceChoice } from '../lib/places.ts';
+import { homeOf } from '../lib/other-place.ts';
+import { choosePlaces, hasOurLetters, namesPlace, readPlaces, sightsOf, type PlaceChoice, type SavedPlaces } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { readSetting } from '../lib/settings.ts';
+import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { scriptCorrection, scriptRequest, scriptRules } from '../prompts/script.ts';
 import { ShotList } from '../schema.ts';
+import { searchPixabay } from '../sources/pixabay.ts';
+import type { FoundClip } from '../sources/source.ts';
 import type { ShortRequest, Stage, StageContext } from './stage.ts';
 
 /** Words the prompt bans because they claim something about a place, and numbers written out. */
@@ -39,12 +44,14 @@ const Draft = z.object({
       placeId: z.string().nullable(),
       /** Claude knows "Dumbo" is a place where our code would only see the start of a sentence. */
       placesNamed: z.array(z.string()),
+      /** Numbers from the list of clips. */
+      clips: z.array(z.number()),
     }),
   ),
 });
 
-/** `mood` picks the music. Shorts from before moods don't have it. */
-export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood };
+/** `mood` picks the music. `clips` is what Claude chose from. Older shorts have neither. */
+export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[] };
 
 export const scriptStage: Stage = {
   name: 'script',
@@ -52,18 +59,21 @@ export const scriptStage: Stage = {
     const { request, folder, log } = context;
     // First, because without music there is no point in paying for a script.
     const moods = moodsToOffer(request, context.musicFolder ?? MUSIC_FOLDER);
-    const places = choosePlaces(readPlaces(context.placesFolder, request.city, request.areaId), request.topic, request.city);
-    const ask = scriptRequest(request, places, moods);
+    const saved = readPlaces(context.placesFolder, request.city, request.areaId);
+    const places = choosePlaces(saved, request.topic, request.city);
     const tries = new Tries(log, context.retryWaitMs);
+    const clips = await findClips(context, tries, saved, places);
+    const offered = places.filter(({ name }) => clips.some(({ about }) => namesPlace(about, name)));
+    const ask = scriptRequest(request, offered, moods, clips);
 
     let message = ask;
     for (let attempt = 1; ; attempt += 1) {
       const answer = await tries.call(() => askClaude(context, message));
       saveJson(join(folder, `script-answer-${attempt}.json`), answer);
-      const { shotList, mood, problems, text } = readAnswer(answer, request, places, moods);
+      const { shotList, mood, problems, text } = readAnswer(answer, request, places, moods, clips);
       if (shotList && mood) {
         log(`Mood: ${mood}${request.mood ? ', set by you' : ', chosen by Claude'}.`);
-        return { shotList, places, mood };
+        return { shotList, places, mood, clips };
       }
       const list = `\n- ${problems.join('\n- ')}`;
       if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
@@ -73,6 +83,18 @@ export const scriptStage: Stage = {
     }
   },
 };
+
+async function findClips(context: StageContext, tries: Tries, { area }: SavedPlaces, places: PlaceChoice[]): Promise<FoundClip[]> {
+  const { request, workFolder, env, fetch, now, log } = context;
+  const home = homeOf(area, request.city);
+  const search = { env, fetch, now, cacheFolder: join(workFolder, 'searches') };
+  const found: FoundClip[] = [];
+  for (const query of listSearches(request.topic, home)) found.push(...(await tries.call(() => searchPixabay(query, search))));
+  const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
+  const clips = listClips(found, request.topic, home, sightsOf(area), used);
+  log(`Found ${clips.length} clips for Claude to choose from.`);
+  return clips;
+}
 
 async function askClaude({ env, fetch, spending }: StageContext, content: string): Promise<Anthropic.Message> {
   const client = new Anthropic({
@@ -118,6 +140,7 @@ export function readAnswer(
   request: Pick<ShortRequest, 'id' | 'format' | 'city' | 'mood'>,
   places: PlaceChoice[],
   moods: Mood[],
+  clips: FoundClip[],
 ): { shotList: ShotList | null; mood?: Mood; problems: string[]; text: string } {
   const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
   if (answer.stop_reason === 'refusal') throw new TopicDropped('Claude refused to write about this topic.');
@@ -133,12 +156,17 @@ export function readAnswer(
     format: request.format,
     city: request.city,
     title: draft.data.title,
-    segments: draft.data.segments.map(({ placesNamed: _, ...segment }) => ({ voice: null, ...segment, sourceUrl: null })),
+    segments: draft.data.segments.map(({ placesNamed: _, clips: numbers, ...segment }) => ({
+      voice: null,
+      ...segment,
+      sourceUrl: null,
+      clips: [...new Set(numbers)].flatMap((number) => (clips[number - 1] ? clipKey(clips[number - 1]) : [])),
+    })),
   });
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
   // A person's choice always wins, so it isn't checked.
   const mood = request.mood ?? draft.data.mood;
-  const problems = [...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)), ...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
+  const problems = [...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)), ...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places), ...clipProblems(parsed.data, places, clips)];
   return { shotList: problems.length === 0 ? parsed.data : null, mood, problems, text };
 }
 
@@ -156,6 +184,38 @@ function undeclaredPlaces({ segments }: z.infer<typeof Draft>, city: string, pla
     const place = places.find(({ id }) => id === placeId);
     const others = placesNamed.filter((name) => !place || (name !== place.name && name !== city));
     return others.length > 0 ? [`Shot ${index + 1}: placesNamed has a place without its placeId: ${others.join(', ')}`] : [];
+  });
+}
+
+/** Details that only some clips have. A shot may ask for one if a clip it can use has it. */
+const DETAILS = [
+  { name: 'speed', words: /\b(fast|quick|quickly|speed\w*|racing|rushing)\b/i },
+  { name: 'night or lights', words: /\b(night|nighttime|lit(?! by (\w+ )*sun)|lights|illuminated|glowing|neon)\b/i },
+  { name: 'dusk or sunset', words: /\b(dusk|sunsets?|twilight|evening|golden (hour|light))\b/i },
+  { name: 'dawn or sunrise', words: /\b(dawn|sunrise|morning)\b/i },
+  { name: 'daylight', words: /\b(day|daylight|daytime|midday|noon|sunny|sunlight|sunlit)\b/i },
+  ...['long-?\\s?tail(ed)?', 'speed-?\\s?boats?', 'motor-?\\s?boats?', 'sail-?\\s?boats?', 'ferry|ferries', 'yachts?', 'canoes?', 'kayaks?', 'paddle-?\\s?boats?', 'cruise', 'gondolas?', 'row-?\\s?boats?', 'catamarans?', 'wooden (\\w+ )?boats?'].map((words) => ({
+    name: 'a type of boat',
+    words: new RegExp(`\\b(${words})\\b`, 'i'),
+  })),
+];
+
+/** Whether the clips Claude was shown can fill its shots. Only asked of a new script, because older ones had no list. */
+export function clipProblems({ city, segments }: ShotList, places: PlaceChoice[], found: FoundClip[]): string[] {
+  // Fewer shots are longer, so a clip can be long enough for three shots and too short for one.
+  const needed = (shotSeconds[segments.length] ?? 0) + footage.spareSeconds;
+  return segments.flatMap(({ clips = [], mustShow, backupQuery, placeId }, index) => {
+    const listed = found.filter((clip) => clips.includes(clipKey(clip)));
+    const texts = listed.filter(({ seconds }) => seconds >= needed).map(({ about }) => about);
+    const place = places.find(({ id }) => id === placeId);
+    const asked = DETAILS.filter(({ words }) => words.test(mustShow) && !texts.some((text) => words.test(text)));
+    return [
+      (listed.length === 0 || clips.length > clipList.perShot) && `clips needs 1 to ${clipList.perShot} numbers from the list`,
+      listed.length > 0 && texts.length === 0 && `its clips are too short. With this many shots, one has to be at least ${needed} s long`,
+      !includesName(backupQuery, city) && `backupQuery does not have the city, ${city}`,
+      place && !texts.some((text) => namesPlace(text, place.name)) && `none of its clips names "${place.name}", so it can't be named`,
+      ...asked.map(({ name, words }) => `mustShow asks for ${name} ("${words.exec(mustShow)![0]}"), and none of its clips has it`),
+    ].flatMap((problem) => (problem ? [`Shot ${index + 1}: ${problem}`] : []));
   });
 }
 
