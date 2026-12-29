@@ -8,6 +8,7 @@ import {
   type Clips,
   type ClipStatus,
   handleMessage,
+  maxWaitMs,
   unreadable,
 } from '../../supabase/functions/_shared/video-webhook.ts';
 import assetCreated from './saved/upload-asset-created.json' with { type: 'json' };
@@ -152,6 +153,10 @@ test('other messages, and a video that is not private, are left alone', async ()
   for (const message of [assetCreated, deleted, open, null]) {
     assert.equal(await send(message === null ? '{}' : message, never), 200);
   }
+});
+
+test('stops waiting before Mux does, after five seconds', () => {
+  assert.ok(maxWaitMs <= 4500);
 });
 
 test('a database that fails or is too slow gets a 500, so Mux sends the message again', async () => {

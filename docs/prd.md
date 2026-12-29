@@ -353,7 +353,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
-- **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → uploader picks the places and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
+- **Pipeline:** the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host → webhook saves the finished video on the clip and marks it `processing` → location data is stripped from the file → uploader picks the places and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 

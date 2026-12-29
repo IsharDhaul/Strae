@@ -4,7 +4,7 @@
 import { checkSignature } from './mux.ts';
 
 /** Mux gives up after five seconds and sends the message again, so we stop a little before that. */
-const maxWaitMs = 4000;
+export const maxWaitMs = 4000;
 const maxTries = 3;
 
 export const unreadable = "We couldn't read this video. Try saving it again and posting the new copy.";

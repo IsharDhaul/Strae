@@ -32,7 +32,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Doing now:** C3 (video uploads and playback), in five parts. Part 1 is built: the shared Mux code (`supabase/functions/_shared/mux.ts`) and `video-webhook`, which saves a finished video on its clip or rejects one Mux couldn't read. Tested with saved Mux answers and on a private copy. It is not deployed, Mux doesn't call it yet, and nothing in the app uses it
 - **Part 2 of C3 (`create-upload`) must do two things:**
   - Save the clip row, with its upload ID, before it hands out the upload link. `video-webhook` answers 200 for a video it doesn't know, so Mux never sends that message again. If the message came before the row, it would be lost
-  - Check the 5 to 90 second limit on the server. Nothing there checks it yet
+  - Check the 5 to 90 second limit on the server. Nothing there checks it yet. `create-upload` only knows the length the phone claims, so the real length also has to be checked when Mux's "ready" message brings it
 - **Next:** the rest of C3, then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
 - **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
