@@ -9,11 +9,12 @@ import { endCardSeconds, footage, video } from '../config.ts';
 import { ShortsError } from '../lib/errors.ts';
 import { CROP, runFfmpeg, runFfprobe, videoFacts, type VideoFacts } from '../lib/ffmpeg.ts';
 import { readJson } from '../lib/files.ts';
+import { clipKey } from '../lib/used-clips.ts';
 import type { FootageCheckResult } from './footage-check.ts';
 import type { Stage } from './stage.ts';
 
 /** Lengths are in frames, because a video can only be cut between two of them. Files are inside the short's folder. */
-export type CutResult = { shots: { file: string; frames: number }[]; endCardFrames: number; totalSeconds: number };
+export type CutResult = { shots: { clip: string; file: string; frames: number }[]; endCardFrames: number; totalSeconds: number };
 
 export const cutStage: Stage = {
   name: 'cut',
@@ -37,7 +38,7 @@ export const cutStage: Stage = {
       files.push(file);
     }
     log(`With the end card, the video will last ${plan.totalSeconds} s.`);
-    return { shots: files.map((file, i) => ({ file, frames: plan.frames[i] })), endCardFrames: plan.endCardFrames, totalSeconds: plan.totalSeconds };
+    return { shots: files.map((file, i) => ({ clip: clipKey(shots[i].clip), file, frames: plan.frames[i] })), endCardFrames: plan.endCardFrames, totalSeconds: plan.totalSeconds };
   },
 };
 

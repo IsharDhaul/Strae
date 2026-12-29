@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "steps": [
+    {
+      "type": "thought"
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"signs\": [\n    \"McDonald's golden arches logo on a building exterior in the upper left of the street view\",\n    \"Digital billboards and illuminated advertisements along the street\",\n    \"Storefront signs and neon lettering at street level\"\n  ],\n  \"logos\": true,\n  \"reason\": \"The images feature recognizable commercial signage such as the McDonald's golden arches and illuminated street-level advertisements.\"\n}"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 13423,
+    "total_output_tokens": 93,
+    "total_thought_tokens": 944
+  }
+}

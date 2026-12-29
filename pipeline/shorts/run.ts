@@ -1,11 +1,11 @@
 // Makes one short. Each stage saves its answer in shorts/work/<short-id>/, which git ignores, and a
-// stage whose answer is already there is skipped. That is how --resume starts where it failed. A dropped topic can't be resumed.
+// stage whose answer is already there is skipped, except the final check. That is how --resume starts where it failed. A dropped topic can't be resumed.
 //
 //   npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
 //   npm run shorts -- --resume <short-id>
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -17,13 +17,14 @@ import { readCap } from './lib/settings.ts';
 import { Spending } from './lib/spending.ts';
 import { clipKey, markUsed } from './lib/used-clips.ts';
 import { cutStage } from './stages/cut.ts';
+import { finalCheckStage } from './stages/final-check.ts';
 import { footageCheckStage, type FootageCheckResult } from './stages/footage-check.ts';
 import { footageStage } from './stages/footage.ts';
 import { renderStage } from './stages/render.ts';
 import { scriptStage } from './stages/script.ts';
 import type { ShortRequest, Stage, StageContext } from './stages/stage.ts';
 
-const stages: Stage[] = [scriptStage, footageStage, footageCheckStage, cutStage, renderStage];
+const stages: Stage[] = [scriptStage, footageStage, footageCheckStage, cutStage, renderStage, finalCheckStage];
 const DROPPED = 'dropped.json';
 
 type Setup = Omit<StageContext, 'request' | 'folder' | 'spending'>;
@@ -37,9 +38,12 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
   const spending = new Spending(join(folder, 'spend.json'), cap);
   setup.log(`Short: ${request.id}`);
 
+  // An old pass must not outlive a run that drops the topic or stops before the final check.
+  for (const { name, runsAgain } of allStages) if (runsAgain) rmSync(join(folder, `${name}.json`), { force: true });
+
   for (const stage of allStages) {
     const file = join(folder, `${stage.name}.json`);
-    if (fileExists(file)) {
+    if (fileExists(file) && !stage.runsAgain) {
       setup.log(`${stage.name}: already done`);
     } else {
       try {

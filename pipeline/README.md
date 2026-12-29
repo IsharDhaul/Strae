@@ -36,7 +36,7 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). It turns a topic into a finished quick clip: the script, finding footage, checking it, cutting it, and rendering the video. The last step, the final check of the finished file, isn't built yet, so watch every video before using it.
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). It turns a topic into a finished quick clip: the script, finding footage, checking it, cutting it, rendering the video, and a final check of the finished file. A person still has to watch every video before it is used.
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
@@ -56,8 +56,9 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 - At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones.
 - A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
 
-**The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a logo, a child or a clear face in it. Then the next clip is tried, up to three per shot.
+**The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a logo, a child or a clear face in it. A clip that passes gets a second look, at twelve close-ups, only for logos: small, dark or cut-off signs don't show in the whole frames. If a clip fails, the next one is tried, up to three per shot.
 
+- The logo rule is strict on purpose, so evening clips of busy streets often fail, and so can a far-off lit sign. It looks at three moments, so a sign that shows only between them can be missed.
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, the topic is dropped. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 100 in 24 hours, set in `config.ts`. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
@@ -70,6 +71,27 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 - `template/layout.ts` says where words can go. The app covers the top and bottom of the video, so check it again if the Reels screen changes.
 - `music.json` lists each track's artist, link and license. The files stay out of Git, so download them from those links into `shorts/music/`. A short always gets the same track. All three are in Content ID: YouTube or Instagram may claim a video that uses them. Our own app has no such check.
 
+**The final check** looks at the finished file and its records, and prints PASS or FAIL for each check. If one fails, the short is held back, with every reason in `held-back.json`. There is no way to skip a check. Only a short with a `final-check.json` and no `not-for-publishing.json` may be used. This check runs again each time you use `--resume`, because a short can be blocked later.
+
+| Check | What has to be true |
+|---|---|
+| Shape and length | 1080 × 1920, 30 frames a second, 8 to 15 seconds, not HDR, with sound |
+| File size | At most 100 MB |
+| Loudness | -14 LUFS, give or take 1 |
+| Black, frozen or blank picture | None in the shots. The end card is still and nearly black on purpose, so it is left out |
+| Same shots as were cut | The top of the picture looks like the cut shots, and the rest is no darker than the shade behind the words makes it |
+| Records match the video | The clips and words in the video are the ones in the footage check's record |
+| End card | The wordmark is there, with nothing above it |
+| Footage was checked | Every clip passed the footage check, with the questions as they are now. This reads the saved result and doesn't ask Gemini again |
+| No clip used twice | Every shot has its own clip |
+| Named places | Each is in our places, and the frames confirmed it |
+| No facts stated | No numbers, claims or voice, and no place named without its ID |
+| Licenses | Every clip and the music has its author, link and license |
+| Not blocked by a person | There is no `not-for-publishing.json` in the short's folder |
+
+- To block a short yourself, put `not-for-publishing.json` in its folder, with `{ "reason": "…" }`. Then use `--resume`, which takes its pass away.
+- If the footage questions have changed since a short was made, delete `footage-check.json`, `cut.json` and `render.json` from its folder and use `--resume`. That checks the clips again and can pick other ones.
+
 | File or folder in `shorts/` | What it is |
 |---|---|
 | `run.ts` | Runs the stages in order |
@@ -77,7 +99,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `schema.ts` | The shot list format: the file that says what each shot shows and says |
 | `stages/` | One file per stage |
 | `sources/` | One file per footage source. All Pixabay code is in `pixabay.ts` |
-| `prompts/` | The instructions given to Claude |
+| `prompts/` | The instructions given to Claude and Gemini |
 | `template/` | What the video looks like, drawn by Remotion |
 | `music.json` | The music tracks and their licenses |
 | `lib/` | Shared parts: spending, retries, errors, choosing places, Gemini and FFmpeg |
@@ -89,8 +111,9 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
 | `pixabay-search.json` | A footage search. One tall clip and one wide clip of the right place, one of another place, one that is not sharp enough, and one marked as AI-made |
 | `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip. The pass confirms a sight, and the fail is street traffic with an advert in it |
+| `gemini-logos-pass.json`, `gemini-logos-fail.json` | Gemini looking for logos in the close-ups. The pass is a skyline, and the fail is a street with small signs |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**`claude-quick.json` and the two Gemini files are real answers, and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
+**`claude-quick.json` and the four Gemini files are real answers, and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.

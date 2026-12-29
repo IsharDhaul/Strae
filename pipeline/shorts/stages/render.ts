@@ -12,6 +12,7 @@ import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg } from '../lib/ffmpeg.ts';
 import { fileExists, readJson } from '../lib/files.ts';
 import { drawVideo } from '../lib/remotion.ts';
+import { clipKey } from '../lib/used-clips.ts';
 import type { ClipCredit } from '../sources/source.ts';
 import { FONTS, type VideoProps } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
@@ -34,6 +35,8 @@ export type RenderResult = {
   file: string;
   frames: number;
   loudness: number;
+  /** What is really in this video, so the final check notices when the other records change later. */
+  shown: { clip: string; text: string | null }[];
   /** What the app shows, with each clip's ID and license for our own records. */
   credits: Omit<ShortCredits, 'footage'> & { footage: (ClipCredit & { license: string })[] };
   track: Track;
@@ -49,6 +52,9 @@ export const renderStage: Stage = {
     const { shots } = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     if (shots.length !== cut.shots.length) throw new ShortsError('The cut has another number of shots than the footage check.');
+    if (cut.shots.some(({ clip }, i) => clip !== clipKey(shots[i].clip))) {
+      throw new ShortsError('The cut was made from other clips. Delete cut.json from the folder of this short, and resume it.');
+    }
     const musicFolder = context.musicFolder ?? join(SHORTS, 'music');
     const track = chooseTrack(readTracks(), request.id);
     if (!fileExists(join(musicFolder, track.file))) {
@@ -98,6 +104,7 @@ export const renderStage: Stage = {
       file,
       frames,
       loudness,
+      shown: cut.shots.map(({ clip }, i) => ({ clip, text: shots[i].screenText })),
       credits: {
         footage: shots.map(({ clip }) => ({ ...clip.credit, license: clip.license })),
         music: `${track.title} by ${track.artist}`,

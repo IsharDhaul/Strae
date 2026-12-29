@@ -27,9 +27,9 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishaan: Instagram, clips and AI
 
-- **Doing now:** C2 (the shorts builder, quick clips), in six pull requests: script, footage, footage check, cut, render, final check
-- **C2 so far:** the script, the footage, the footage check, the cut and the render. One command turns a topic into a checked shot list, finds a Pixabay clip for each shot, and has Gemini look at three frames of it. A clip that is wrong is replaced, and a place is only named if the frames confirm it. Each clip is then trimmed and cropped to a phone's shape. The render adds the words, music and a 2-second end card, and saves the video. Nothing checks the finished file yet. **Ishar:** the end card is not drawn in the mock, so please look at it: the stræ wordmark in bone on Black. Our Gemini key is on the free plan. How to run it is in `pipeline/README.md`
-- **Next:** the rest of C2, then C3 (video uploads and playback), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
+- **Done, once its last pull request is merged:** C2 (the shorts builder, quick clips). One command turns a topic into a finished video that has passed every automatic check, or says why it was dropped or held back. How to run it is in `pipeline/README.md`
+- **Good to know about C2:** a person still has to watch every short. Many topics are dropped, because Pixabay's clips often don't fit or have logos in them. Our Gemini key is on the free plan, which we keep to 100 calls a day. **Ishar:** the end card is not drawn in the mock, so please look at it: the stræ wordmark in bone on Black
+- **Next:** C3 (video uploads and playback), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
 - **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
 
