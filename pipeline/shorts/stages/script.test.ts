@@ -248,7 +248,9 @@ test('what a shot must show never names a sight, so a clip of another one can st
   assert.match(named('The brooklyn bridge at dawn', null), /mustShow names/);
   // An ordinary word, unless it is the place of this shot.
   assert.equal(named('A path in a park', null), '');
+  assert.equal(named('Park benches in the shade', null), '');
   assert.match(named('A path in a park', 'park'), /mustShow names "Park"/);
+  assert.match(named('The Park at dusk', null), /mustShow names "Park"/);
 });
 
 test('a shot list whose mustShow names the place goes back', async () => {

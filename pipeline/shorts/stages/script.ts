@@ -143,8 +143,12 @@ function undeclaredPlaces({ segments }: z.infer<typeof Draft>, city: string, pla
 /** What a script needs so that the short still works when the footage check can't confirm a place. */
 export function fallbackProblems({ segments }: ShotList, places: PlaceChoice[]): string[] {
   const problems = segments.flatMap(({ mustShow, placeId }, index) => {
-    // One word can also be an ordinary word, unless it is the place of this shot.
-    const named = places.filter(({ id, name }) => (id === placeId || normalizeName(name).includes(' ')) && includesName(mustShow, name));
+    // One word, such as a park called "Park", can also be an ordinary word. It counts if it is the
+    // place of this shot, or has a capital that isn't the start of the sentence.
+    const later = mustShow.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(1);
+    const named = places.filter(
+      ({ id, name }) => includesName(mustShow, name) && (id === placeId || normalizeName(name).includes(' ') || later.includes(name)),
+    );
     return named.map(({ name }) => `Shot ${index + 1}: mustShow names "${name}". Describe the kind of view instead`);
   });
   if (!segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {

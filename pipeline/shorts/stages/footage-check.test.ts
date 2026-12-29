@@ -63,6 +63,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
   });
   const asked: { headers: Record<string, string>; body: string }[] = [];
   const askedCloseUp: typeof asked = [];
+  const frameTimesUsed: string[] = [];
   const lines: string[] = [];
   const setup = {
     workFolder,
@@ -73,6 +74,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
     geminiGapMs,
     now: new Date(),
     runFfmpeg: async (args: string[]) => {
+      frameTimesUsed.push(args[args.indexOf('-ss') + 1]);
       if (unreadable && args.some((arg) => arg.endsWith(`-${unreadable}.mp4`))) throw new ClipUnavailable('FFmpeg could not read this video');
       const file = args.at(-1)!;
       for (const part of file.includes('%d') ? [1, 2, 3, 4] : ['']) writeFileSync(file.replace('%d', String(part)), 'a picture');
@@ -95,7 +97,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
     }) as typeof fetch,
   };
   return {
-    setup, asked, askedCloseUp, lines, folder, workFolder,
+    setup, asked, askedCloseUp, frameTimesUsed, lines, folder, workFolder,
     run: () => runShort(['--resume', ID], setup, [footageCheckStage]),
     result: () => readJson<FootageCheckResult>(join(folder, 'footage-check.json')),
   };
@@ -226,12 +228,15 @@ test('one failed shot of three is left out, and the other two stay as they are',
 });
 
 test('a shot that is left alone gets longer, and is looked at again over its whole length', async () => {
-  const { run, result, asked, askedCloseUp, folder } = setUp({ shots: ['a', 'bcde'], replies: [says(), ...threeWrong] });
+  const { run, result, asked, askedCloseUp, frameTimesUsed, folder } = setUp({ shots: ['a', 'bcde'], replies: [says(), ...threeWrong] });
   await run();
   assert.deepEqual(result().shots.map(({ shot, seconds }) => [shot, seconds]), [[1, 7]]);
   assert.deepEqual([asked.length, askedCloseUp.length], [5, 2]);
   assert.equal(JSON.parse(asked[4].body).system_instruction, JSON.parse(asked[0].body).system_instruction);
+  // The whole frames and then the close-ups, over all 7 seconds.
+  assert.deepEqual(frameTimesUsed.slice(-6), ['1.20', '4.00', '6.80', '1.20', '4.00', '6.80']);
   // Both looks stay on record.
+  assert.deepEqual(result().checks.map(({ shot }) => shot), [1, 2, 2, 2, 1]);
   assert.ok(fileExists(join(folder, 'checks/shot-1-pixabay-a.json')) && fileExists(join(folder, 'checks/shot-1-pixabay-a-longer.json')));
 });
 

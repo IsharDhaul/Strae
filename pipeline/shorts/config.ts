@@ -52,7 +52,7 @@ export const MAX_PLACES = 15;
 /** The finished video (PRD section 11, Formats). */
 export const video = { width: 1080, height: 1920, fps: 30, minSeconds: 8, maxSeconds: 15 } as const;
 
-/** How long each shot lasts, by how many shots there are, and the end card after them. */
+/** How long each shot lasts, by how many the script has, and the end card after them. Two shots left from three keep their length. */
 export const shotSeconds: Record<number, number> = { 1: 7, 2: 4, 3: 3.5 };
 export const endCardSeconds = 2;
 

@@ -290,6 +290,14 @@ test('a short that fails is held back with every reason, and passes once it is f
   assert.equal(passed(), false);
 });
 
+test('a short from before shots could be left out still passes', async () => {
+  const { run, folder, passed } = setUp();
+  const { leftOut: _, shots, ...older } = records().footage;
+  saveJson(join(folder, 'footage-check.json'), { ...older, shots: shots.map(({ shot: _number, ...rest }) => rest) });
+  await run();
+  assert.equal(passed(), true);
+});
+
 test('no check passes when FFmpeg says nothing, and the rest are still reported', async () => {
   const { run, checks } = setUp({
     runFfmpeg: async () => '',
