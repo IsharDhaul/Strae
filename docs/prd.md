@@ -810,7 +810,12 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 ## 11. Strae shorts builder (R25)
 
-**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there. The shot list format and saved API answers are built; no stage is yet.
+**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there.
+
+**What is built.** Quick clips work from a topic to a checked video file, run by hand for one topic at a time.
+
+- **Built, for quick clips:** script and shot list (3), footage from Pixabay (5), footage check (6), cut (7), render (8) and final check (9).
+- **Not built:** topic picker (1), research (2), voice (4), review queue (10) and publishing (11). Stage 5 doesn't look in our own footage or cleared creator clips yet. Lists, guides, the nightly run and the monthly spending cap aren't built either.
 
 **What "fully automated" means here.** Nobody picks topics, searches for footage, edits or uploads. The one thing a person does is watch the finished short and press approve or reject (rule 9 in section 3).
 
@@ -820,7 +825,7 @@ Later, a format could publish without a person once a long run of its shorts has
 
 | Format | Length | Shots | Voice | Facts come from |
 | --- | --- | --- | --- | --- |
-| Quick clip | 8–15 s | 1–3 | None, on-screen text | Our `places` table |
+| Quick clip | 8–15 s | 1–3 | None, on-screen text | States no facts. It can name a place from our `places` table |
 | List, such as "4 free views in one city" | 20–30 s | 4–6, fixed template | AI | Our `places` table |
 | Guide | 25–45 s | 7–12 | AI | Web research, with a link for every fact |
 
@@ -837,7 +842,7 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | 3 | Script and shot list | Returns one JSON file in the format below | Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
 | 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code puts clips that name the place first, then the city, then tall ones. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
-| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that fails is replaced using the backup search | Gemini Flash-Lite |
+| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? Does it look AI-made? A clip that passes gets a second look, only for logos, at twelve close-ups: the four quarters of each frame. A logo that is small, dark or cut off counts too, even if it can't be read. A clip that fails is replaced by the next one found, which includes the backup search | Gemini Flash-Lite |
 | 7 | Cut | Crops and trims each clip | FFmpeg |
 | 8 | Render | Adds captions, music and the end card, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
@@ -845,6 +850,8 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | 11 | Publish | Sends the file through the same upload pipeline as any clip (section 6.7), with the "From Strae" badge. Saves the records, then deletes the working files | Video host, Supabase |
 
 The voice comes before the footage so that shots are cut to the real narration, not to a guess.
+
+**End card.** Every quick clip ends with 2 seconds of the stræ wordmark alone, in bone on Black. It fades in, and the music fades out under it. The 8 to 15 seconds include it. The mock doesn't draw it, so Ishar still has to look at it.
 
 ### Shot list format
 
@@ -890,10 +897,14 @@ A short that fails any of these is held back with the reason, and never reaches 
 
 - Every fact has a source link, and every named place has an ID from our `places` table.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
-- No black, frozen or blank frames, and no clip used twice.
-- Captions match the narration.
+- No black, frozen or blank frames, and no clip used twice. The end card is still and nearly black on purpose, so it is only checked for its wordmark.
+- The video shows the clips and words that were checked, and the footage check has not changed since.
+- Captions match the narration. Quick clips have none, so this waits for lists.
 - Length, size and loudness are within limits.
 - Every clip, voice and music track has a license record.
+- Nobody has blocked it by hand.
+
+**Blocking a short by hand.** Put a file named `not-for-publishing.json` in the short's work folder, with the reason in it, and run the short again with `--resume`. The final check then holds it back, whatever else passes. It runs again on every resume, so a short can be blocked after it passed. No check can be skipped for one short.
 
 ### Rules
 
@@ -941,7 +952,7 @@ Start with quick clips because they skip research and voice, so the whole path w
 
 **Where it runs.** On a team member's Mac through step 6. For the nightly run in step 7, use a small server of our own. Don't use GitHub Actions for rendering: its rules limit GitHub's machines to work on the software itself, and anyone can read this repo's logs. Supabase edge functions can't do it either, because they don't process video. The same machine runs tagging, place embeddings and travel times. Until it is picked, each of those runs by command on a Mac.
 
-**Commands (planned):**
+**Commands.** `--nightly` is planned; the others work:
 
 ```bash
 cd pipeline
@@ -1342,6 +1353,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-28 | Strae shorts: section 11 says which stages are built for quick clips. Added the end card, the close-up look for logos and blocking a short by hand. Quick clips state no facts |
 | 2026-12-28 | Strae shorts: clips that name the place come first, then the city, then tall ones (section 11, stage 5) |
 | 2026-12-28 | AI place suggestions when posting move to later; in Phase 1 AI tags help the reviewer instead. Gemini Embedding 2 for similarity. Travel times are estimates first, then OSRM as a nightly job. One machine runs every nightly job. Video links are signed by a new function, `play-clip` |
 | 2026-12-27 | Someone under 18 sees a bar's or club's name, time and pin inside their own group's trip, and votes on it with everyone else. Casinos and adult venues stay hidden. Closes open questions 17, 18 and 21 |
