@@ -1,34 +1,23 @@
 // Stage 8 in PRD section 11: draws the shots, their words and the end card with Remotion, then adds
 // the music with FFmpeg at the loudness people expect from a video app.
 
-import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { z } from 'zod';
 
 import type { ShortCredits } from '../../../src/lib/shapes.ts';
 import { music, video } from '../config.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg } from '../lib/ffmpeg.ts';
-import { fileExists, readJson } from '../lib/files.ts';
+import { readJson } from '../lib/files.ts';
+import { MUSIC_FOLDER, trackFor, type Track } from '../lib/music.ts';
 import { drawVideo } from '../lib/remotion.ts';
 import { clipKey } from '../lib/used-clips.ts';
 import type { ClipCredit } from '../sources/source.ts';
 import { FONTS, type VideoProps } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
 import type { FootageCheckResult } from './footage-check.ts';
+import type { ScriptResult } from './script.ts';
 import type { Stage } from './stage.ts';
-
-const Track = z.object({
-  file: z.string(),
-  title: z.string().min(1),
-  artist: z.string().min(1),
-  url: z.url(),
-  license: z.url(),
-  /** YouTube, Instagram and others may claim a video with this music. Our own app has no such check. */
-  inContentId: z.boolean(),
-});
-export type Track = z.infer<typeof Track>;
 
 export type RenderResult = {
   /** Inside the short's folder. */
@@ -43,7 +32,6 @@ export type RenderResult = {
 };
 
 const FONT_FOLDER = join(import.meta.dirname, '../../../assets/fonts');
-const SHORTS = join(import.meta.dirname, '..');
 
 export const renderStage: Stage = {
   name: 'render',
@@ -55,11 +43,9 @@ export const renderStage: Stage = {
     if (cut.shots.some(({ clip }, i) => clip !== clipKey(shots[i].clip))) {
       throw new ShortsError('The cut was made from other clips. Delete cut.json from the folder of this short, and resume it.');
     }
-    const musicFolder = context.musicFolder ?? join(SHORTS, 'music');
-    const track = chooseTrack(readTracks(), request.id);
-    if (!fileExists(join(musicFolder, track.file))) {
-      throw new ShortsError(`The music file ${track.file} is missing from shorts/music/. Download it from ${track.url}.`);
-    }
+    const musicFolder = context.musicFolder ?? MUSIC_FOLDER;
+    const { mood } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const track = trackFor(request.id, mood ?? null, { workFolder: context.workFolder, musicFolder });
 
     // Remotion only sees files in one folder, so everything it needs is copied there.
     const build = join(folder, 'build');
@@ -77,7 +63,7 @@ export const renderStage: Stage = {
     log('Drawing the video. The first time, this also downloads a browser.');
     await draw({ props, folder: served, bundleFolder: join(build, 'bundle'), file: silent });
 
-    log(`Music: ${track.title} by ${track.artist}, ${track.url}`);
+    log(`Music, ${track.mood}: ${track.title} by ${track.artist}, ${track.url}`);
     const sound = join(build, 'music.wav');
     try {
       await prepareMusic(run, join(musicFolder, track.file), cut.totalSeconds, sound);
@@ -114,16 +100,6 @@ export const renderStage: Stage = {
     };
   },
 };
-
-export function readTracks(): Track[] {
-  return z.array(Track).min(1).parse(JSON.parse(readFileSync(join(SHORTS, 'music.json'), 'utf8')));
-}
-
-/** Always the same track for the same short, so rendering it again changes nothing. */
-export function chooseTrack(tracks: Track[], id: string): Track {
-  const sum = [...id].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 1_000_003, 0);
-  return tracks[sum % tracks.length];
-}
 
 /** Trims the track to the video, fades it in and out, and then sets its loudness, which takes two passes. */
 export async function prepareMusic(run: RunFfmpeg, track: string, seconds: number, file: string): Promise<void> {

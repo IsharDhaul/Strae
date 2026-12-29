@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -8,9 +8,10 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { scriptModel } from '../config.ts';
 import { readJson } from '../lib/files.ts';
+import { readTracks } from '../lib/music.ts';
 import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
-import { fallbackProblems, quickClipProblems, scriptStage, type ScriptResult } from './script.ts';
+import { fallbackProblems, quickClipProblems, readAnswer, scriptStage, type ScriptResult } from './script.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const good = readJson<Anthropic.Message>(join(fixtures, 'claude-quick.json'));
@@ -24,7 +25,7 @@ const runShort = (args: string[], setup: Parameters<typeof run>[1]) => run(args,
 /** The saved answer with other text, as if Claude had written that. */
 const answering = (text: string, more: Partial<Anthropic.Message> = {}) => ({
   ...good,
-  content: [{ type: 'text', text, citations: null }],
+  content: [{ type: 'text' as const, text, citations: null }],
   ...more,
 });
 const tooManyShots = answering(JSON.stringify({ ...JSON.parse(goodText), segments: Array(4).fill(JSON.parse(goodText).segments[0]) }));
@@ -36,13 +37,16 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}) {
   const root = mkdtempSync(join(tmpdir(), 'shorts-'));
   const placesFolder = join(root, 'places');
   const workFolder = join(root, 'work');
-  mkdirSync(placesFolder);
+  const musicFolder = join(root, 'music');
+  for (const folder of [placesFolder, musicFolder]) mkdirSync(folder);
+  for (const { file } of readTracks()) writeFileSync(join(musicFolder, file), 'music');
   cpSync(join(fixtures, 'places.json'), join(placesFolder, 'sample.json'));
   const sent: Sent[] = [];
   const lines: string[] = [];
   const setup = {
     workFolder,
     placesFolder,
+    musicFolder,
     env: { ANTHROPIC_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50', ...env },
     log: (line: string) => void lines.push(line),
     retryWaitMs: 0,
@@ -179,6 +183,62 @@ test('a place only Claude can recognize is caught too', async () => {
   const { setup, sent } = setUp([answering(JSON.stringify(draft)), good]);
   await runShort(args, setup);
   assert.match(String(sent[1].body.messages[0].content), /without its placeId: Dumbo/);
+});
+
+const withMood = (mood: string, change = (text: string) => text) => answering(change(JSON.stringify({ ...JSON.parse(goodText), mood })));
+
+test("Claude's mood is kept with the script, and it is only offered moods that suit the topic", async () => {
+  const { setup, sent, saved } = setUp([good]);
+  const id = await runShort(args, setup);
+  assert.equal(saved<ScriptResult>(id, 'script').mood, 'calm');
+  // The topic is a sunrise.
+  assert.match(String(sent[0].body.messages[0].content), /Moods you can choose: calm\n/);
+});
+
+test('a mood that was not offered goes back, and so does a calm beach', async () => {
+  const notOffered = setUp([withMood('epic'), good]);
+  await runShort(args, notOffered.setup);
+  assert.match(String(notOffered.sent[1].body.messages[0].content), /mood epic was not offered/);
+
+  const calmBeach = setUp([withMood('calm', (text) => text.replace('City buildings across water', 'A beach')), good]);
+  await runShort(args, calmBeach.setup);
+  assert.match(String(calmBeach.sent[1].body.messages[0].content), /never calm or dreamy/);
+});
+
+test('a city or a sight with Beach or Island in its name is not a beach', () => {
+  const answerFor = (city: string, mustShow: string) => {
+    const segments = [{ ...shot, query: 'Miami Beach skyline night', mustShow, placesNamed: [] }];
+    return readAnswer(answering(JSON.stringify({ title: 'Skyline', mood: 'dreamy', segments })), { id: 'x', format: 'quick', city }, [], ['calm', 'dreamy']);
+  };
+  assert.deepEqual(answerFor('Miami Beach', 'Tall buildings in Miami Beach at night').problems, []);
+  assert.match(answerFor('Miami Beach', 'Tall buildings behind a beach').problems.join(), /never calm or dreamy/);
+});
+
+test('--mood always wins, and stays when the short is resumed', async () => {
+  const { setup, sent, saved } = setUp([401, withMood('calm', (text) => text.replace('City buildings across water', 'A beach'))]);
+  await assert.rejects(runShort([...args, '--mood', 'Dreamy'], setup), /error 401/);
+  const id = await runShort(['--resume', 'brooklyn-bridge-at-sunrise-20261228'], setup);
+  assert.equal(saved<ScriptResult>(id, 'script').mood, 'dreamy');
+  const message = String(sent[1].body.messages[0].content);
+  assert.match(message, /Mood: dreamy. A person chose it/);
+  assert.doesNotMatch(message, /Moods you can choose/);
+});
+
+test('a wrong --mood, or one on a short that exists, is turned down', async () => {
+  const { setup, sent } = setUp([]);
+  await assert.rejects(runShort([...args, '--mood', 'loud'], setup), /one of: calm, dreamy, upbeat, epic/);
+  await assert.rejects(runShort(['--resume', 'x', '--mood', 'epic'], setup), /only works when you start/);
+  assert.equal(sent.length, 0);
+});
+
+test('without music for the mood nothing is paid, and the short can be resumed once it is there', async () => {
+  const { setup, sent } = setUp([good]);
+  const empty = { ...setup, musicFolder: join(setup.workFolder, 'nothing') };
+  await assert.rejects(runShort(args, empty), /needs a track that is calm/);
+  await assert.rejects(runShort([...args, '--mood', 'epic'], empty), /needs a track that is epic/);
+  assert.equal(sent.length, 0);
+  await runShort(['--resume', 'brooklyn-bridge-at-sunrise-20261228'], setup);
+  assert.equal(sent.length, 1);
 });
 
 const shot = { voice: null, screenText: 'Get up early for this one', query: 'a', backupQuery: 'b', mustShow: 'c', placeId: null, sourceUrl: null };

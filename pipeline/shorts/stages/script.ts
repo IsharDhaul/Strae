@@ -12,6 +12,7 @@ import { normalizeName } from '../../places/clean.ts';
 import { quickClip, scriptModel } from '../config.ts';
 import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
+import { moodProblems, moodsToOffer, MOODS, MUSIC_FOLDER, type Mood } from '../lib/music.ts';
 import { choosePlaces, hasOurLetters, readPlaces, type PlaceChoice } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { readSetting } from '../lib/settings.ts';
@@ -28,6 +29,7 @@ const DATES = /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?$|^(January|February|M
 /** What Claude fills in. The rest of the shot list never changes for a quick clip, so our code adds it. */
 const Draft = z.object({
   title: z.string(),
+  mood: z.enum(MOODS),
   segments: z.array(
     z.object({
       screenText: z.string().nullable(),
@@ -41,22 +43,28 @@ const Draft = z.object({
   ),
 });
 
-export type ScriptResult = { shotList: ShotList; places: PlaceChoice[] };
+/** `mood` picks the music. Shorts from before moods don't have it. */
+export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood };
 
 export const scriptStage: Stage = {
   name: 'script',
   async run(context): Promise<ScriptResult> {
     const { request, folder, log } = context;
+    // First, because without music there is no point in paying for a script.
+    const moods = moodsToOffer(request, context.musicFolder ?? MUSIC_FOLDER);
     const places = choosePlaces(readPlaces(context.placesFolder, request.city, request.areaId), request.topic, request.city);
-    const ask = scriptRequest(request.topic, request.city, places);
+    const ask = scriptRequest(request, places, moods);
     const tries = new Tries(log, context.retryWaitMs);
 
     let message = ask;
     for (let attempt = 1; ; attempt += 1) {
       const answer = await tries.call(() => askClaude(context, message));
       saveJson(join(folder, `script-answer-${attempt}.json`), answer);
-      const { shotList, problems, text } = readAnswer(answer, request, places);
-      if (shotList) return { shotList, places };
+      const { shotList, mood, problems, text } = readAnswer(answer, request, places, moods);
+      if (shotList && mood) {
+        log(`Mood: ${mood}${request.mood ? ', set by you' : ', chosen by Claude'}.`);
+        return { shotList, places, mood };
+      }
       const list = `\n- ${problems.join('\n- ')}`;
       if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
       if (!tries.take()) throw new ShortsError(`Claude's shot list broke the rules, and no tries are left:${list}`);
@@ -107,9 +115,10 @@ function costOf(inputTokens: number, outputTokens: number): number {
 /** Either a shot list that passes every rule, or what is wrong with it. */
 export function readAnswer(
   answer: Pick<Anthropic.Message, 'content' | 'stop_reason'>,
-  request: Pick<ShortRequest, 'id' | 'format' | 'city'>,
+  request: Pick<ShortRequest, 'id' | 'format' | 'city' | 'mood'>,
   places: PlaceChoice[],
-): { shotList: ShotList | null; problems: string[]; text: string } {
+  moods: Mood[],
+): { shotList: ShotList | null; mood?: Mood; problems: string[]; text: string } {
   const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
   if (answer.stop_reason === 'refusal') throw new TopicDropped('Claude refused to write about this topic.');
   // With any other stop reason the JSON can be cut short.
@@ -127,8 +136,18 @@ export function readAnswer(
     segments: draft.data.segments.map(({ placesNamed: _, ...segment }) => ({ voice: null, ...segment, sourceUrl: null })),
   });
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
-  const problems = [...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
-  return { shotList: problems.length === 0 ? parsed.data : null, problems, text };
+  // A person's choice always wins, so it isn't checked.
+  const mood = request.mood ?? draft.data.mood;
+  const problems = [...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)), ...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
+  return { shotList: problems.length === 0 ? parsed.data : null, mood, problems, text };
+}
+
+function moodRules(mood: Mood, offered: Mood[], { city, segments }: ShotList, places: PlaceChoice[]): string[] {
+  if (!offered.includes(mood)) return [`The mood ${mood} was not offered. Choose from: ${offered.join(', ')}`];
+  // Only what viewers see and read. A name such as "Miami Beach" doesn't mean there is a beach in the shot.
+  const names = [city, ...places.map(({ name }) => name)];
+  const withoutNames = (text: string) => names.reduce((rest, name) => rest.replaceAll(name, ''), text);
+  return moodProblems(mood, segments.flatMap(({ screenText, mustShow }) => [screenText ?? '', mustShow]).map(withoutNames));
 }
 
 /** Places Claude says its text names, apart from the one it gave the ID of and that one's city. */

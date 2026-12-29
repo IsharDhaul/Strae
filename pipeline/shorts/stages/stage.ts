@@ -1,4 +1,5 @@
 import type { RunFfmpeg, RunFfprobe } from '../lib/ffmpeg.ts';
+import type { Mood } from '../lib/music.ts';
 import type { DrawVideo } from '../lib/remotion.ts';
 import type { Spending } from '../lib/spending.ts';
 
@@ -10,6 +11,8 @@ export type ShortRequest = {
   city: string;
   /** Which file of saved places to use, when its name is not the city's. */
   areaId: string | null;
+  /** The mood a person set with --mood. It wins over Claude's choice. Missing in older shorts. */
+  mood?: Mood | null;
 };
 
 export type StageContext = {

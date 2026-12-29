@@ -8,15 +8,16 @@ import { test } from 'node:test';
 import { runFfmpeg, runFfprobe, type RunFfmpeg, type RunFfprobe } from '../lib/ffmpeg.ts';
 import { LimitReached, TopicDropped } from '../lib/errors.ts';
 import { readJson, saveJson } from '../lib/files.ts';
+import { readTracks } from '../lib/music.ts';
 import { runShort } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import {
-  blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck,
+  blackAndFrozenCheck, blankCheck, blockedCheck, BLOCKED, endCardCheck, factsCheck, finalCheckStage, footageCheckedCheck, licenseCheck, moodCheck,
   loudnessCheck, placesCheck, recordsCheck, repeatCheck, sameShotsCheck, scriptShotsCheck, shapeCheck, sizeCheck, valuesOf, type Check, type FinalCheckResult,
 } from './final-check.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, type FootageCheckResult } from './footage-check.ts';
-import { readTracks, type RenderResult } from './render.ts';
+import type { RenderResult } from './render.ts';
 import type { Stage } from './stage.ts';
 
 const ID = 'tower-20261228';
@@ -207,6 +208,14 @@ test('a clip or a track without a whole license record', () => {
   fails(licenseCheck(footage, { ...render, credits: { ...credits, music: null } }, tracks), /music has no credit/);
 });
 
+test('music of another mood than the short', () => {
+  const { render } = records();
+  const { mood } = tracks[0];
+  passes(moodCheck(mood, render, tracks));
+  fails(moodCheck('epic', render, tracks), /the short is epic, and its music is calm/);
+  fails(moodCheck(mood, { ...render, track: { ...render.track, file: 'other.mp3' } }, tracks), /not in music.json/);
+});
+
 test('a short that a person blocked', () => {
   passes(blockedCheck(null));
   fails(blockedCheck({ reason: 'Part of a logo' }), /Part of a logo/);
@@ -270,7 +279,7 @@ test('a short that fails is held back with every reason, and passes once it is f
   saveJson(join(folder, 'footage-check.json'), { ...footage, questions: undefined });
   await assert.rejects(run(), /held back. It failed: Footage was checked, Not blocked by a person/);
   assert.equal(passed(), false);
-  assert.equal(checks().length, 15);
+  assert.equal(checks().length, 16);
   assert.deepEqual(failedIn(checks()), ['Footage was checked', 'Not blocked by a person']);
 
   saveJson(join(folder, 'footage-check.json'), footage);
@@ -304,7 +313,7 @@ test('no check passes when FFmpeg says nothing, and the rest are still reported'
     runFfprobe: async () => '',
   });
   await assert.rejects(run(), /held back/);
-  assert.equal(checks().length, 15);
+  assert.equal(checks().length, 16);
   assert.deepEqual(failedIn(checks()), ['Shape and length', 'Loudness', 'Black or frozen picture', 'Blank picture', 'Same shots as were cut', 'End card']);
 });
 

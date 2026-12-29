@@ -3,6 +3,7 @@
 //
 //   npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
+//   npm run shorts -- --format quick --topic "…" --city "<city>" --mood upbeat
 //   npm run shorts -- --resume <short-id>
 
 import { mkdirSync, rmSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { parseArgs } from 'node:util';
 import { normalizeName } from '../places/clean.ts';
 import { printable, ShortsError, TopicDropped } from './lib/errors.ts';
 import { fileExists, readJson, saveJson } from './lib/files.ts';
+import { MOODS } from './lib/music.ts';
 import { readCap } from './lib/settings.ts';
 import { Spending } from './lib/spending.ts';
 import { clipKey, markUsed } from './lib/used-clips.ts';
@@ -73,6 +75,7 @@ export async function runShort(args: string[], setup: Setup, allStages: Stage[] 
 function readRequest(args: string[], { workFolder, now }: Setup): ShortRequest {
   const options = readOptions(args);
   if (options.resume !== undefined) {
+    if (options.mood !== undefined) throw new ShortsError('--mood only works when you start a short, not with --resume.');
     const file = join(workFolder, options.resume, 'request.json');
     if (!/^[a-z0-9-]+$/.test(options.resume) || !fileExists(file)) throw new ShortsError('There is no short with that ID.');
     if (fileExists(join(workFolder, options.resume, DROPPED))) {
@@ -85,7 +88,10 @@ function readRequest(args: string[], { workFolder, now }: Setup): ShortRequest {
   if (!topic || !city) throw new ShortsError('Say what to make: --format quick --topic "…" --city "…", or --resume <short-id>.');
   if (options.format !== 'quick') throw new ShortsError('Only --format quick is built so far.');
 
-  const request: ShortRequest = { id: newId(topic, workFolder, now), format: 'quick', topic, city, areaId: options.area ?? null };
+  const mood = MOODS.find((one) => one === options.mood?.trim().toLowerCase()) ?? null;
+  if (options.mood !== undefined && !mood) throw new ShortsError(`--mood has to be one of: ${MOODS.join(', ')}.`);
+
+  const request: ShortRequest = { id: newId(topic, workFolder, now), format: 'quick', topic, city, areaId: options.area ?? null, mood };
   mkdirSync(join(workFolder, request.id), { recursive: true });
   saveJson(join(workFolder, request.id, 'request.json'), request);
   return request;
@@ -100,6 +106,7 @@ function readOptions(args: string[]) {
         topic: { type: 'string' },
         city: { type: 'string' },
         area: { type: 'string' },
+        mood: { type: 'string' },
         resume: { type: 'string' },
       },
     }).values;

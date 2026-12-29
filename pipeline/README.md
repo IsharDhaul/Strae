@@ -44,7 +44,7 @@ npm run shorts -- --format quick --topic "Brooklyn Bridge at sunrise" --city "Ne
 npm run shorts -- --resume <short-id>                     # carry on from the stage that failed
 ```
 
-`--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city.
+`--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city. `--mood` sets the [music](#music).
 
 It needs FFmpeg (`brew install ffmpeg`), the music files in `shorts/music/`, and `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
 
@@ -69,7 +69,45 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 
 - [Remotion](https://www.remotion.dev/docs) draws it, in its own copy of Chrome. The first render downloads that, about 475 MB. Remotion is free for a company of up to three people. Freelancers who work on this count too, so check [its license](https://www.remotion.dev/docs/license) before a fourth person joins.
 - `template/layout.ts` says where words can go. The app covers the top and bottom of the video, so check it again if the Reels screen changes.
-- `music.json` lists each track's artist, link and license. The files stay out of Git, so download them from those links into `shorts/music/`. A short always gets the same track. All three are in Content ID: YouTube or Instagram may claim a video that uses them. Our own app has no such check.
+
+### Music
+
+Every short has a mood, and its music has the same one.
+
+| Mood | Suits |
+|---|---|
+| `calm` | Temples, sunrises, skylines at night |
+| `dreamy` | Skylines at night, sunsets |
+| `upbeat` | Beaches, islands, markets, food, street life |
+| `epic` | Beaches, islands, mountains, drone shots |
+
+**How the mood is picked.** Before anything is paid for, the builder looks for words such as "beach" or "sunset" in your topic, and keeps the moods that suit them. If it finds none, all four stay. Claude then picks one of those while it writes the script, by the feel of the shots: a lively beach is upbeat, and a sweeping drone shot of an island is epic. A beach or an island is never calm or dreamy. That also goes for a topic with "island" or "beach" in a name, so set the mood yourself for those.
+
+**To set it yourself,** add `--mood`. Yours always wins, even for a calm beach:
+
+```sh
+npm run shorts -- --format quick --topic "Manhattan skyline at night" --city "New York" --area sample-manhattan --mood dreamy
+```
+
+It only works when you start a short, not with `--resume`.
+
+**How the track is picked.** It has the short's mood, and isn't the one the last short got, unless there is no other. The choice is kept in `shorts/work/used-tracks.json`, so drawing the same short again keeps its track.
+
+**To add a track:**
+
+1. Find one on [Pixabay's music page](https://pixabay.com/music/). Choose one without singing, and listen to the start, because a short only uses the first 9 to 13 seconds.
+2. Download it into `shorts/music/`. Git ignores that folder, so each of us downloads the files, from the links in `music.json`.
+3. Add it to `shorts/music.json`. Copy another entry and change `file` (the exact file name), `title`, `artist`, `url` (the track's page) and `mood`.
+4. Set `inContentId` to `true` if the page says "Content ID Registered", or if you aren't sure. YouTube or Instagram may claim a video with such a track. Our own app has no such check.
+5. Set `isAiMade` to `true` if the page says "AI generated".
+6. Run `npm test`. It finds most mistakes, such as a file name that doesn't match your download.
+
+**If a run stops because a mood has no track,** nothing has been paid for yet. The message names the moods that would do.
+
+- If it lists files, they are in `music.json` but not on your computer. Download one of them into `shorts/music/`.
+- If it lists none, add a track with that mood, as above.
+- Then carry on with `--resume <short-id>`. Or start again with another `--mood`.
+
 
 **The final check** looks at the finished file and its records, and prints PASS or FAIL for each check. If one fails, the short is held back, with every reason in `held-back.json`. There is no way to skip a check. Only a short with a `final-check.json` and no `not-for-publishing.json` may be used. This check runs again each time you use `--resume`, because a short can be blocked later.
 
@@ -88,6 +126,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | Named places | Each is in our places, and the frames confirmed it |
 | No facts stated | No numbers, claims or voice, and no place named without its ID |
 | Licenses | Every clip and the music has its author, link and license |
+| Music fits the mood | The track's mood in `music.json` is the short's mood |
 | Not blocked by a person | There is no `not-for-publishing.json` in the short's folder |
 
 - To block a short yourself, put `not-for-publishing.json` in its folder, with `{ "reason": "…" }`. Then use `--resume`, which takes its pass away.
@@ -102,7 +141,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `sources/` | One file per footage source. All Pixabay code is in `pixabay.ts` |
 | `prompts/` | The instructions given to Claude and Gemini |
 | `template/` | What the video looks like, drawn by Remotion |
-| `music.json` | The music tracks and their licenses |
+| `music.json` | The music tracks, their moods and their licenses |
 | `lib/` | Shared parts: spending, retries, errors, choosing places, Gemini and FFmpeg |
 | `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
 
@@ -115,6 +154,6 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | `gemini-logos-pass.json`, `gemini-logos-fail.json` | Gemini looking for logos in the close-ups. The pass is a skyline, and the fail is a street with small signs |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**`claude-quick.json` and the four Gemini files are real answers, and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
+**`claude-quick.json` and the four Gemini files are real answers (the `mood` in `claude-quick.json` was added by hand), and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.

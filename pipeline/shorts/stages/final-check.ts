@@ -9,13 +9,14 @@ import { finalCheck, music, video } from '../config.ts';
 import { ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg, type VideoFacts } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
+import { OLD_MOOD, readTracks, type Mood, type Track } from '../lib/music.ts';
 import { readPlaces } from '../lib/places.ts';
 import { clipKey } from '../lib/used-clips.ts';
 import type { ShotList } from '../schema.ts';
 import { shade } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, type CheckedShot, type ClipCheck, type FootageCheckResult } from './footage-check.ts';
-import { readTracks, type RenderResult, type Track } from './render.ts';
+import type { RenderResult } from './render.ts';
 import { quickClipProblems, type ScriptResult } from './script.ts';
 import type { Stage } from './stage.ts';
 
@@ -35,7 +36,7 @@ export const finalCheckStage: Stage = {
     // An old result must not stay behind if this look fails or stops halfway.
     for (const old of ['final-check.json', HELD_BACK]) rmSync(join(context.folder, old), { force: true });
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe } = context;
-    const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { shotList, places, mood } = readJson<ScriptResult>(join(folder, 'script.json'));
     const footage = readFootageCheck(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     const render = readJson<RenderResult>(join(folder, 'render.json'));
@@ -60,6 +61,7 @@ export const finalCheckStage: Stage = {
       placesCheck(shotList, footage, placeIds),
       factsCheck(shotList, footage, places),
       licenseCheck(footage, render, readTracks()),
+      moodCheck(mood ?? OLD_MOOD, render, readTracks()),
       blockedCheck(blockIn(folder)),
     ]);
 
@@ -304,6 +306,12 @@ export function licenseCheck({ shots }: FootageCheckResult, { credits, track }: 
     (!ours || !isLink(track.url) || track.license !== ours.license || track.url !== ours.url) && 'the music is not in music.json',
     credits.music !== `${track.title} by ${track.artist}` && 'the music has no credit',
   ]);
+}
+
+/** The mood is read from music.json, which is where a person corrects it. */
+export function moodCheck(mood: Mood, { track }: RenderResult, tracks: Track[]): Check {
+  const ours = tracks.find(({ file }) => file === track.file);
+  return check('Music fits the mood', `the music is ${mood}`, [ours?.mood !== mood && `the short is ${mood}, and its music is ${ours?.mood ?? 'not in music.json'}`]);
 }
 
 /** The file being there is enough. If it can't be read, the short is blocked all the same. */
