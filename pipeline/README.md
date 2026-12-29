@@ -6,7 +6,7 @@ Getting clips in, tagging them, scoring them by taste, and importing places. It 
 cd pipeline
 npm install
 npm run typecheck
-npm test             # needs no keys and no internet. Skips one test if FFmpeg is missing
+npm test             # needs no keys and no internet. Skips the tests on real video if FFmpeg is missing
 ```
 
 ## Places
@@ -36,7 +36,7 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first three steps of a quick clip: the script, finding footage for it, and checking that footage. It doesn't make a video yet.
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far it does the first four steps of a quick clip: the script, finding footage for it, checking that footage, and cutting it. It doesn't put the shots together into a video yet.
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
@@ -61,6 +61,8 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, the topic is dropped. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 100 in 24 hours, set in `config.ts`. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
+
+**The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. A quick clip has no voice to follow, so `config.ts` sets the lengths: one shot of 7 seconds, two of 4, or three of 3.5, plus a 2-second end card. The cut refuses a video that would not last 8 to 15 seconds.
 
 | File or folder in `shorts/` | What it is |
 |---|---|

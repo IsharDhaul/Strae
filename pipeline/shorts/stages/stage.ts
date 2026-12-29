@@ -1,4 +1,4 @@
-import type { RunFfmpeg } from '../lib/ffmpeg.ts';
+import type { RunFfmpeg, RunFfprobe } from '../lib/ffmpeg.ts';
 import type { Spending } from '../lib/spending.ts';
 
 /** What someone asked for. Saved first, so even a short with no script yet can be resumed. */
@@ -30,6 +30,7 @@ export type StageContext = {
   geminiGapMs?: number;
   /** Tests put a stand-in here, so they need no FFmpeg. */
   runFfmpeg?: RunFfmpeg;
+  runFfprobe?: RunFfprobe;
 };
 
 export type Stage = {

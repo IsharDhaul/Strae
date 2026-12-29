@@ -28,7 +28,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 ## Ishaan: Instagram, clips and AI
 
 - **Doing now:** C2 (the shorts builder, quick clips), in six pull requests: script, footage, footage check, cut, render, final check
-- **C2 so far:** the script, the footage and the footage check. One command turns a topic into a checked shot list, finds a Pixabay clip for each shot, and has Gemini look at three frames of it. A clip that is wrong is replaced, and a place is only named if the frames confirm it. It makes no video yet. Our Gemini key is on the free plan. How to run it is in `pipeline/README.md`
+- **C2 so far:** the script, the footage, the footage check and the cut. One command turns a topic into a checked shot list, finds a Pixabay clip for each shot, and has Gemini look at three frames of it. A clip that is wrong is replaced, and a place is only named if the frames confirm it. Each clip is then trimmed and cropped to a phone's shape. The shots are not put together into a video yet. Our Gemini key is on the free plan. How to run it is in `pipeline/README.md`
 - **Next:** the rest of C2, then C3 (video uploads and playback), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
 - **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
