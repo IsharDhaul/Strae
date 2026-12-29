@@ -36,6 +36,7 @@ function setUp({ frames = '165', sound = true, withMusic = true, badMusic = fals
   saveJson(join(folder, 'cut.json'), { shots: shots.map((file, i) => ({ clip: `pixabay-${i}`, file, frames: 50 + i * 5 })), endCardFrames: 60, totalSeconds: 5.5 });
 
   const drawn: { props: object; files: string[] }[] = [];
+  const calls: string[][] = [];
   const setup = {
     workFolder,
     musicFolder,
@@ -49,6 +50,7 @@ function setUp({ frames = '165', sound = true, withMusic = true, badMusic = fals
       writeFileSync(file, 'a video');
     }) as DrawVideo,
     runFfmpeg: (async (args) => {
+      calls.push(args);
       if (args.at(-1) === '-') return `[Parsed_loudnorm_0]\n${JSON.stringify(loudness)}\n`;
       if (badMusic && args.includes('-stream_loop')) throw new ClipUnavailable('FFmpeg could not read this video');
       writeFileSync(args.at(-1)!, 'a file');
@@ -63,7 +65,7 @@ function setUp({ frames = '165', sound = true, withMusic = true, badMusic = fals
       }),
   };
   return {
-    folder, drawn,
+    folder, drawn, calls,
     run: () => runShort(['--resume', ID], setup, [renderStage]),
     result: () => readJson<RenderResult>(join(folder, 'render.json')),
   };
@@ -139,6 +141,35 @@ test('the music has the mood of the script, and drawing the short again keeps it
   rmSync(join(folder, 'render.json'));
   await run();
   assert.equal(result().track.file, track.file);
+});
+
+test('a short with a style shows a clip twice, has no end card, and starts its music at the drop', async () => {
+  const { run, folder, drawn, result, calls } = setUp();
+  const { file } = readTracks().find(({ mood }) => mood === 'epic')!;
+  const cut = readJson<CutResult>(join(folder, 'cut.json'));
+  writeFileSync(join(folder, 'build/seg-03.mp4'), 'x');
+  const pictures = [0, 1, 0].map((of, i) => ({ clip: `pixabay-${of}`, file: `build/seg-0${i + 1}.mp4`, frames: 55, of, text: i === 2 ? 'New York' : 'This is not Tokyo' }));
+  const styledCut = { shots: pictures, endCardFrames: 0, totalSeconds: cut.totalSeconds, music: { file, start: 12.5, hasDrop: true } };
+  saveJson(join(folder, 'cut.json'), styledCut);
+  saveJson(join(folder, 'script.json'), { mood: 'epic', style: 'switch', notCity: 'Tokyo' });
+  const checked = readJson<object>(join(folder, 'footage-check.json'));
+  saveJson(join(folder, 'footage-check.json'), { ...checked, cityLabel: { text: 'New York' } });
+  // The last short got another track, so this one is the turn of any of its mood: hold it to the one in the cut.
+  saveJson(join(folder, '..', 'used-tracks.json'), [{ shortId: ID, file }]);
+  await run();
+  const props = drawn[0].props as VideoProps;
+  assert.equal(props.isStyled, true);
+  assert.equal(props.cityLabel, null);
+  assert.deepEqual(props.shots.map(({ text }) => text), pictures.map(({ text }) => text));
+  assert.equal(result().cityLabel, 'New York');
+  assert.deepEqual(result().shown.map(({ clip }) => clip), ['pixabay-0', 'pixabay-1', 'pixabay-0']);
+  // One credit for each clip, not for each picture.
+  assert.equal(result().credits.footage.length, 2);
+  assert.ok(calls.some((args) => args.some((arg) => arg.includes('atrim=start=12.500:duration=5.5'))));
+
+  rmSync(join(folder, 'render.json'));
+  saveJson(join(folder, 'cut.json'), { ...styledCut, music: { ...styledCut.music, file: 'other.mp3' } });
+  await assert.rejects(run(), /follow another track/);
 });
 
 test('words stay on the screen of a tall phone, and off what the app draws', () => {

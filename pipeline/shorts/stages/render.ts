@@ -1,4 +1,4 @@
-// Stage 8 in PRD section 11: draws the shots, their words and the end card with Remotion, then adds
+// Stage 8 in PRD section 11: draws the shots, their words and the ending with Remotion, then adds
 // the music with FFmpeg at the loudness people expect from a video app.
 
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
@@ -26,7 +26,7 @@ export type RenderResult = {
   loudness: number;
   /** What is really in this video, so the final check notices when the other records change later. */
   shown: { clip: string; text: string | null }[];
-  /** The city's name as drawn on the first shot. Missing in older shorts, which have none. */
+  /** The city's name as drawn: on the first shot, or in the words of the switch. Missing in older shorts, which have none. */
   cityLabel?: string | null;
   /** What the app shows, with each clip's ID and license for our own records. */
   credits: Omit<ShortCredits, 'footage'> & { footage: (ClipCredit & { license: string })[] };
@@ -41,13 +41,20 @@ export const renderStage: Stage = {
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe, drawVideo: draw = drawVideo } = context;
     const { shots, cityLabel } = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
-    if (shots.length !== cut.shots.length) throw new ShortsError('The cut has another number of shots than the footage check.');
-    if (cut.shots.some(({ clip }, i) => clip !== clipKey(shots[i].clip))) {
+    const isStyled = cut.music !== undefined;
+    if (!isStyled && shots.length !== cut.shots.length) throw new ShortsError('The cut has another number of shots than the footage check.');
+    const checked = cut.shots.map(({ of }, i) => shots[of ?? i]);
+    if (cut.shots.some(({ clip }, i) => !checked[i] || clip !== clipKey(checked[i].clip))) {
       throw new ShortsError('The cut was made from other clips. Delete cut.json from the folder of this short, and resume it.');
     }
     const musicFolder = context.musicFolder ?? MUSIC_FOLDER;
-    const { mood } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { mood, style } = readJson<ScriptResult>(join(folder, 'script.json'));
     const track = trackFor(request.id, mood ?? null, { workFolder: context.workFolder, musicFolder });
+
+    if (cut.music && cut.music.file !== track.file) {
+      throw new ShortsError('The cuts follow another track. Delete cut.json from the folder of this short, and resume it.');
+    }
+    const texts = cut.shots.map(({ text }, i) => (text === undefined ? checked[i].screenText : text));
 
     // Remotion only sees files in one folder, so everything it needs is copied there.
     const build = join(folder, 'build');
@@ -56,9 +63,11 @@ export const renderStage: Stage = {
     mkdirSync(served, { recursive: true });
     for (const font of Object.values(FONTS)) copyFileSync(join(FONT_FOLDER, font), join(served, font));
     const props: VideoProps = {
-      shots: cut.shots.map(({ frames }, i) => ({ file: `shot-${i + 1}.mp4`, frames, text: shots[i].screenText })),
+      shots: cut.shots.map(({ frames }, i) => ({ file: `shot-${i + 1}.mp4`, frames, text: texts[i] })),
       endCardFrames: cut.endCardFrames,
-      cityLabel: cityLabel?.text ?? null,
+      // The switch says the city in large letters instead.
+      cityLabel: style === 'switch' ? null : (cityLabel?.text ?? null),
+      ...(isStyled ? { isStyled } : {}),
     };
     cut.shots.forEach(({ file }, i) => copyFileSync(join(folder, file), join(served, props.shots[i].file)));
 
@@ -69,7 +78,7 @@ export const renderStage: Stage = {
     log(`Music, ${track.mood}: ${track.title} by ${track.artist}, ${track.url}`);
     const sound = join(build, 'music.wav');
     try {
-      await prepareMusic(run, join(musicFolder, track.file), cut.totalSeconds, sound);
+      await prepareMusic(run, join(musicFolder, track.file), cut.totalSeconds, sound, cut.music?.start);
     } catch (error) {
       if (!(error instanceof ClipUnavailable)) throw error;
       throw new ShortsError(`The music file ${track.file} can't be played. Download it again from ${track.url}.`);
@@ -93,8 +102,8 @@ export const renderStage: Stage = {
       file,
       frames,
       loudness,
-      shown: cut.shots.map(({ clip }, i) => ({ clip, text: shots[i].screenText })),
-      cityLabel: props.cityLabel,
+      shown: cut.shots.map(({ clip }, i) => ({ clip, text: texts[i] })),
+      cityLabel: style === 'switch' ? texts.at(-1) : props.cityLabel,
       credits: {
         footage: shots.map(({ clip }) => ({ ...clip.credit, license: clip.license })),
         music: `${track.title} by ${track.artist}`,
@@ -105,13 +114,13 @@ export const renderStage: Stage = {
   },
 };
 
-/** Trims the track to the video, fades it in and out, and then sets its loudness, which takes two passes. */
-export async function prepareMusic(run: RunFfmpeg, track: string, seconds: number, file: string): Promise<void> {
+/** Takes the part of the track that goes with the video, fades it in and out, and then sets its loudness, which takes two passes. */
+export async function prepareMusic(run: RunFfmpeg, track: string, seconds: number, file: string, start = 0): Promise<void> {
   const trimmed = file.replace(/\.wav$/, '-trimmed.wav');
   const { fadeInSeconds, fadeOutSeconds, loudness, peak, range } = music;
   const fades = `afade=t=in:d=${fadeInSeconds},afade=t=out:st=${seconds - fadeOutSeconds}:d=${fadeOutSeconds}`;
   // A track shorter than the video starts again.
-  await run(['-stream_loop', '-1', '-i', track, '-map', '0:a:0', '-t', String(seconds), '-af', fades, '-ar', '48000', '-ac', '2', trimmed]);
+  await run(['-stream_loop', '-1', '-i', track, '-map', '0:a:0', '-t', String(seconds), '-af', `atrim=start=${start.toFixed(3)}:duration=${seconds},asetpts=PTS-STARTPTS,${fades}`, '-ar', '48000', '-ac', '2', trimmed]);
   const now = await loudnessOf(run, trimmed);
   const measured = `measured_I=${now.loudness}:measured_TP=${now.peak}:measured_LRA=${now.range}:measured_thresh=${now.threshold}:offset=${now.offset}`;
   // It works at a higher rate inside, so the rate is set again after it.

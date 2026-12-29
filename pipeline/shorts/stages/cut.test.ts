@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { endCardSeconds, footage, quickClip, shotSeconds, video } from '../config.ts';
+import { endCardSeconds, footage, quickClip, shotSeconds, styles, video } from '../config.ts';
 import { ClipUnavailable } from '../lib/errors.ts';
 import { CROP, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg, type RunFfprobe } from '../lib/ffmpeg.ts';
 import { readJson, saveJson } from '../lib/files.ts';
+import { readTracks } from '../lib/music.ts';
+import { STYLES } from '../lib/styles.ts';
 import { runShort } from '../run.ts';
-import { cutArgs, cutStage, planOf, problemWith, type CutResult } from './cut.ts';
+import { cutArgs, cutStage, framesOf, planOf, problemWith, type CutResult } from './cut.ts';
 
 const ID = 'tower-20261228';
 const GOOD = { width: 1080, height: 1920, fps: 30, frames: 105, startsAt: 0, isHdr: false, hasSound: false };
@@ -34,6 +36,8 @@ function setUp({
   const folder = join(workFolder, ID);
   mkdirSync(join(folder, 'raw'), { recursive: true });
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
+  // From before styles.
+  saveJson(join(folder, 'script.json'), {});
   saveJson(join(folder, 'footage-check.json'), {
     shots: lengths.map((seconds, i) => ({ seconds, clip: { source: 'pixabay', credit: { id: String(i + 1) } }, file: join('raw', `${i + 1}.mp4`) })),
     checks: [],
@@ -168,4 +172,64 @@ test('pixels that are not square keep their shape', { skip }, async () => {
   const across = Array.from({ length: 108 }, (_, x) => isWhite(x, 96)).filter(Boolean).length;
   const down = Array.from({ length: 192 }, (_, y) => isWhite(54, y)).filter(Boolean).length;
   assert.ok(Math.abs(across - 96) <= 2 && Math.abs(down - 96) <= 2, `the box is ${across} by ${down}, not square`);
+});
+
+test('moments become whole frames that add up, and a wrong length is refused', () => {
+  const { frames, totalSeconds } = framesOf({ cuts: [1.017, 2.051, 5.5] }, 9.02);
+  assert.deepEqual([frames, totalSeconds], [[31, 31, 103, 106], 271 / 30]);
+  assert.throws(() => framesOf({ cuts: [] }, 7.9), /would last 7.9/);
+  assert.throws(() => framesOf({ cuts: [] }, 15.1), /would last 15.1/);
+});
+
+test('each style is cut from the checked parts, with its words, and follows the track of its mood', { skip }, async () => {
+  for (const style of STYLES) {
+    const count = styles[style].shots.min;
+    const [work, music] = ['work-', 'music-'].map((name) => mkdtempSync(join(tmpdir(), name)));
+    const folder = join(work, ID);
+    mkdirSync(join(folder, 'raw'), { recursive: true });
+    const track = readTracks().find(({ mood }) => mood === 'epic')!;
+    // Clicks twice a second, that get much louder after 12 seconds.
+    const sound = "aevalsrc='if(lt(t,12),0.05,0.5)*if(lt(mod(t,0.5),0.05),sin(2*PI*900*t),0.2*sin(2*PI*200*t))':d=40";
+    await runFfmpeg(['-f', 'lavfi', '-i', sound, '-c:a', 'pcm_s16le', '-f', 'wav', join(music, track.file)]);
+    saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
+    saveJson(join(folder, 'script.json'), { style, notCity: style === 'switch' ? 'Tokyo' : null, mood: 'epic' });
+    const lines = Array.from({ length: count }, (_, i) => (style === 'switch' ? null : `Line ${i + 1}`));
+    saveJson(join(folder, 'footage-check.json'), {
+      shots: lines.map((screenText, i) => ({ seconds: styles[style].seconds, screenText, clip: { source: 'pixabay', credit: { id: String(i) } }, file: join('raw', `${i}.mp4`) })),
+      checks: [],
+      cityLabel: { text: 'New York', reason: '', proofs: [] },
+    });
+    const cuts: string[][] = [];
+    const setup = {
+      workFolder: work, musicFolder: music, placesFolder: '', env: { SHORTS_MAX_USD_PER_SHORT: '0.50' }, log: () => {}, now: new Date(),
+      fetch: (() => assert.fail('The cut needs no internet')) as typeof fetch,
+      runFfmpeg: (async (args) => {
+        if (args.some((arg) => arg.includes('listen'))) return runFfmpeg(args);
+        cuts.push(args);
+        writeFileSync(args.at(-1)!, 'a video');
+        return '';
+      }) as RunFfmpeg,
+      runFfprobe: (async () => probed({ nb_read_frames: cuts.at(-1)![cuts.at(-1)!.indexOf('-frames:v') + 1] })) as RunFfprobe,
+    };
+    await runShort(['--resume', ID], setup, [cutStage]);
+
+    const result = readJson<CutResult>(join(folder, 'cut.json'));
+    assert.equal(result.endCardFrames, 0);
+    assert.equal(result.music?.file, track.file);
+    assert.equal(result.shots.reduce((sum, { frames }) => sum + frames, 0), Math.round(result.totalSeconds * video.fps));
+    assert.ok(result.totalSeconds >= video.minSeconds && result.totalSeconds <= video.maxSeconds, style);
+    cuts.forEach((args, i) => {
+      const start = Number(args[args.indexOf('-ss') + 1]);
+      const end = start + result.shots[i].frames / video.fps;
+      assert.ok(start >= footage.startSeconds && end <= footage.startSeconds + styles[style].seconds + 0.001, `${style} shows a part of picture ${i + 1} that was not checked`);
+      assert.equal(result.shots[i].clip, `pixabay-${result.shots[i].of}`);
+    });
+    const drop = { switch: 6, drop: 1 }[style as string];
+    if (drop) {
+      const seconds = result.shots.slice(0, drop).reduce((sum, { frames }) => sum + frames, 0) / video.fps;
+      assert.equal(result.music?.hasDrop, true);
+      assert.ok(Math.abs(result.music!.start + seconds - 12) < 0.06, `${style}: the drop is at ${result.music!.start + seconds}`);
+    }
+    assert.equal(result.shots.at(-1)!.text, style === 'switch' ? 'New York' : `Line ${count}`);
+  }
 });

@@ -1,7 +1,7 @@
 // Finds the clips there are before Claude writes, so it writes shots that footage exists for. Nothing
 // here is paid for. A topic with too little footage stops the run, and says what there is instead.
 
-import { clipList, footage, footageCheck, quickClip, shotSeconds } from '../config.ts';
+import { clipList, footage, footageCheck, quickClip, styles } from '../config.ts';
 import type { FoundClip } from '../sources/source.ts';
 import { TopicDropped } from './errors.ts';
 import { isElsewhere, namesHome, type Home } from './other-place.ts';
@@ -30,21 +30,26 @@ export function listSearches(topic: string, { city, country }: Home): string[] {
   return [...new Set(all.map((query) => query.slice(0, quickClip.maxQueryLength).trim()))];
 }
 
+/** Whether a clip's text names the city, or one of its landmarks. */
+export function isOfCity(home: Home, sights: string[]): (clip: FoundClip) => boolean {
+  return ({ about }) => namesHome(about, home) || sights.some((name) => namesPlace(about, name));
+}
+
 /**
  * The clips Claude can write for: first those of the city that fit the topic, then others of the
  * city, then those that fit the topic and name no place. `sights` are the city's landmarks.
  */
 export function listClips(found: FoundClip[], topic: string, home: Home, sights: string[], used: Set<string>): FoundClip[] {
-  const shortest = Math.min(...Object.values(shotSeconds));
+  const shortest = Math.min(...Object.values(styles).map(({ seconds }) => seconds));
   const usable = [...new Map(found.map((clip) => [clipKey(clip), clip])).values()].filter(
     (clip) => canUse(clip, shortest, used) && !isElsewhere(clip.about, home),
   );
-  const isOfCity = ({ about }: FoundClip) => namesHome(about, home) || sights.some((name) => namesPlace(about, name));
+  const isOurs = isOfCity(home, sights);
   const fits = fitsTopic(topic, home.city);
-  const ofCity = usable.filter(isOfCity);
+  const ofCity = usable.filter(isOurs);
   const fitting = ofCity.filter(fits);
   if (fitting.length < clipList.minClips) throw new TopicDropped(tooFew(home.city, topic, ofCity, fitting.length));
-  return [...fitting, ...ofCity.filter((clip) => !fits(clip)), ...usable.filter((clip) => !isOfCity(clip) && fits(clip))].slice(0, clipList.maxClips);
+  return [...fitting, ...ofCity.filter((clip) => !fits(clip)), ...usable.filter((clip) => !isOurs(clip) && fits(clip))].slice(0, clipList.maxClips);
 }
 
 /** "beaches" is "beach", "ferries" is "ferry" and "boats" is "boat". */
