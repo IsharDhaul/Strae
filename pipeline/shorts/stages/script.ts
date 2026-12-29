@@ -1,0 +1,193 @@
+// Stage 3 in PRD section 11: Claude writes the shot list. Its answer is checked here, and goes back
+// once with the problems. If it is still wrong, the topic is dropped.
+
+import { join } from 'node:path';
+
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+
+import { normalizeName } from '../../places/clean.ts';
+import { quickClip, scriptModel } from '../config.ts';
+import { ServiceError, ShortsError } from '../lib/errors.ts';
+import { saveJson } from '../lib/files.ts';
+import { choosePlaces, readPlaces, type PlaceChoice } from '../lib/places.ts';
+import { Tries } from '../lib/retry.ts';
+import { readSetting } from '../lib/settings.ts';
+import { scriptCorrection, scriptRequest, scriptRules } from '../prompts/script.ts';
+import { ShotList } from '../schema.ts';
+import type { ShortRequest, Stage, StageContext } from './stage.ts';
+
+/** What Claude fills in. The rest of the shot list never changes for a quick clip, so our code adds it. */
+const Draft = z.object({
+  title: z.string(),
+  segments: z.array(
+    z.object({
+      screenText: z.string().nullable(),
+      query: z.string(),
+      backupQuery: z.string(),
+      mustShow: z.string(),
+      placeId: z.string().nullable(),
+    }),
+  ),
+});
+
+export type ScriptResult = { shotList: ShotList; places: PlaceChoice[] };
+
+export const scriptStage: Stage = {
+  name: 'script',
+  async run(context): Promise<ScriptResult> {
+    const { request, folder, log } = context;
+    const places = choosePlaces(readPlaces(context.placesFolder, request.city, request.areaId), request.topic);
+    const ask = scriptRequest(request.topic, request.city, places);
+    const tries = new Tries(context.retryWaitMs);
+
+    let message = ask;
+    for (let attempt = 1; ; attempt += 1) {
+      const answer = await tries.call(() => askClaude(context, message));
+      saveJson(join(folder, `script-answer-${attempt}.json`), answer);
+      const { shotList, problems, text } = readAnswer(answer, request, places);
+      if (shotList) return { shotList, places };
+      if (attempt === 2 || tries.left <= 0) {
+        throw new ShortsError(`Claude's shot list broke the rules, so this topic is dropped:\n- ${problems.join('\n- ')}`);
+      }
+      log(`The shot list broke ${problems.length} of our rules. Asking Claude to fix it.`);
+      message = `${ask}\n\n${scriptCorrection(text, problems)}`;
+    }
+  },
+};
+
+async function askClaude({ env, fetch, spending }: StageContext, content: string): Promise<Anthropic.Message> {
+  const client = new Anthropic({
+    apiKey: readSetting(env, 'ANTHROPIC_API_KEY'),
+    // Set here so that settings of other tools on this computer can't send our key somewhere else.
+    authToken: null,
+    baseURL: 'https://api.anthropic.com',
+    // Our own code counts tries and checks the cap before each one.
+    maxRetries: 0,
+    logLevel: 'off',
+    timeout: 120_000,
+    fetch,
+  });
+  const body: Anthropic.MessageCreateParamsNonStreaming = {
+    model: scriptModel.name,
+    max_tokens: scriptModel.maxOutputTokens,
+    system: scriptRules,
+    messages: [{ role: 'user', content }],
+    output_config: { effort: scriptModel.effort, format: zodOutputFormat(Draft) },
+  };
+  return spending.pay('Claude, script', highestCost(body), async () => {
+    try {
+      const answer = await client.messages.create(body);
+      return { answer, usd: costOf(answer.usage.input_tokens, answer.usage.output_tokens) };
+    } catch (error) {
+      throw new ServiceError('Claude', error instanceof Anthropic.APIError ? error.status : undefined);
+    }
+  });
+}
+
+/** A token is never shorter than a byte. The extra covers the instructions Anthropic adds for the format. */
+function highestCost(body: Anthropic.MessageCreateParamsNonStreaming): number {
+  return costOf(Buffer.byteLength(JSON.stringify(body)) + 2000, body.max_tokens);
+}
+
+function costOf(inputTokens: number, outputTokens: number): number {
+  return (inputTokens * scriptModel.inputPrice + outputTokens * scriptModel.outputPrice) / 1_000_000;
+}
+
+/** Either a shot list that passes every rule, or what is wrong with it. */
+export function readAnswer(
+  answer: Pick<Anthropic.Message, 'content' | 'stop_reason'>,
+  request: Pick<ShortRequest, 'id' | 'format' | 'city'>,
+  places: PlaceChoice[],
+): { shotList: ShotList | null; problems: string[]; text: string } {
+  const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
+  if (answer.stop_reason === 'refusal') throw new ShortsError('Claude refused to write about this topic.');
+  // With any other stop reason the JSON can be cut short.
+  if (answer.stop_reason !== 'end_turn') {
+    return { shotList: null, problems: [`The answer was not finished (${answer.stop_reason})`], text };
+  }
+  const draft = Draft.safeParse(parseJson(text));
+  if (!draft.success) return { shotList: null, problems: issuesOf(draft.error), text };
+
+  const parsed = ShotList.safeParse({
+    id: request.id,
+    format: request.format,
+    city: request.city,
+    title: draft.data.title,
+    segments: draft.data.segments.map((segment) => ({ voice: null, ...segment, sourceUrl: null })),
+  });
+  if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
+  const problems = quickClipProblems(parsed.data, places);
+  return { shotList: problems.length === 0 ? parsed.data : null, problems, text };
+}
+
+/** The rules for a quick clip that the shot list format itself doesn't hold. */
+export function quickClipProblems({ title, city, segments }: ShotList, places: PlaceChoice[]): string[] {
+  const problems: string[] = [];
+  if (segments.length > quickClip.maxShots) problems.push(`There are ${segments.length} shots. The most is ${quickClip.maxShots}`);
+  if (/\p{N}/u.test(title)) problems.push('The title has a number in it');
+  if (!segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {
+    problems.push('No shot has text that names no place, so the clip could end up with no words');
+  }
+
+  segments.forEach(({ voice, sourceUrl, screenText, query, backupQuery, placeId }, index) => {
+    const report = (problem: string) => problems.push(`Shot ${index + 1}: ${problem}`);
+    if (voice !== null) report('a quick clip has no voice');
+    if (sourceUrl !== null) report('a quick clip states no facts, so it has no source');
+    for (const search of [query, backupQuery]) {
+      if (search.length > quickClip.maxQueryLength) report(`a search is longer than ${quickClip.maxQueryLength} characters`);
+    }
+
+    const place = places.find(({ id }) => id === placeId);
+    if (placeId !== null && !place) report('placeId is not in the list of places');
+    if (screenText === null) {
+      if (placeId !== null) report('placeId is set, but no text names the place');
+      return;
+    }
+    if (screenText.trim() === '') report('screenText is empty. Use null for no text');
+    if (screenText.length > quickClip.maxTextLength) report(`screenText is longer than ${quickClip.maxTextLength} characters`);
+    if (/\p{N}/u.test(screenText)) report('screenText has a number in it, which reads as a fact');
+    if (screenText.includes('!')) report('screenText has an exclamation mark');
+    if (place && !screenText.includes(place.name)) report(`screenText does not name "${place.name}" exactly as listed`);
+
+    // Once a sight is confirmed, its city is too. Without one, the city is a place like any other.
+    const rest = place ? screenText.replaceAll(place.name, 'it').replaceAll(city, 'it') : screenText;
+    const others = [...places.map(({ name }) => name), ...(place ? [] : [city])];
+    const named = [...others.filter((name) => includesName(rest, name)), ...capitalized(rest)];
+    if (named.length > 0) report(`screenText names a place without its placeId: ${[...new Set(named)].join(', ')}`);
+  });
+  return problems;
+}
+
+function includesName(text: string, name: string): boolean {
+  return ` ${normalizeName(text)} `.includes(` ${normalizeName(name)} `);
+}
+
+/**
+ * Words that look like names. Our text is in sentence case, so a capital anywhere but at the start
+ * of a sentence is a name. This catches places that are not on our list.
+ */
+function capitalized(text: string): string[] {
+  let atStart = true;
+  const names: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const letters = word.replace(/[^\p{L}'’]/gu, '');
+    const isPronoun = /^I(['’]|$)/.test(letters);
+    if (!isPronoun && (/^\p{Lu}{2}/u.test(letters) || (!atStart && /^\p{Lu}/u.test(letters)))) names.push(letters);
+    atStart = /[.?…:]$/.test(word);
+  }
+  return names;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function issuesOf(error: z.ZodError): string[] {
+  return error.issues.map((issue) => `${issue.path.join('.') || 'answer'}: ${issue.message}`);
+}
