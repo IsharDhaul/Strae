@@ -168,7 +168,8 @@ async function saveRecords(database: Database, id: string, { row }: { row: Short
       kind: 'stock',
       clip_id: id,
       terms_version: [...new Set(row.footage.map(({ license }) => license))].join(' '),
-      proof_method: 'Each clip\'s page and license, in strae_shorts.footage',
+      // The license outlives the clip and its footage list, so it says itself what it covers.
+      proof_method: `Short ${row.shot_list.id}, footage: ${row.footage.map(({ url }) => url).join(' ')}`,
     });
   } else if (licenses.every(({ revoked_at }) => revoked_at !== null)) {
     throw new ShortsError('The license of this clip was ended, so it can\'t be sent.');

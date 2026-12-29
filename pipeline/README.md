@@ -169,6 +169,8 @@ npm run db -- functions serve video-webhook --no-verify-jwt --env-file .env
 mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
 ```
 
+`video-webhook` also needs `MUX_WEBHOOK_SECRET` in `.env`. For the private database, that is the secret `mux webhooks listen` shows when it starts. With another one, every message is refused.
+
 - The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
 - The clip has no caption. The reviewer writes it.
 - If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
@@ -177,8 +179,16 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 
 **If a clip is stuck,** the command says that Mux has the video ready but its message has not reached the database. Running it again won't fix that.
 
-- **Private database:** first start the two commands above. Mux's message is not sent again, so delete the clip's row (its ID is the first line the command prints) and send the short again. The first video stays in Mux until you delete it on Mux's website.
+- **Private database:** first start the two commands above. If `mux webhooks listen` was already running when you sent the short, it kept the message. Play the last ones again, and then run the send command once more:
+
+  ```sh
+  mux webhooks events replay --count 10 --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
+  ```
+
+  If it wasn't running, the message is gone. Delete the clip's row (its ID is the first line the command prints) and send the short again. The first video stays in Mux until you delete it on Mux's website.
 - **Real project:** don't delete anything. Mux tries a message again for a while if `video-webhook` answered with an error, so check that function's logs first.
+
+**If a clip was rejected or removed,** its short can't be sent again, even if you render it again. Make a new short.
 
 | File or folder in `shorts/` | What it is |
 |---|---|

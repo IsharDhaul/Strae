@@ -155,6 +155,8 @@ test('saves the clip with its upload ID and records, then sends the file, then l
   const [license] = world.tables.licenses;
   assert.equal(license.kind, 'stock');
   assert.equal(license.clip_id, clip.id);
+  // It outlives the clip, so it has to name the footage itself.
+  assert.equal(license.proof_method, `Short ${ID}, footage: ${FOOTAGE.map(({ url }) => url).join(' ')}`);
   assert.deepEqual([...world.statuses].filter(Boolean), ['uploading', 'in-review']);
 });
 
