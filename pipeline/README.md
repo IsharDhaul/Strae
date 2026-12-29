@@ -81,7 +81,7 @@ Every short has a mood, and its music has the same one.
 | `upbeat` | Beaches, islands, markets, food, street life |
 | `epic` | Beaches, islands, mountains, drone shots |
 
-**How the mood is picked.** Before anything is paid for, the builder looks for words such as "beach" or "sunset" in your topic, and keeps the moods that suit them. If it finds none, all four stay. Claude then picks one of those while it writes the script, by the feel of the shots: a lively beach is upbeat, and a sweeping drone shot of an island is epic. A beach or an island is never calm or dreamy. That also goes for a name with "island" in it, so set the mood yourself for those.
+**How the mood is picked.** Before anything is paid for, the builder looks for words such as "beach" or "sunset" in your topic, and keeps the moods that suit them. If it finds none, all four stay. Claude then picks one of those while it writes the script, by the feel of the shots: a lively beach is upbeat, and a sweeping drone shot of an island is epic. A beach or an island is never calm or dreamy. That also goes for a topic with "island" or "beach" in a name, so set the mood yourself for those.
 
 **To set it yourself,** add `--mood`. Yours always wins, even for a calm beach:
 
@@ -100,7 +100,7 @@ It only works when you start a short, not with `--resume`.
 3. Add it to `shorts/music.json`. Copy another entry and change `file` (the exact file name), `title`, `artist`, `url` (the track's page) and `mood`.
 4. Set `inContentId` to `true` if the page says "Content ID Registered", or if you aren't sure. YouTube or Instagram may claim a video with such a track. Our own app has no such check.
 5. Set `isAiMade` to `true` if the page says "AI generated".
-6. Run `npm test`, which finds mistakes in the list.
+6. Run `npm test`. It finds most mistakes, such as a file name that doesn't match your download.
 
 **If a run stops because a mood has no track,** nothing has been paid for yet. The message names the moods that would do.
 

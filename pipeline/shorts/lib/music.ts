@@ -1,5 +1,6 @@
 // Which music a short gets. A mood comes from the person or from Claude, and the track from our list.
-// Everything that can go wrong with the music is found before the first paid call.
+// A mood without music stops the run before the first paid call. A file that can't be played is only
+// found when the video is made.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,12 +37,12 @@ export function readTracks(): Track[] {
 /** What suits each kind of scene. A topic with none of these words can have any mood. */
 const SCENES: { words: RegExp[]; moods: Mood[] }[] = [
   { words: [/\b(temples?|shrines?|sunrises?|dawn)\b/i], moods: ['calm'] },
-  { words: [/\bskylines?\b/i, /\b(nights?|dark|dusk|evenings?)\b/i], moods: ['dreamy', 'calm'] },
+  { words: [/\bskylines?\b/i, /\b(nights?|night-?time|dark|dusk|evenings?)\b/i], moods: ['dreamy', 'calm'] },
   { words: [/\b(sunsets?|golden hour)\b/i], moods: ['dreamy'] },
-  { words: [/\b(markets?|food|streets?)\b/i], moods: ['upbeat'] },
+  { words: [/\b(markets?|food|street (life|vendors?|performers?|music))\b/i], moods: ['upbeat'] },
   { words: [/\b(mountains?|drones?)\b/i], moods: ['epic'] },
 ];
-const SEASIDE = /\b(beach(es)?|islands?)\b/i;
+const SEASIDE = /\b(beach\w*|islands?)\b/i;
 const SEASIDE_MOODS: Mood[] = ['upbeat', 'epic'];
 
 /** The moods that suit a topic. A beach or an island is never calm or dreamy, whatever else is in it. */
@@ -85,15 +86,17 @@ type UsedTrack = { shortId: string; file: string };
  * A short keeps the track it got the first time. Otherwise it gets one with its mood, and not the
  * one the last short got, unless there is no other. `mood` is null for shorts from before moods.
  */
-export function trackFor(shortId: string, mood: Mood | null, { workFolder, musicFolder }: { workFolder: string; musicFolder: string }): Track {
-  const inMood = readTracks().filter((track) => track.mood === (mood ?? OLD_MOOD));
+export function trackFor(shortId: string, mood: Mood | null, { workFolder, musicFolder }: { workFolder: string; musicFolder: string }, tracks = readTracks()): Track {
+  const inMood = tracks.filter((track) => track.mood === (mood ?? OLD_MOOD));
   const file = join(workFolder, 'used-tracks.json');
   const used = fileExists(file) ? readJson<UsedTrack[]>(file) : [];
   const own = used.find((one) => one.shortId === shortId);
-  const kept = mood === null ? chooseTrack(inMood, shortId) : inMood.find((track) => track.file === own?.file);
+  const kept = mood === null ? chooseTrack(tracks.filter((track) => OLD_TRACKS.includes(track.file)), shortId) : inMood.find((track) => track.file === own?.file);
   if (kept) {
-    if (isHere(kept, musicFolder)) return kept;
-    throw new ShortsError(`The music file ${kept.file} is missing from shorts/music/. Download it from ${kept.url}.`);
+    if (!isHere(kept, musicFolder)) throw new ShortsError(`The music file ${kept.file} is missing from shorts/music/. Download it from ${kept.url}.`);
+    // An older short is written down now, so the next one gets another track.
+    if (!own) saveJson(file, [...used, { shortId, file: kept.file }]);
+    return kept;
   }
 
   const here = inMood.filter((track) => isHere(track, musicFolder));
@@ -106,6 +109,8 @@ export function trackFor(shortId: string, mood: Mood | null, { workFolder, music
 
 /** All our music was calm before tracks had a mood. */
 export const OLD_MOOD: Mood = 'calm';
+/** The whole list back then. Older shorts got one by their ID, so adding tracks must not change this. */
+const OLD_TRACKS = ['andriig-calm-calm-music-632887.mp3', 'apalonbeats-calm-background-music-633774.mp3', 'monume-soft-background-music-577017.mp3'];
 
 /** Always the same one for the same short. */
 export function chooseTrack(tracks: Track[], id: string): Track {

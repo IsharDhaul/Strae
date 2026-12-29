@@ -53,7 +53,7 @@ export const scriptStage: Stage = {
     // First, because without music there is no point in paying for a script.
     const moods = moodsToOffer(request, context.musicFolder ?? MUSIC_FOLDER);
     const places = choosePlaces(readPlaces(context.placesFolder, request.city, request.areaId), request.topic, request.city);
-    const ask = scriptRequest(request.topic, request.city, places, moods);
+    const ask = scriptRequest(request, places, moods);
     const tries = new Tries(log, context.retryWaitMs);
 
     let message = ask;
@@ -138,13 +138,16 @@ export function readAnswer(
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
   // A person's choice always wins, so it isn't checked.
   const mood = request.mood ?? draft.data.mood;
-  const problems = [...(request.mood ? [] : moodRules(mood, moods, parsed.data)), ...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
+  const problems = [...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)), ...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
   return { shotList: problems.length === 0 ? parsed.data : null, mood, problems, text };
 }
 
-function moodRules(mood: Mood, offered: Mood[], { title, segments }: ShotList): string[] {
+function moodRules(mood: Mood, offered: Mood[], { city, segments }: ShotList, places: PlaceChoice[]): string[] {
   if (!offered.includes(mood)) return [`The mood ${mood} was not offered. Choose from: ${offered.join(', ')}`];
-  return moodProblems(mood, [title, ...segments.flatMap(({ screenText, query, backupQuery, mustShow }) => [screenText ?? '', query, backupQuery, mustShow])]);
+  // Only what viewers see and read. A name such as "Miami Beach" doesn't mean there is a beach in the shot.
+  const names = [city, ...places.map(({ name }) => name)];
+  const withoutNames = (text: string) => names.reduce((rest, name) => rest.replaceAll(name, ''), text);
+  return moodProblems(mood, segments.flatMap(({ screenText, mustShow }) => [screenText ?? '', mustShow]).map(withoutNames));
 }
 
 /** Places Claude says its text names, apart from the one it gave the ID of and that one's city. */

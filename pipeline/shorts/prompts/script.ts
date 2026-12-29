@@ -1,6 +1,7 @@
 import { quickClip } from '../config.ts';
 import type { Mood } from '../lib/music.ts';
 import type { PlaceChoice } from '../lib/places.ts';
+import type { ShortRequest } from '../stages/stage.ts';
 
 export const scriptRules = `You write shot lists for quick clips: silent travel videos of 8 to 15 seconds, made from stock footage with a line of text on screen. They are for travelers aged 16 to 30. The feeling is a window seat after dark: calm, specific, about the place.
 
@@ -34,10 +35,10 @@ Music
 
 "title" is a short label for our own list, in sentence case, with no numbers.`;
 
-export function scriptRequest(topic: string, city: string, places: PlaceChoice[], moods: Mood[]): string {
+export function scriptRequest({ topic, city, mood }: Pick<ShortRequest, 'topic' | 'city' | 'mood'>, places: PlaceChoice[], moods: Mood[]): string {
   return `Topic: ${topic}
 City: ${city}
-Moods you can choose: ${moods.join(', ')}
+${mood ? `Mood: ${mood}. A person chose it, so it wins over the rules about music. Keep to the topic` : `Moods you can choose: ${moods.join(', ')}`}
 
 Places you can name:
 ${places.length > 0 ? places.map(({ id, name }) => `${id} | ${name}`).join('\n') : 'None. Name no place.'}`;

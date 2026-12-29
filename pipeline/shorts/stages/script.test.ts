@@ -11,7 +11,7 @@ import { readJson } from '../lib/files.ts';
 import { readTracks } from '../lib/music.ts';
 import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
-import { fallbackProblems, quickClipProblems, scriptStage, type ScriptResult } from './script.ts';
+import { fallbackProblems, quickClipProblems, readAnswer, scriptStage, type ScriptResult } from './script.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const good = readJson<Anthropic.Message>(join(fixtures, 'claude-quick.json'));
@@ -25,7 +25,7 @@ const runShort = (args: string[], setup: Parameters<typeof run>[1]) => run(args,
 /** The saved answer with other text, as if Claude had written that. */
 const answering = (text: string, more: Partial<Anthropic.Message> = {}) => ({
   ...good,
-  content: [{ type: 'text', text, citations: null }],
+  content: [{ type: 'text' as const, text, citations: null }],
   ...more,
 });
 const tooManyShots = answering(JSON.stringify({ ...JSON.parse(goodText), segments: Array(4).fill(JSON.parse(goodText).segments[0]) }));
@@ -205,11 +205,23 @@ test('a mood that was not offered goes back, and so does a calm beach', async ()
   assert.match(String(calmBeach.sent[1].body.messages[0].content), /never calm or dreamy/);
 });
 
+test('a city or a sight with Beach or Island in its name is not a beach', () => {
+  const answerFor = (city: string, mustShow: string) => {
+    const segments = [{ ...shot, query: 'Miami Beach skyline night', mustShow, placesNamed: [] }];
+    return readAnswer(answering(JSON.stringify({ title: 'Skyline', mood: 'dreamy', segments })), { id: 'x', format: 'quick', city }, [], ['calm', 'dreamy']);
+  };
+  assert.deepEqual(answerFor('Miami Beach', 'Tall buildings in Miami Beach at night').problems, []);
+  assert.match(answerFor('Miami Beach', 'Tall buildings behind a beach').problems.join(), /never calm or dreamy/);
+});
+
 test('--mood always wins, and stays when the short is resumed', async () => {
-  const { setup, saved } = setUp([401, withMood('calm', (text) => text.replace('City buildings across water', 'A beach'))]);
+  const { setup, sent, saved } = setUp([401, withMood('calm', (text) => text.replace('City buildings across water', 'A beach'))]);
   await assert.rejects(runShort([...args, '--mood', 'Dreamy'], setup), /error 401/);
   const id = await runShort(['--resume', 'brooklyn-bridge-at-sunrise-20261228'], setup);
   assert.equal(saved<ScriptResult>(id, 'script').mood, 'dreamy');
+  const message = String(sent[1].body.messages[0].content);
+  assert.match(message, /Mood: dreamy. A person chose it/);
+  assert.doesNotMatch(message, /Moods you can choose/);
 });
 
 test('a wrong --mood, or one on a short that exists, is turned down', async () => {

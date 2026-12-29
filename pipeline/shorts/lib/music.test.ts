@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { saveJson } from './files.ts';
-import { chooseTrack, moodProblems, MOODS, moodsFor, moodsToOffer, readTracks, trackFor, type Mood } from './music.ts';
+import { chooseTrack, moodProblems, MOODS, moodsFor, moodsToOffer, MUSIC_FOLDER, readTracks, trackFor, type Mood } from './music.ts';
 
 const tracks = readTracks();
 
@@ -27,16 +27,20 @@ test('a topic only gets the moods that suit it', () => {
   for (const [topic, moods] of [
     ['Temples at sunrise', 'calm'],
     ['Skyline at night', 'calm,dreamy'],
+    ['Skyline at nighttime', 'calm,dreamy'],
     ['Sunset from a rooftop', 'dreamy'],
+    ['Street life', 'upbeat'],
     ['Night market street food', 'upbeat'],
     ['Drone shots of the mountains', 'epic'],
     ['Mountain temple', 'calm,epic'],
     // Nothing on the list, so Claude decides.
+    ['Quiet street at dusk', 'calm,dreamy,upbeat,epic'],
     ['Autumn walk', 'calm,dreamy,upbeat,epic'],
     ['skyline', 'calm,dreamy,upbeat,epic'],
     // Whatever else is in it, a beach or an island is never calm or dreamy.
     ['Beach', 'upbeat,epic'],
     ['Sunset on the beaches', 'upbeat,epic'],
+    ['Beachfront sunset', 'upbeat,epic'],
     ['Island temple at sunrise', 'upbeat,epic'],
   ]) assert.equal(moodsFor(topic).join(), moods, topic);
 });
@@ -90,10 +94,24 @@ test('a kept track that is missing stops, and one whose mood was corrected is re
   assert.equal(trackFor('one', 'epic', { workFolder, musicFolder: setUp().musicFolder }).mood, 'epic');
 });
 
-test('a short from before moods keeps its track', () => {
-  // The three tracks there were, in the same order, and a real short that got the first.
-  const id = 'manhattan-skyline-from-above-in-daylight-20261228';
-  assert.equal(trackFor(id, null, setUp()).file, 'andriig-calm-calm-music-632887.mp3');
+test('a short from before moods keeps its track, whatever is added, and the next one gets another', () => {
+  // Two real shorts, which both got this track.
+  const theirs = 'andriig-calm-calm-music-632887.mp3';
+  const extra = { ...tracks[0], file: 'new.mp3' };
+  // Would get that same track if it were not avoided.
+  const calm = tracks.filter(({ mood }) => mood === 'calm');
+  const next = ['a', 'b', 'c', 'd', 'e', 'f'].find((id) => chooseTrack(calm, id).file === theirs)!;
+  for (const id of ['manhattan-skyline-from-above-in-daylight-20261228', 'empire-state-building-at-sunset-20261228']) {
+    const folders = setUp();
+    assert.equal(trackFor(id, null, folders, [extra, ...tracks, extra]).file, theirs);
+    assert.notEqual(trackFor(next, 'calm', folders).file, theirs);
+  }
+});
+
+// Git doesn't have the music, so this only finds something on a computer that does.
+test('every music file here is on the list, so a misspelled name is noticed', () => {
+  const files = existsSync(MUSIC_FOLDER) ? readdirSync(MUSIC_FOLDER).filter((file) => file.endsWith('.mp3')) : [];
+  assert.deepEqual(files.filter((file) => !tracks.some((track) => track.file === file)), []);
 });
 
 test('different shorts use every track of a mood', () => {
