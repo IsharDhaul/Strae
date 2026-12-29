@@ -12,7 +12,7 @@ import { readJson, saveJson } from '../lib/files.ts';
 import { readTracks } from '../lib/music.ts';
 import type { DrawVideo } from '../lib/remotion.ts';
 import { runShort } from '../run.ts';
-import { colors, shade, textArea } from '../template/layout.ts';
+import { colors, shade, textArea, type VideoProps } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
 import { prepareMusic, renderStage, type RenderResult } from './render.ts';
 
@@ -20,7 +20,7 @@ const ID = 'tower-20261228';
 const LOUDNESS = { input_i: '-20.50', input_tp: '-3.00', input_lra: '4.00', input_thresh: '-30.60', target_offset: '0.20' };
 
 /** A short that is cut, with stand-ins for Remotion, FFmpeg and FFprobe. */
-function setUp({ frames = '165', sound = true, withMusic = true, badMusic = false, loudness = LOUDNESS as object, texts = ['Stay a while', null] as (string | null)[] } = {}) {
+function setUp({ frames = '165', sound = true, withMusic = true, badMusic = false, loudness = LOUDNESS as object, texts = ['Stay a while', null] as (string | null)[], cityLabel = undefined as { text: string | null } | undefined } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   const musicFolder = join(workFolder, 'music');
@@ -30,7 +30,7 @@ function setUp({ frames = '165', sound = true, withMusic = true, badMusic = fals
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
   const clip = (id: string) => ({ source: 'pixabay', credit: { id, author: `Author ${id}`, url: `https://example.com/${id}` }, license: 'https://example.com/license' });
   saveJson(join(folder, 'script.json'), {});
-  saveJson(join(folder, 'footage-check.json'), { shots: texts.map((screenText, i) => ({ screenText, clip: clip(String(i)) })), checks: [] });
+  saveJson(join(folder, 'footage-check.json'), { shots: texts.map((screenText, i) => ({ screenText, clip: clip(String(i)) })), checks: [], cityLabel });
   const shots = ['build/seg-01.mp4', 'build/seg-02.mp4'];
   for (const file of shots) writeFileSync(join(folder, file), file);
   saveJson(join(folder, 'cut.json'), { shots: shots.map((file, i) => ({ clip: `pixabay-${i}`, file, frames: 50 + i * 5 })), endCardFrames: 60, totalSeconds: 5.5 });
@@ -78,10 +78,20 @@ test('the template gets each shot with its words, and every file it needs', asyn
       { file: 'shot-2.mp4', frames: 55, text: null },
     ],
     endCardFrames: 60,
+    cityLabel: null,
   });
   assert.deepEqual(drawn[0].files, ['newsreader-italic.ttf', 'newsreader.ttf', 'shot-1.mp4', 'shot-2.mp4']);
   assert.ok(existsSync(join(folder, `${ID}.mp4`)));
   assert.equal(result().frames, 165);
+});
+
+test('the saved city label is drawn, and what was drawn is on record', async () => {
+  for (const cityLabel of [{ text: 'New York' }, { text: null }, undefined]) {
+    const { run, drawn, result } = setUp({ cityLabel });
+    await run();
+    assert.equal((drawn[0].props as VideoProps).cityLabel, cityLabel?.text ?? null);
+    assert.equal(result().cityLabel, cityLabel?.text ?? null);
+  }
 });
 
 test('every clip and the music track are on record with their link and license', async () => {

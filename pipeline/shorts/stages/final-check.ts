@@ -6,16 +6,18 @@ import { rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { finalCheck, music, video } from '../config.ts';
+import { cityLabelFor, lastLook, proofText } from '../lib/city-label.ts';
 import { ShortsError } from '../lib/errors.ts';
 import { loudnessOf, runFfmpeg, runFfprobe, videoFacts, type RunFfmpeg, type VideoFacts } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { OLD_MOOD, readTracks, type Mood, type Track } from '../lib/music.ts';
-import { readPlaces } from '../lib/places.ts';
+import { homeOf, type Home } from '../lib/other-place.ts';
+import { readPlaces, sightsOf } from '../lib/places.ts';
 import { clipKey } from '../lib/used-clips.ts';
 import type { ShotList } from '../schema.ts';
 import { shade } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
-import { QUESTIONS, type CheckedShot, type ClipCheck, type FootageCheckResult } from './footage-check.ts';
+import { QUESTIONS, STILL_GOOD_QUESTIONS, type FootageCheckResult } from './footage-check.ts';
 import type { RenderResult } from './render.ts';
 import { quickClipProblems, type ScriptResult } from './script.ts';
 import type { Stage } from './stage.ts';
@@ -44,7 +46,8 @@ export const finalCheckStage: Stage = {
     if (!fileExists(file)) throw new ShortsError('The finished video is missing. Delete render.json from its folder and resume it.');
     const segments = cut.shots.map((shot) => join(folder, shot.file));
     const shotFrames = cut.shots.reduce((sum, { frames }) => sum + frames, 0);
-    const placeIds = new Set(readPlaces(context.placesFolder, request.city, request.areaId).places.map(({ overtureId }) => overtureId));
+    const saved = readPlaces(context.placesFolder, request.city, request.areaId);
+    const placeIds = new Set(saved.places.map(({ overtureId }) => overtureId));
 
     const checks = await Promise.all([
       measured('Shape and length', videoFacts(probe, file).then((facts) => shapeCheck(facts, shotFrames + cut.endCardFrames))),
@@ -59,6 +62,7 @@ export const finalCheckStage: Stage = {
       footageCheckedCheck(footage),
       repeatCheck(footage),
       placesCheck(shotList, footage, placeIds),
+      cityLabelCheck(footage, render, homeOf(saved.area, request.city), sightsOf(saved.area, places)),
       factsCheck(shotList, footage, places),
       licenseCheck(footage, render, readTracks()),
       moodCheck(mood ?? OLD_MOOD, render, readTracks()),
@@ -79,11 +83,6 @@ export const finalCheckStage: Stage = {
 function readFootageCheck(file: string): FootageCheckResult {
   const saved = readJson<FootageCheckResult>(file);
   return { ...saved, leftOut: saved.leftOut ?? [], shots: saved.shots.map((shot, i) => ({ ...shot, shot: shot.shot ?? i + 1 })) };
-}
-
-/** The last look at a clip. One that got longer was looked at twice. */
-function lastLook({ checks }: FootageCheckResult, { shot, clip }: CheckedShot): ClipCheck | undefined {
-  return checks.findLast((one) => one.shot === shot && one.clip === clipKey(clip));
 }
 
 const check = (name: string, found: string, problems: (string | false)[]): Check => ({
@@ -232,7 +231,7 @@ export function recordsCheck({ shots }: FootageCheckResult, cut: CutResult, { sh
 export function footageCheckedCheck(footage: FootageCheckResult): Check {
   const { shots, questions } = footage;
   return check('Footage was checked', `${shots.length} clips passed`, [
-    questions !== QUESTIONS && 'the clips were checked with older questions. Delete footage-check.json, cut.json and render.json, and resume it to check them again',
+    ![QUESTIONS, ...STILL_GOOD_QUESTIONS].includes(questions) && 'the clips were checked with older questions. Delete footage-check.json, cut.json and render.json, and resume it to check them again',
     ...shots.map((one) => {
       const seen = lastLook(footage, one);
       if (!seen) return `shot ${one.shot} has no footage check`;
@@ -264,6 +263,17 @@ export function placesCheck({ segments }: ShotList, footage: FootageCheckResult,
         placeId !== null && !seen?.placeConfirmed && `the place in shot ${shot} was not confirmed`,
       ];
     }),
+  ]);
+}
+
+/** The city's name is only on screen if every clip is proven to be of it. Shorts from before the label have none saved and none drawn. */
+export function cityLabelCheck(footage: FootageCheckResult, { cityLabel: drawn = null }: RenderResult, home: Home, sights: string[]): Check {
+  const saved = footage.cityLabel;
+  const expected = saved ? cityLabelFor(footage, home, sights) : null;
+  const found = saved ? `${saved.text ?? `none, because ${saved.reason}`}. ${saved.proofs.map(proofText).join('. ')}` : 'none, from before there was a label';
+  return check('City label', found, [
+    drawn !== (saved?.text ?? null) && `the video shows ${drawn ?? 'no city'}, and its record says ${saved?.text ?? 'none'}`,
+    JSON.stringify(saved ?? null) !== JSON.stringify(expected) && 'the saved label or its proof is not what the clips show',
   ]);
 }
 

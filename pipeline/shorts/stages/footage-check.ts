@@ -9,10 +9,13 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { endCardSeconds, footage, footageCheck, shotSeconds, video } from '../config.ts';
+import { cityLabelFor, proofText, type CityLabel } from '../lib/city-label.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { CLOSE_UPS, CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { askGemini, jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
+import { homeOf, isElsewhere } from '../lib/other-place.ts';
+import { readPlaces, sightsOf } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { checkRequest, checkRules, logoRequest, logoRules } from '../prompts/footage-check.ts';
@@ -27,6 +30,8 @@ export const Verdict = z.object({
   landmarks: z.array(z.string()),
   showsShot: z.boolean(),
   couldBeCity: z.boolean(),
+  recognizesCity: z.boolean(),
+  cityClue: z.string(),
   confirmsPlace: z.boolean(),
   logos: z.boolean(),
   children: z.boolean(),
@@ -39,12 +44,12 @@ export type Verdict = z.infer<typeof Verdict>;
 export const LogoCheck = z.object({ signs: z.array(z.string()), logos: z.boolean(), reason: z.string() });
 
 /** One look at one clip. `problems` is empty for a clip that passed. */
-export type ClipCheck = { shot: number; clip: string; url: string; problems: string[]; placeConfirmed: boolean; reason: string };
+export type ClipCheck = { shot: number; clip: string; url: string; problems: string[]; placeConfirmed: boolean; reason: string; /** What Gemini recognized the city by. Missing in older shorts. */ citySeen?: string | null };
 /** `shot` is its number in the script. The words are null when the place they name could not be confirmed. */
 export type CheckedShot = { shot: number; seconds: number; clip: FoundClip; file: string; screenText: string | null; placeId: string | null };
 /** A shot of the script that is not in the video, because no clip passed. */
 export type LeftOut = { shot: number; reason: string };
-export type FootageCheckResult = { shots: CheckedShot[]; leftOut: LeftOut[]; checks: ClipCheck[]; questions: string };
+export type FootageCheckResult = { shots: CheckedShot[]; leftOut: LeftOut[]; checks: ClipCheck[]; questions: string; /** Missing in older shorts. */ cityLabel?: CityLabel };
 
 const answerShape = (shape: z.ZodType) => JSON.stringify(z.toJSONSchema(shape));
 /** What every look has in common. */
@@ -55,6 +60,12 @@ export const QUESTION_PARTS = [
 ];
 /** Stands for the questions as they are now, so the final check can tell when a clip passed older, easier ones. */
 export const QUESTIONS = createHash('sha256').update(QUESTION_PARTS.join('\n')).digest('hex').slice(0, 12);
+/**
+ * Older questions that were just as strict, so clips that passed them still count. The first is from
+ * before Gemini was asked if it recognizes the city, which only decides the label. If a question gets
+ * stricter, empty this list.
+ */
+export const STILL_GOOD_QUESTIONS = ['fb803ad77a30'];
 
 type Candidate = { clip: FoundClip; file: string };
 
@@ -64,6 +75,8 @@ export const footageCheckStage: Stage = {
     const { folder, request, log } = context;
     const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
     const found = readJson<FootageResult>(join(folder, 'footage.json'));
+    const { area } = readPlaces(context.placesFolder, request.city, request.areaId);
+    const home = homeOf(area, request.city);
     const tries = new Tries(log, context.retryWaitMs);
     const checks: ClipCheck[] = [];
     const shots: CheckedShot[] = [];
@@ -88,6 +101,11 @@ export const footageCheckStage: Stage = {
       for (const clip of [first, ...others]) {
         if (accepted || looked === footageCheck.clipsPerShot) break;
         if (gone.has(clipKey(clip)) || !maySend(clip)) continue;
+        // Free to find out. The footage of an older short was found before this was looked at.
+        if (isElsewhere(clip.about, home)) {
+          log(`Shot ${index + 1}: skipped ${clip.credit.url}, because its text names another place.`);
+          continue;
+        }
         const ask = checkRequest(mustShow, request.city, place?.name ?? null);
         const seen = await lookIfPossible(context, tries, clip, seconds, `shot-${index + 1}-${clipKey(clip)}`, ask);
         if (!seen) continue;
@@ -95,7 +113,7 @@ export const footageCheckStage: Stage = {
         const { file, verdict } = seen;
         const { problems, wrongForAll } = problemsOf(verdict);
         const placeConfirmed = place !== null && verdict.confirmsPlace;
-        checks.push({ shot: index + 1, clip: clipKey(clip), url: clip.credit.url, problems, placeConfirmed, reason: verdict.reason });
+        checks.push({ shot: index + 1, clip: clipKey(clip), url: clip.credit.url, problems, placeConfirmed, reason: verdict.reason, citySeen: citySeenIn(verdict) });
         const result = problems.length > 0 ? `rejected: ${problems.join(', ')}` : place && !placeConfirmed ? `fits, but is not confirmed as ${place.name}` : 'accepted';
         log(`Shot ${index + 1}: ${clip.credit.url} ${result}. ${verdict.reason}`);
 
@@ -126,7 +144,9 @@ export const footageCheckStage: Stage = {
       log(`Left out shot ${failed.join(' and shot ')}, because no clip passed. The video goes on with the rest.`);
     }
     const leftOut = failed.map((shot) => ({ shot, reason: 'no clip passed the footage check' }));
-    return { shots, leftOut, checks, questions: QUESTIONS };
+    const cityLabel = cityLabelFor({ shots, checks }, home, sightsOf(area, places));
+    log(`City label: ${cityLabel.text ?? 'none'}, because ${cityLabel.reason}. ${cityLabel.proofs.map(proofText).join('. ')}.`);
+    return { shots, leftOut, checks, questions: QUESTIONS, cityLabel };
   },
 };
 
@@ -152,7 +172,7 @@ async function problemWithRest(context: StageContext, tries: Tries, shots: Check
     const { verdict } = seen;
     const { problems } = problemsOf(verdict);
     const placeConfirmed = place !== undefined && verdict.confirmsPlace;
-    checks.push({ shot, clip: clipKey(clip), url: clip.credit.url, problems, placeConfirmed, reason: verdict.reason });
+    checks.push({ shot, clip: clipKey(clip), url: clip.credit.url, problems, placeConfirmed, reason: verdict.reason, citySeen: citySeenIn(verdict) });
     const isRight = problems.length === 0 && (!place || placeConfirmed);
     context.log(`Shot ${shot}, now ${seconds} s: ${clip.credit.url} ${isRight ? 'accepted' : 'rejected'}. ${verdict.reason}`);
     if (!isRight) return `, and the clip of shot ${shot} is not right for its whole new length`;
@@ -224,6 +244,12 @@ async function askOnce<T>(
     if (!tries.take()) throw new ShortsError('Gemini did not answer all our questions about a clip, and no tries are left.');
     context.log('Gemini did not answer all our questions. Asking again.');
   }
+}
+
+/** "Could be this city" is not enough, and neither is a clue without a landmark that Gemini can name. */
+export function citySeenIn({ couldBeCity, recognizesCity, cityClue, landmarks }: Verdict): string | null {
+  const named = landmarks.filter((name) => name.trim());
+  return couldBeCity && recognizesCity && named.length > 0 ? cityClue.trim() || named.join(', ') : null;
 }
 
 /** What is wrong with a clip, and whether that is so for every shot. */

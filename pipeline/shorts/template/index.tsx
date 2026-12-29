@@ -6,7 +6,7 @@ import { video } from '../config.ts';
 import { COMPOSITION, type VideoProps } from './layout.ts';
 import { QuickClip } from './quick-clip.tsx';
 
-const nothing: VideoProps = { shots: [], endCardFrames: 1 };
+const nothing: VideoProps = { shots: [], endCardFrames: 1, cityLabel: null };
 
 registerRoot(() => (
   <Composition

@@ -26,6 +26,8 @@ export type RenderResult = {
   loudness: number;
   /** What is really in this video, so the final check notices when the other records change later. */
   shown: { clip: string; text: string | null }[];
+  /** The city's name as drawn on the first shot. Missing in older shorts, which have none. */
+  cityLabel?: string | null;
   /** What the app shows, with each clip's ID and license for our own records. */
   credits: Omit<ShortCredits, 'footage'> & { footage: (ClipCredit & { license: string })[] };
   track: Track;
@@ -37,7 +39,7 @@ export const renderStage: Stage = {
   name: 'render',
   async run(context): Promise<RenderResult> {
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe, drawVideo: draw = drawVideo } = context;
-    const { shots } = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
+    const { shots, cityLabel } = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     if (shots.length !== cut.shots.length) throw new ShortsError('The cut has another number of shots than the footage check.');
     if (cut.shots.some(({ clip }, i) => clip !== clipKey(shots[i].clip))) {
@@ -56,6 +58,7 @@ export const renderStage: Stage = {
     const props: VideoProps = {
       shots: cut.shots.map(({ frames }, i) => ({ file: `shot-${i + 1}.mp4`, frames, text: shots[i].screenText })),
       endCardFrames: cut.endCardFrames,
+      cityLabel: cityLabel?.text ?? null,
     };
     cut.shots.forEach(({ file }, i) => copyFileSync(join(folder, file), join(served, props.shots[i].file)));
 
@@ -91,6 +94,7 @@ export const renderStage: Stage = {
       frames,
       loudness,
       shown: cut.shots.map(({ clip }, i) => ({ clip, text: shots[i].screenText })),
+      cityLabel: props.cityLabel,
       credits: {
         footage: shots.map(({ clip }) => ({ ...clip.credit, license: clip.license })),
         music: `${track.title} by ${track.artist}`,

@@ -49,6 +49,16 @@ export const quickClip = {
   maxQueryLength: 100,
 } as const;
 
+/** The clips Claude is shown before it writes. */
+export const clipList = {
+  maxClips: 25,
+  maxWords: 60,
+  /** Fewer clips than this that name the city and fit the topic, and the run stops before Claude is paid. */
+  minClips: 3,
+  /** How many clips Claude can name for one shot. */
+  perShot: 3,
+} as const;
+
 /** How many of our places Claude can choose from. */
 export const MAX_PLACES = 15;
 

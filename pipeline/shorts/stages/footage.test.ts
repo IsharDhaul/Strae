@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { video } from '../config.ts';
+import { samplePlaces } from '../fixtures/sample-area.ts';
 import { readJson, saveJson } from '../lib/files.ts';
 import { clipKey, markUsed, recentlyUsed } from '../lib/used-clips.ts';
 import { runShort } from '../run.ts';
 import type { FoundClip } from '../sources/source.ts';
-import { chooseClips, footageStage, mixClips, rankClips, type FootageResult } from './footage.ts';
+import { chooseClips, chosenFirst, footageStage, mixClips, rankClips, type FootageResult } from './footage.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const search = readJson<{ hits: { id: number }[] }>(join(fixtures, 'pixabay-search.json'));
@@ -26,7 +27,7 @@ const file = (type = 'video/mp4'): Reply => () => new Response('a video', { head
 const failed = (status: number): Reply => () => new Response(`Error for key ${KEY}`, { status });
 
 /** A short with its script done, and a stand-in for Pixabay. */
-function setUp({ searches = [] as Reply[], downloads = [] as Reply[], shots = 2 } = {}) {
+function setUp({ searches = [] as Reply[], downloads = [] as Reply[], shots = 2, script = {}, chosen = undefined as string[] | undefined } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   mkdirSync(folder);
@@ -38,15 +39,16 @@ function setUp({ searches = [] as Reply[], downloads = [] as Reply[], shots = 2 
     mustShow: 'A bridge',
     placeId: null,
     sourceUrl: null,
+    clips: chosen,
   };
   saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Bridge', city: 'New York', areaId: null });
-  saveJson(join(folder, 'script.json'), { shotList: { segments: Array(shots).fill(segment) }, places: [] });
+  saveJson(join(folder, 'script.json'), { shotList: { segments: Array(shots).fill(segment) }, places: [], ...script });
 
   const asked: URL[] = [];
   const lines: string[] = [];
   const setup = {
     workFolder,
-    placesFolder: '',
+    placesFolder: samplePlaces(workFolder),
     env: { PIXABAY_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50' },
     log: (line: string) => void lines.push(line),
     retryWaitMs: 0,
@@ -250,6 +252,21 @@ test('naming the city is not enough to fit the search', () => {
 test('a city that is also an ordinary word needs its capital', () => {
   const clips = [clip('thailand', 'nice beach in Thailand', true), clip('nice', 'Promenade beach, Nice, France')];
   assert.deepEqual(idsOf(rankClips(clips, 'beach', { place: null, city: 'Nice' })), ['nice', 'thailand']);
+});
+
+test('accents make no difference, and a capital still does', () => {
+  const clips = [clip('lower', 'beach in cancun'), clip('accent', 'beach, Cancún'), clip('plain', 'beach, Cancun')];
+  for (const city of ['Cancun', 'Cancún']) assert.deepEqual(idsOf(rankClips(clips, 'beach', { place: null, city })), ['accent', 'plain', 'lower']);
+});
+
+test('the clips Claude chose come first, and other places are left out of the searches', async () => {
+  const abroad = { ...search.hits.find(({ id }) => `pixabay-${id}` === TALL)!, id: 5, tags: 'Brooklyn Bridge, copy, Japan', heading: 'Bridge', description: '' };
+  const picked = { ...clip('picked', 'Bridge', true), file: { url: 'https://cdn.pixabay.com/picked.mp4', width: 1080, height: 1920, bytes: 1 } };
+  const { run, result, lines } = setUp({ shots: 1, chosen: ['pixabay-picked', 'pixabay-gone'], script: { clips: [clip('other', ''), picked] }, searches: [found([...search.hits, abroad]), found()] });
+  await run();
+  assert.deepEqual(result().shots[0].options.map(clipKey), ['pixabay-picked', TALL, WIDE]);
+  assert.ok(lines.some((line) => /Skipped \d+ clips whose text names another/.test(line)));
+  assert.deepEqual(idsOf(chosenFirst([picked], [clip('a', ''), picked])), ['picked', 'a']);
 });
 
 test('the third choice comes from the backup search', () => {

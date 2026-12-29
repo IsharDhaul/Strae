@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -7,11 +7,13 @@ import { test } from 'node:test';
 import type Anthropic from '@anthropic-ai/sdk';
 
 import { scriptModel } from '../config.ts';
-import { readJson } from '../lib/files.ts';
+import { SAMPLE_AREA } from '../fixtures/sample-area.ts';
+import { readJson, saveJson } from '../lib/files.ts';
 import { readTracks } from '../lib/music.ts';
 import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
-import { fallbackProblems, quickClipProblems, readAnswer, scriptStage, type ScriptResult } from './script.ts';
+import type { FoundClip } from '../sources/source.ts';
+import { clipProblems, fallbackProblems, quickClipProblems, readAnswer, scriptStage, type ScriptResult } from './script.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const good = readJson<Anthropic.Message>(join(fixtures, 'claude-quick.json'));
@@ -30,28 +32,46 @@ const answering = (text: string, more: Partial<Anthropic.Message> = {}) => ({
 });
 const tooManyShots = answering(JSON.stringify({ ...JSON.parse(goodText), segments: Array(4).fill(JSON.parse(goodText).segments[0]) }));
 
+const hit = (id: number, heading: string, tags: string) => ({
+  id, pageURL: `https://pixabay.com/videos/id-${id}/`, type: 'film', duration: 20, user: 'Sample Author', isAiGenerated: false, noAiTraining: false, heading, tags, description: '',
+  videos: { large: { url: 'https://cdn.pixabay.com/x.mp4', width: 1080, height: 1920, size: 1 } },
+});
+/** Three clips that the saved answer can use. */
+const HITS = [
+  hit(1, 'Bridge at sunrise', 'Brooklyn Bridge, New York, sunrise, sky'),
+  hit(2, 'Bridge walkway', 'Brooklyn Bridge, New York, sunrise, sunlight'),
+  hit(3, 'Skyline at dawn', 'New York, bridge, sunrise, dawn, water'),
+];
+
 type Sent = { headers: Headers; body: Anthropic.MessageCreateParamsNonStreaming };
 
 /** A run in its own folder, with a stand-in for Claude that gives these answers in order. */
-function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}) {
+function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}, hits: object[] = HITS) {
   const root = mkdtempSync(join(tmpdir(), 'shorts-'));
   const placesFolder = join(root, 'places');
   const workFolder = join(root, 'work');
   const musicFolder = join(root, 'music');
   for (const folder of [placesFolder, musicFolder]) mkdirSync(folder);
   for (const { file } of readTracks()) writeFileSync(join(musicFolder, file), 'music');
-  cpSync(join(fixtures, 'places.json'), join(placesFolder, 'sample.json'));
+  const { places } = readJson<{ places: object[] }>(join(fixtures, 'places.json'));
+  saveJson(join(placesFolder, 'sample.json'), { area: SAMPLE_AREA, places });
+  const searched: string[] = [];
   const sent: Sent[] = [];
   const lines: string[] = [];
   const setup = {
     workFolder,
     placesFolder,
     musicFolder,
-    env: { ANTHROPIC_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50', ...env },
+    env: { ANTHROPIC_API_KEY: KEY, PIXABAY_API_KEY: 'fake-pixabay-key', SHORTS_MAX_USD_PER_SHORT: '0.50', ...env },
     log: (line: string) => void lines.push(line),
     retryWaitMs: 0,
     now: new Date(2026, 11, 28, 23, 30),
-    fetch: (async (_url, init) => {
+    fetch: (async (address, init) => {
+      const url = new URL(String(address));
+      if (url.host === 'pixabay.com') {
+        searched.push(url.searchParams.get('q')!);
+        return Response.json({ hits });
+      }
       sent.push({ headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
       const answer = answers.shift();
       if (answer === undefined) throw new Error('One call too many');
@@ -60,7 +80,7 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}) {
     }) as typeof fetch,
   };
   const saved = <T>(id: string, name: string) => readJson<T>(join(workFolder, id, `${name}.json`));
-  return { setup, sent, lines, saved, workFolder };
+  return { setup, sent, lines, saved, workFolder, searched };
 }
 
 const args = ['--format', 'quick', '--topic', 'Brooklyn Bridge at sunrise', '--city', 'New York', '--area', 'sample'];
@@ -205,10 +225,56 @@ test('a mood that was not offered goes back, and so does a calm beach', async ()
   assert.match(String(calmBeach.sent[1].body.messages[0].content), /never calm or dreamy/);
 });
 
+function found(id: string, about: string): FoundClip {
+  return { source: 'pixabay', credit: { id, author: 'a', url: 'https://example.com' }, license: 'x', seconds: 20, about, noAiTraining: false, file: { url: 'x', width: 1080, height: 1920, bytes: 1 } };
+}
+
+test('Claude writes for real clips, and the shot list says which', async () => {
+  const { setup, sent, saved, searched } = setUp([good]);
+  const id = await runShort(args, setup);
+  assert.deepEqual(searched, ['New York Brooklyn Bridge at sunrise', 'New York', 'New York United States']);
+  const message = String(sent[0].body.messages[0].content);
+  assert.ok(message.includes('1 | "Bridge at sunrise. Brooklyn Bridge, New York, sunrise, sky"'));
+  assert.ok(!message.includes('Sample Author') && !message.includes('pixabay.com'));
+  const { shotList, clips } = saved<ScriptResult>(id, 'script');
+  assert.deepEqual(shotList.segments.map((segment) => segment.clips), [['pixabay-1'], ['pixabay-2'], ['pixabay-3']]);
+  assert.equal(clips!.length, 3);
+});
+
+test('with too little footage Claude is not paid, and the message says what there is', async () => {
+  const others = [hit(4, 'Night traffic', 'New York, taxi, street'), hit(5, 'Yellow taxi', 'New York, taxi'), hit(6, 'Bridge at sunrise', 'bridge, sunrise, Japan')];
+  const { setup, sent } = setUp([good], {}, [...HITS.slice(0, 2), ...others]);
+  const error: Error = await runShort(args, setup).then(() => assert.fail('should not work'), (reason) => reason);
+  assert.match(error.message, /not enough footage of "Brooklyn Bridge at sunrise" in New York.* 2 usable clips fit/);
+  assert.match(error.message, /4 usable clips that name New York.*\n- Bridge at sunrise.*\n.*\n- Night traffic.*\n- Yellow taxi/);
+  assert.match(error.message, /taxi \(2\)/);
+  assert.equal(sent.length, 0);
+});
+
+test('a place that no clip names is not offered', async () => {
+  const plain = HITS.map((one) => ({ ...one, tags: one.tags.replace('Brooklyn Bridge', 'bridge') }));
+  const { setup, sent } = setUp([good, good], {}, plain);
+  await assert.rejects(runShort(args, setup), /none of its clips names "Brooklyn Bridge"/);
+  assert.match(String(sent[0].body.messages[0].content), /None. Name no place/);
+});
+
+test("a shot asks only for what its own clips have", () => {
+  const clips = [found('day', 'Boats on a river. New York, boat'), found('night', 'Ferry at night. New York, speeding'), found('bridge', 'Brooklyn Bridge')];
+  const with_ = (change: Partial<ShotList['segments'][number]>) =>
+    clipProblems(listOf({ ...shot, backupQuery: 'boats in New York', mustShow: 'Boats on a river', clips: ['pixabay-day'], ...change }), [bridge], clips).join();
+  assert.equal(with_({}), '');
+  assert.match(with_({ mustShow: 'A ferry moving fast at night' }), /asks for speed.*night or lights.*type of boat \("ferry"\)/);
+  assert.equal(with_({ mustShow: 'A ferry moving fast at night', clips: ['pixabay-day', 'pixabay-night'] }), '');
+  assert.match(with_({ backupQuery: 'boats on a river' }), /does not have the city, New York/);
+  for (const chosen of [[], undefined, ['pixabay-made-up']]) assert.match(with_({ clips: chosen }), /1 to 3 numbers/);
+  assert.match(with_({ placeId: bridge.id }), /none of its clips names "Brooklyn Bridge"/);
+  assert.equal(with_({ placeId: bridge.id, clips: ['pixabay-bridge'] }), '');
+});
+
 test('a city or a sight with Beach or Island in its name is not a beach', () => {
   const answerFor = (city: string, mustShow: string) => {
-    const segments = [{ ...shot, query: 'Miami Beach skyline night', mustShow, placesNamed: [] }];
-    return readAnswer(answering(JSON.stringify({ title: 'Skyline', mood: 'dreamy', segments })), { id: 'x', format: 'quick', city }, [], ['calm', 'dreamy']);
+    const segments = [{ ...shot, query: 'Miami Beach skyline night', backupQuery: 'Miami Beach at night', mustShow, placesNamed: [], clips: [1] }];
+    return readAnswer(answering(JSON.stringify({ title: 'Skyline', mood: 'dreamy', segments })), { id: 'x', format: 'quick', city }, [], ['calm', 'dreamy'], [found('n', 'Skyline at night')]);
   };
   assert.deepEqual(answerFor('Miami Beach', 'Tall buildings in Miami Beach at night').problems, []);
   assert.match(answerFor('Miami Beach', 'Tall buildings behind a beach').problems.join(), /never calm or dreamy/);
