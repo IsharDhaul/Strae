@@ -9,7 +9,6 @@ import type { Place } from '../places/clean.ts';
 import { ShotList } from './schema.ts';
 
 type ClaudeAnswer = { content: { type: string; text?: string }[] };
-type PixabayAnswer = { hits: { duration: number; videos: Record<string, { width: number; height: number }> }[] };
 type GeminiAnswer = { candidates: { content: { parts: { text: string }[] } }[] };
 type InworldAnswer = {
   timestampInfo: { wordAlignment: { words: string[]; wordStartTimeSeconds: number[]; wordEndTimeSeconds: number[] } };
@@ -25,22 +24,12 @@ function savedList(): ShotList {
   return ShotList.parse(JSON.parse(text ?? ''));
 }
 
-// The saved quick clip is checked in stages/script.test.ts, by the stage that reads it.
+// The saved quick clip and footage search are checked by the tests of the stages that read them.
 test("Claude's saved list is a valid shot list that only uses saved places", () => {
   const placeIds = new Set(saved<{ places: Place[] }>('places').places.map((place) => place.overtureId));
   const list = savedList();
   assert.equal(list.format, 'list');
   for (const { placeId } of list.segments) assert.ok(placeId === null || placeIds.has(placeId), `no place ${placeId}`);
-});
-
-test('the saved Pixabay search has a clip too short to use, and a tall and a wide one that fit', () => {
-  const { hits } = saved<PixabayAnswer>('pixabay-search');
-  assert.ok(hits.some((hit) => hit.duration < 4));
-  const usable = hits.filter((hit) => hit.duration >= 10);
-  // A wide clip is cropped to 9:16, so its file must be 1920 tall to stay sharp.
-  for (const hit of usable) assert.ok(Object.values(hit.videos).some((file) => file.width >= 1080 && file.height >= 1920));
-  assert.ok(usable.some(({ videos }) => videos.large.height > videos.large.width));
-  assert.ok(usable.some(({ videos }) => videos.large.width > videos.large.height));
 });
 
 test('the saved footage checks hold one pass and one fail', () => {

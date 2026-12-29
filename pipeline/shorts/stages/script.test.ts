@@ -8,15 +8,18 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { scriptModel } from '../config.ts';
 import { readJson } from '../lib/files.ts';
-import { runShort } from '../run.ts';
+import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
-import { quickClipProblems, type ScriptResult } from './script.ts';
+import { quickClipProblems, scriptStage, type ScriptResult } from './script.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const good = readJson<Anthropic.Message>(join(fixtures, 'claude-quick.json'));
 const goodText = good.content.find((block) => block.type === 'text')!.text;
 const KEY = 'fake-key-for-tests';
 const bridge = { id: 'ca930aec-061f-4f5c-8e2e-701f24459466', name: 'Brooklyn Bridge' };
+
+/** Only the script, so these tests need no footage. */
+const runShort = (args: string[], setup: Parameters<typeof run>[1]) => run(args, setup, [scriptStage]);
 
 /** The saved answer with other text, as if Claude had written that. */
 const answering = (text: string, more: Partial<Anthropic.Message> = {}) => ({
@@ -43,7 +46,7 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}) {
     env: { ANTHROPIC_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50', ...env },
     log: (line: string) => void lines.push(line),
     retryWaitMs: 0,
-    today: new Date(2026, 11, 28, 23, 30),
+    now: new Date(2026, 11, 28, 23, 30),
     fetch: (async (_url, init) => {
       sent.push({ headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
       const answer = answers.shift();
