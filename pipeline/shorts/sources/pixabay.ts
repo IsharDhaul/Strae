@@ -100,7 +100,8 @@ function toClip(hit: Hit): FoundClip | null {
     license: LICENSE,
     seconds: hit.duration,
     about: [hit.heading, hit.tags, hit.description].filter(Boolean).join('. '),
-    noAiTraining: hit.noAiTraining ?? false,
+    // If Pixabay ever stops saying, we can't tell, so the answer is no.
+    noAiTraining: hit.noAiTraining ?? true,
     file: { url: file.url, width: file.width, height: file.height, bytes: file.size },
   };
 }

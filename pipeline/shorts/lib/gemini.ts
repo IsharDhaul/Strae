@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 import { footageCheck } from '../config.ts';
 import type { StageContext } from '../stages/stage.ts';
-import { ServiceError, ShortsError } from './errors.ts';
+import { LimitReached, ServiceError, ShortsError } from './errors.ts';
 import { fileExists, readJson, saveJson } from './files.ts';
 import { readSetting } from './settings.ts';
 
@@ -80,11 +80,11 @@ async function send(get: typeof fetch, key: string, { rules, text, pictures, sch
 }
 
 /** Google's own message can name our project, so only the kind of limit is taken from it. */
-function limitReached(body: string): ShortsError {
+function limitReached(body: string): LimitReached {
   if (/quota_exceeded|PerDay/i.test(body)) {
-    return new ShortsError("Gemini's limit for today is reached. It starts again at midnight Pacific time. Carry on with --resume after that.");
+    return new LimitReached("Gemini's limit for today is reached. It starts again at midnight Pacific time. Carry on with --resume after that.");
   }
-  return new ShortsError("Gemini's limit is reached, most likely the one per minute. Wait a few minutes, then carry on with --resume.");
+  return new LimitReached("Gemini's limit is reached, most likely the one per minute. Wait a few minutes, then carry on with --resume.");
 }
 
 /** Counts calls by every short together, because Google's limits are for the whole project. */

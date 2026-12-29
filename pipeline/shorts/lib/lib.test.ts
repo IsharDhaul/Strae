@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import type { Place } from '../../places/clean.ts';
 import { MAX_PLACES } from '../config.ts';
-import { printable, ServiceError, ShortsError } from './errors.ts';
+import { LimitReached, printable, ServiceError, ShortsError } from './errors.ts';
 import { readJson, saveJson } from './files.ts';
 import { choosePlaces, readPlaces, type SavedPlaces } from './places.ts';
 import { Tries } from './retry.ts';
@@ -48,6 +48,7 @@ test('a call the service refused costs nothing', async () => {
   await assert.rejects(new Spending(file, 1).pay('call', 0.5, () => Promise.reject(new ServiceError('Claude', 429))));
   assert.equal(new Spending(file, 1).total, 0);
   await assert.rejects(new Spending(file, 1).pay('call', 0.5, () => Promise.reject(new ServiceError('Claude', 529))));
+  await assert.rejects(new Spending(file, 1).pay('call', 0.5, () => Promise.reject(new LimitReached('Full'))));
   assert.equal(new Spending(file, 1).total, 0);
 });
 

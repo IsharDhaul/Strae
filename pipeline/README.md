@@ -60,7 +60,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, the topic is dropped. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
-- **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 100 in 24 hours, set in `config.ts`. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
+- **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 100 in 24 hours, set in `config.ts`. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
 | File or folder in `shorts/` | What it is |
 |---|---|

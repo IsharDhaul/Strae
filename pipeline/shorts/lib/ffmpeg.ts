@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { footage, footageCheck, video } from '../config.ts';
-import { ShortsError } from './errors.ts';
+import { ClipUnavailable, ShortsError } from './errors.ts';
 import { fileExists } from './files.ts';
 
 /** Tests put a stand-in here, so they need no FFmpeg. */
@@ -20,7 +20,7 @@ export const runFfmpeg: RunFfmpeg = (args) =>
     execFile('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...args], { timeout: 120_000 }, (error) => {
       if (!error) return resolve();
       const missing = 'code' in error && error.code === 'ENOENT';
-      reject(new ShortsError(missing ? 'FFmpeg is missing. Install it with: brew install ffmpeg' : 'FFmpeg could not read a clip.'));
+      reject(missing ? new ShortsError('FFmpeg is missing. Install it with: brew install ffmpeg') : new ClipUnavailable('FFmpeg could not read this video'));
     });
   });
 
@@ -38,7 +38,7 @@ export async function saveFrames(run: RunFfmpeg, clip: string, seconds: number, 
     const scale = `scale=${footageCheck.frameWidth}:-2`;
     // No metadata, so a picture holds nothing about who made the clip.
     await run(['-ss', time.toFixed(2), '-i', clip, '-frames:v', '1', '-vf', `${CROP},${scale}`, '-map_metadata', '-1', '-q:v', '3', file]);
-    if (!fileExists(file)) throw new ShortsError('FFmpeg found no picture where a clip should have one.');
+    if (!fileExists(file)) throw new ClipUnavailable('FFmpeg found no picture in part of this video');
     files.push(file);
   }
   return files;

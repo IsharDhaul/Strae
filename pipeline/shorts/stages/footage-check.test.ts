@@ -6,9 +6,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { footageCheck } from '../config.ts';
+import { ClipUnavailable } from '../lib/errors.ts';
 import { frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
+import { markUsed } from '../lib/used-clips.ts';
 import { runShort } from '../run.ts';
 import { footageCheckStage, problemsOf, Verdict, type FootageCheckResult } from './footage-check.ts';
 
@@ -36,12 +38,12 @@ const clip = (id: string) => ({
   license: 'x',
   seconds: 20,
   about: '',
-  noAiTraining: false,
+  noAiTraining: id === 'n',
   file: { url: `https://cdn.example.com/${id}.mp4`, width: 1080, height: 1920, bytes: 1 },
 });
 
 /** A short with its footage found, and stand-ins for Gemini, Pixabay and FFmpeg. Each shot lists its clips' IDs. */
-function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone = '' } = {}) {
+function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0 } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   mkdirSync(join(folder, 'raw'), { recursive: true });
@@ -62,9 +64,12 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone =
     env: { GEMINI_API_KEY: KEY, SHORTS_MAX_USD_PER_SHORT: '0.50' },
     log: (line: string) => void lines.push(line),
     retryWaitMs: 0,
-    geminiGapMs: 0,
+    geminiGapMs,
     now: new Date(),
-    runFfmpeg: async (args: string[]) => writeFileSync(args.at(-1)!, 'a picture'),
+    runFfmpeg: async (args: string[]) => {
+      if (unreadable && args.some((arg) => arg.endsWith(`-${unreadable}.mp4`))) throw new ClipUnavailable('FFmpeg could not read this video');
+      writeFileSync(args.at(-1)!, 'a picture');
+    },
     fetch: (async (address, options) => {
       const url = String(address);
       if (url.startsWith('https://cdn.example.com/')) {
@@ -155,16 +160,47 @@ test('no clip is used twice, and one with a logo is not looked at again', async 
   await assert.rejects(run(), /for shot 2,/);
   assert.equal(asked.length, 3);
 
-  const second = setUp({ shots: ['ab', 'ba'], replies: [says(WRONG)] });
-  // b is shot 2's own first choice, so shot 1 can't take it.
-  await assert.rejects(second.run(), /for shot 1,/);
   assert.throws(() => result());
 });
 
-test('a clip whose file is gone is passed over', async () => {
-  const { run, result } = setUp({ gone: 'a' });
+test("another shot's first choice is only taken when nothing else fits", async () => {
+  const spare = setUp({ shots: ['abc', 'bd'], replies: [says(WRONG)] });
+  await spare.run();
+  assert.equal(idsOf(spare.result()), 'cb');
+  const none = setUp({ shots: ['ab', 'bc'], replies: [says(WRONG)] });
+  await none.run();
+  assert.equal(idsOf(none.result()), 'bc');
+});
+
+test('a clip that is gone, unreadable, or not for AI training is passed over', async () => {
+  for (const options of [{ gone: 'a' }, { unreadable: 'a' }, { shots: ['nb'] }]) {
+    const { run, result, asked } = setUp(options);
+    await run();
+    assert.equal(idsOf(result()), 'b', JSON.stringify(options));
+    assert.equal(asked.length, 1);
+  }
+});
+
+test('a clip another short used in the meantime is passed over', async () => {
+  const { run, result, workFolder } = setUp();
+  markUsed(join(workFolder, 'used-clips.json'), { id: 'other', city: 'New York' }, ['pixabay-a'], new Date());
   await run();
   assert.equal(idsOf(result()), 'b');
+});
+
+test('a saved answer is only used again if the question is still the same', async () => {
+  const { run, asked, folder } = setUp();
+  await run();
+  const again = async () => {
+    rmSync(join(folder, 'footage-check.json'));
+    await run();
+    return asked.length;
+  };
+  assert.equal(await again(), 1);
+  const file = join(folder, 'checks', 'shot-1-pixabay-a.json');
+  const { asked: question, answer } = readJson<{ asked: string; answer: unknown }>(file);
+  saveJson(file, { asked: question.replace(footageCheck.name, 'another-model'), answer });
+  assert.equal(await again(), 2);
 });
 
 test('Gemini gets frames and what the shot needs, and nothing about people', async () => {
@@ -208,6 +244,12 @@ test('our own limits come first: a full day stops, and calls are spread out', as
   saveJson(calls, Array(footageCheck.callsPerDay).fill(Date.now() - 86_500_000));
   await full.run();
   assert.equal(readJson<number[]>(calls).length, 1);
+
+  const paced = setUp({ replies: [says(WRONG)], geminiGapMs: 60 });
+  await paced.run();
+  const [first, second] = readJson<number[]>(join(paced.workFolder, 'gemini-calls.json'));
+  assert.ok(second - first >= 55, `only ${second - first} ms apart`);
+  assert.ok(paced.lines.some((line) => line.startsWith('Waiting')));
 });
 
 test('a busy Gemini and an unfinished answer share two retries', async () => {

@@ -9,11 +9,11 @@ import { z } from 'zod';
 
 import { footageCheck } from '../config.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
-import { runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
+import { CROP, frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { askGemini, jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { Tries } from '../lib/retry.ts';
-import { clipKey } from '../lib/used-clips.ts';
+import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { checkRequest, checkRules } from '../prompts/footage-check.ts';
 import type { FoundClip } from '../sources/source.ts';
 import { downloadClip, type FootageResult } from './footage.ts';
@@ -53,28 +53,31 @@ export const footageCheckStage: Stage = {
     const checks: ClipCheck[] = [];
     const shots: CheckedShot[] = [];
     const failed: number[] = [];
-    // Clips that no shot can use: taken, or wrong whatever the shot needs.
-    const gone = new Set<string>();
+    // Clips that no shot can use: taken, or wrong whatever the shot needs. Another short may have
+    // used one since this short's footage was found.
+    const gone = recentlyUsed(join(context.workFolder, 'used-clips.json'), request, context.now);
 
     for (const [index, { seconds, clip: first, options }] of footage.shots.entries()) {
       const { mustShow, screenText, placeId } = shotList.segments[index];
       const place = placeId === null ? null : places.find(({ id }) => id === placeId);
       if (place === undefined) throw new ShortsError(`Shot ${index + 1} names a place that is not in its script's list.`);
       const laterFirsts = footage.shots.slice(index + 1).map(({ clip }) => clipKey(clip));
-      const others = options.filter((clip) => clipKey(clip) !== clipKey(first) && !laterFirsts.includes(clipKey(clip)));
+      const others = options.filter((clip) => clipKey(clip) !== clipKey(first));
+      // Another shot's first choice comes last, so it is only taken when nothing else fits.
+      const isWanted = (clip: FoundClip) => Number(laterFirsts.includes(clipKey(clip)));
+      others.sort((a, b) => isWanted(a) - isWanted(b));
 
       let accepted: Candidate | null = null;
       let unconfirmed: Candidate | null = null;
       let looked = 0;
       for (const clip of [first, ...others]) {
         if (accepted || looked === footageCheck.clipsPerShot) break;
-        if (gone.has(clipKey(clip))) continue;
-        const file = await fileOrNull(context, tries, clip);
-        if (!file) continue;
-        looked += 1;
-
+        if (gone.has(clipKey(clip)) || !maySend(clip)) continue;
         const ask = checkRequest(mustShow, request.city, place?.name ?? null);
-        const verdict = await look(context, tries, { clip, file }, seconds, index + 1, ask);
+        const seen = await lookIfPossible(context, tries, clip, seconds, index + 1, ask);
+        if (!seen) continue;
+        looked += 1;
+        const { file, verdict } = seen;
         const { problems, wrongForAll } = problemsOf(verdict);
         const placeConfirmed = place !== null && verdict.confirmsPlace;
         checks.push({ shot: index + 1, clip: clipKey(clip), url: clip.credit.url, problems, placeConfirmed, reason: verdict.reason });
@@ -106,10 +109,16 @@ export const footageCheckStage: Stage = {
   },
 };
 
-/** Null when the clip can't be had, so the next one is tried. */
-async function fileOrNull(context: StageContext, tries: Tries, clip: FoundClip): Promise<string | null> {
+/** Checked again here because the footage may have been found under other settings. A missing mark counts as no. */
+function maySend(clip: FoundClip): boolean {
+  return footageCheck.plan === 'paid' || clip.noAiTraining === false;
+}
+
+/** Null when the clip can't be downloaded or read, so the next one is tried. */
+async function lookIfPossible(context: StageContext, tries: Tries, clip: FoundClip, seconds: number, shot: number, ask: string) {
   try {
-    return await downloadClip(context, tries, clip);
+    const file = await downloadClip(context, tries, clip);
+    return { file, verdict: await look(context, tries, { clip, file }, seconds, shot, ask) };
   } catch (error) {
     if (!(error instanceof ClipUnavailable)) throw error;
     context.log(`${clip.credit.url}: ${error.message}. Trying the next one.`);
@@ -123,10 +132,12 @@ async function look(context: StageContext, tries: Tries, { clip, file }: Candida
   mkdirSync(folder, { recursive: true });
   const name = `shot-${shot}-${clipKey(clip)}`;
   const savedFile = join(folder, `${name}.json`);
+  // Everything that could change the answer. If any of it is different, the clip is looked at again.
+  const asked = [footageCheck.name, footageCheck.thinking, checkRules, ask, CROP, frameTimes(seconds).join()].join('\n');
   if (fileExists(savedFile)) {
-    const saved = readJson<{ ask: string; answer: GeminiAnswer }>(savedFile);
+    const saved = readJson<{ asked: string; answer: GeminiAnswer }>(savedFile);
     const verdict = Verdict.safeParse(jsonOf(saved.answer));
-    if (saved.ask === ask && verdict.success) return verdict.data;
+    if (saved.asked === asked && verdict.success) return verdict.data;
   }
 
   const frames = await saveFrames(context.runFfmpeg ?? runFfmpeg, join(context.folder, file), seconds, folder, name);
@@ -136,7 +147,7 @@ async function look(context: StageContext, tries: Tries, { clip, file }: Candida
     const answer = await tries.call(() => askGemini(context, 'Gemini, footage check', { rules: checkRules, text: ask, pictures, schema }));
     const verdict = Verdict.safeParse(jsonOf(answer));
     if (verdict.success) {
-      saveJson(savedFile, { ask, answer });
+      saveJson(savedFile, { asked, answer });
       return verdict.data;
     }
     if (!tries.take()) throw new ShortsError('Gemini did not answer all our questions about a clip, and no tries are left.');
