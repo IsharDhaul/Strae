@@ -7,18 +7,19 @@ import { test } from 'node:test';
 
 import { footageCheck } from '../config.ts';
 import { ClipUnavailable, ShortsError } from '../lib/errors.ts';
-import { frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
+import { frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { markUsed } from '../lib/used-clips.ts';
 import { runShort } from '../run.ts';
-import { footageCheckStage, problemsOf, Verdict, type FootageCheckResult } from './footage-check.ts';
+import { footageCheckStage, LogoCheck, problemsOf, QUESTIONS, Verdict, type FootageCheckResult } from './footage-check.ts';
 
 const KEY = 'fake-key-for-tests';
 const ID = 'tower-20261228';
 const AUTHOR = 'Sample Author';
 const saved = (name: string) => readJson<GeminiAnswer>(join(import.meta.dirname, `../fixtures/${name}.json`));
 const verdictIn = (name: string) => Verdict.parse(jsonOf(saved(name)));
+const logosIn = (name: string) => LogoCheck.parse(jsonOf(saved(name)));
 // A real clip that shows the place, and a real one of street traffic with a logo in it.
 const PASS = verdictIn('gemini-check-pass');
 const FAIL = verdictIn('gemini-check-fail');
@@ -31,6 +32,9 @@ const says = (change: Partial<Verdict> = {}): Reply => () =>
   });
 const failed = (status: number, body: unknown = `Error for key ${KEY}`): Reply => () => new Response(JSON.stringify(body), { status });
 const WRONG = { showsShot: false };
+// Real answers: a plain skyline, and a street with an advert and part of a sign.
+const noLogo: Reply = () => Response.json(saved('gemini-logos-pass'));
+const hasLogo: Reply = () => Response.json(saved('gemini-logos-fail'));
 
 const clip = (id: string) => ({
   source: 'pixabay',
@@ -43,7 +47,7 @@ const clip = (id: string) => ({
 });
 
 /** A short with its footage found, and stand-ins for Gemini, Pixabay and FFmpeg. Each shot lists its clips' IDs. */
-function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0 } = {}) {
+function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0 } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   mkdirSync(join(folder, 'raw'), { recursive: true });
@@ -57,6 +61,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone =
     shots: shots.map((ids) => ({ seconds: 4, clip: clip(ids[0]), file: '', options: [...ids].map(clip) })),
   });
   const asked: { headers: Record<string, string>; body: string }[] = [];
+  const askedCloseUp: typeof asked = [];
   const lines: string[] = [];
   const setup = {
     workFolder,
@@ -68,7 +73,8 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone =
     now: new Date(),
     runFfmpeg: async (args: string[]) => {
       if (unreadable && args.some((arg) => arg.endsWith(`-${unreadable}.mp4`))) throw new ClipUnavailable('FFmpeg could not read this video');
-      writeFileSync(args.at(-1)!, 'a picture');
+      const file = args.at(-1)!;
+      for (const part of file.includes('%d') ? [1, 2, 3, 4] : ['']) writeFileSync(file.replace('%d', String(part)), 'a picture');
       return '';
     },
     fetch: (async (address, options) => {
@@ -77,12 +83,18 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], gone =
         if (gone && url.endsWith(`/${gone}.mp4`)) return new Response('', { status: 404 });
         return new Response('a video', { headers: { 'content-type': 'video/mp4' } });
       }
-      asked.push({ headers: options!.headers as Record<string, string>, body: String(options!.body) });
-      return (replies.shift() ?? says())();
+      const request = { headers: options!.headers as Record<string, string>, body: String(options!.body) };
+      // The two questions are told apart by what they ask for.
+      if (request.body.includes('"showsShot"')) {
+        asked.push(request);
+        return (replies.shift() ?? says())();
+      }
+      askedCloseUp.push(request);
+      return (closeUps.shift() ?? noLogo)();
     }) as typeof fetch,
   };
   return {
-    setup, asked, lines, folder, workFolder,
+    setup, asked, askedCloseUp, lines, folder, workFolder,
     run: () => runShort(['--resume', ID], setup, [footageCheckStage]),
     result: () => readJson<FootageCheckResult>(join(folder, 'footage-check.json')),
   };
@@ -93,6 +105,27 @@ test('the two real answers are read as one pass and one fail', () => {
   assert.deepEqual(problemsOf(PASS), { problems: [], wrongForAll: false });
   assert.equal(PASS.confirmsPlace, true);
   assert.deepEqual(problemsOf(FAIL).problems, ['does not show what the shot needs', 'shows a logo or advert']);
+});
+
+test('a logo that only shows up close rejects the clip', async () => {
+  assert.equal(logosIn('gemini-logos-pass').logos, false);
+  assert.equal(logosIn('gemini-logos-fail').logos, true);
+  const { run, result, asked, askedCloseUp } = setUp({ closeUps: [hasLogo] });
+  await run();
+  assert.equal(idsOf(result()), 'b');
+  assert.deepEqual(result().checks.map(({ problems }) => problems), [['shows a logo or advert'], []]);
+  assert.equal(result().questions, QUESTIONS);
+  assert.deepEqual([asked.length, askedCloseUp.length], [2, 2]);
+  const { input, store } = JSON.parse(askedCloseUp[0].body);
+  assert.equal(input.filter(({ type }: { type: string }) => type === 'image').length, 12);
+  assert.equal(store, false);
+  assert.ok(!askedCloseUp[0].body.includes(AUTHOR) && !askedCloseUp[0].body.includes(KEY));
+});
+
+test('a clip that already failed gets no closer look, which saves a call', async () => {
+  const { run, askedCloseUp } = setUp({ replies: [says(WRONG)] });
+  await run();
+  assert.equal(askedCloseUp.length, 1);
 });
 
 test('each reason alone rejects a clip, and only what the shot needs depends on the shot', () => {
@@ -256,7 +289,7 @@ test('our own limits come first: a full day stops, and calls are spread out', as
   // Yesterday's calls don't count.
   saveJson(calls, Array(footageCheck.callsPerDay).fill(Date.now() - 86_500_000));
   await full.run();
-  assert.equal(readJson<number[]>(calls).length, 1);
+  assert.equal(readJson<number[]>(calls).length, 2);
 
   // Long enough that a busy computer can't use it all up between the two calls.
   const paced = setUp({ replies: [says(WRONG)], geminiGapMs: 1000 });
@@ -290,6 +323,25 @@ test('the frames come from the part of the clip we would use', () => {
 });
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+test('the close-ups are the four quarters of each frame, in reading order', { skip: hasFfmpeg ? false : 'FFmpeg is not installed here' }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'quarters-'));
+  const clip = join(folder, 'clip.mp4');
+  const boxes = ['x=54:y=0:color=gray', 'x=0:y=96:color=silver', 'x=54:y=96:color=white'].map((box) => `drawbox=w=54:h=96:t=fill:${box}`);
+  await runFfmpeg(['-f', 'lavfi', '-i', `color=black:size=108x192:rate=10:duration=5,${boxes.join()}`, '-pix_fmt', 'yuv420p', clip]);
+  const files = await saveCloseUps(runFfmpeg, clip, 4, folder, 'frame');
+  assert.equal(files.length, 12);
+  const brightness = await Promise.all(
+    files.slice(0, 4).map(async (file) => {
+      const raw = `${file}.gray`;
+      await runFfmpeg(['-i', file, '-vf', 'crop=200:200,scale=1:1,format=gray', '-f', 'rawvideo', raw]);
+      return readFileSync(raw)[0];
+    }),
+  );
+  assert.deepEqual(brightness, [...brightness].sort((a, b) => a - b));
+  assert.ok(brightness[0] < 20 && brightness[3] > 235, brightness.join());
+  rmSync(folder, { recursive: true });
+});
+
 test('a wide video gives three tall frames', { skip: hasFfmpeg ? false : 'FFmpeg is not installed here' }, async () => {
   const folder = mkdtempSync(join(tmpdir(), 'frames-'));
   const wide = join(folder, 'wide.mp4');

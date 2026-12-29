@@ -2,6 +2,7 @@
 // by the next one on the shot's list, which includes the backup search. A place is only named on
 // screen if the frames confirm it.
 
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,12 +10,12 @@ import { z } from 'zod';
 
 import { footageCheck } from '../config.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
-import { CROP, frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
+import { CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { askGemini, jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { Tries } from '../lib/retry.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
-import { checkRequest, checkRules } from '../prompts/footage-check.ts';
+import { checkRequest, checkRules, logoRequest, logoRules } from '../prompts/footage-check.ts';
 import type { FoundClip } from '../sources/source.ts';
 import { downloadClip, type FootageResult } from './footage.ts';
 import type { ScriptResult } from './script.ts';
@@ -34,12 +35,17 @@ export const Verdict = z.object({
   reason: z.string(),
 });
 export type Verdict = z.infer<typeof Verdict>;
+/** The signs come first, so that Gemini has to look for them. */
+export const LogoCheck = z.object({ signs: z.array(z.string()), logos: z.boolean(), reason: z.string() });
 
 /** One look at one clip. `problems` is empty for a clip that passed. */
 export type ClipCheck = { shot: number; clip: string; url: string; problems: string[]; placeConfirmed: boolean; reason: string };
 /** The words are null when the place they name could not be confirmed. */
 export type CheckedShot = { seconds: number; clip: FoundClip; file: string; screenText: string | null; placeId: string | null };
-export type FootageCheckResult = { shots: CheckedShot[]; checks: ClipCheck[] };
+export type FootageCheckResult = { shots: CheckedShot[]; checks: ClipCheck[]; questions: string };
+
+/** Stands for the questions as they are now, so the final check can tell when a clip passed older, easier ones. */
+export const QUESTIONS = createHash('sha256').update([footageCheck.name, checkRules, logoRules].join('\n')).digest('hex').slice(0, 12);
 
 type Candidate = { clip: FoundClip; file: string };
 
@@ -105,7 +111,7 @@ export const footageCheckStage: Stage = {
       saveJson(join(folder, 'rejected-clips.json'), checks);
       throw new TopicDropped(`No clip passed the footage check for shot ${failed.join(' and shot ')}, so this topic is dropped. Try another one.`);
     }
-    return { shots, checks };
+    return { shots, checks, questions: QUESTIONS };
   },
 };
 
@@ -126,29 +132,49 @@ async function lookIfPossible(context: StageContext, tries: Tries, clip: FoundCl
   }
 }
 
-/** Every answer is saved, so a run that stops at a limit doesn't ask the same thing again. */
+/** Looks at the whole frames. A clip that passes gets a closer look for logos, because small and dark ones are missed. */
 async function look(context: StageContext, tries: Tries, { clip, file }: Candidate, seconds: number, shot: number, ask: string): Promise<Verdict> {
+  const run = context.runFfmpeg ?? runFfmpeg;
   const folder = join(context.folder, 'checks');
   mkdirSync(folder, { recursive: true });
   const name = `shot-${shot}-${clipKey(clip)}`;
+  const video = join(context.folder, file);
+  const about = { context, tries, seconds, folder };
+
+  const verdict = await askOnce(about, name, Verdict, checkRules, ask, () => saveFrames(run, video, seconds, folder, name));
+  if (problemsOf(verdict).problems.length > 0) return verdict;
+  const closer = await askOnce(about, `${name}-logos`, LogoCheck, logoRules, logoRequest, () => saveCloseUps(run, video, seconds, folder, name));
+  return closer.logos ? { ...verdict, logos: true, reason: closer.reason } : verdict;
+}
+
+type Asking = { context: StageContext; tries: Tries; seconds: number; folder: string };
+
+/** Every answer is saved, so a run that stops at a limit doesn't ask the same thing again. */
+async function askOnce<T>(
+  { context, tries, seconds, folder }: Asking,
+  name: string,
+  shape: z.ZodType<T>,
+  rules: string,
+  ask: string,
+  savePictures: () => Promise<string[]>,
+): Promise<T> {
   const savedFile = join(folder, `${name}.json`);
   // Everything that could change the answer. If any of it is different, the clip is looked at again.
-  const asked = [footageCheck.name, footageCheck.thinking, checkRules, ask, CROP, frameTimes(seconds).join()].join('\n');
+  const asked = [footageCheck.name, footageCheck.thinking, rules, ask, CROP, frameTimes(seconds).join()].join('\n');
   if (fileExists(savedFile)) {
     const saved = readJson<{ asked: string; answer: GeminiAnswer }>(savedFile);
-    const verdict = Verdict.safeParse(jsonOf(saved.answer));
-    if (saved.asked === asked && verdict.success) return verdict.data;
+    const checked = shape.safeParse(jsonOf(saved.answer));
+    if (saved.asked === asked && checked.success) return checked.data;
   }
 
-  const frames = await saveFrames(context.runFfmpeg ?? runFfmpeg, join(context.folder, file), seconds, folder, name);
-  const pictures = frames.map((frame) => readFileSync(frame).toString('base64'));
-  const { $schema: _, ...schema } = z.toJSONSchema(Verdict);
+  const pictures = (await savePictures()).map((picture) => readFileSync(picture).toString('base64'));
+  const { $schema: _, ...schema } = z.toJSONSchema(shape);
   for (;;) {
-    const answer = await tries.call(() => askGemini(context, 'Gemini, footage check', { rules: checkRules, text: ask, pictures, schema }));
-    const verdict = Verdict.safeParse(jsonOf(answer));
-    if (verdict.success) {
+    const answer = await tries.call(() => askGemini(context, 'Gemini, footage check', { rules, text: ask, pictures, schema }));
+    const checked = shape.safeParse(jsonOf(answer));
+    if (checked.success) {
       saveJson(savedFile, { asked, answer });
-      return verdict.data;
+      return checked.data;
     }
     if (!tries.take()) throw new ShortsError('Gemini did not answer all our questions about a clip, and no tries are left.');
     context.log('Gemini did not answer all our questions. Asking again.');

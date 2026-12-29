@@ -84,6 +84,21 @@ export async function saveFrames(run: RunFfmpeg, clip: string, seconds: number, 
   return files;
 }
 
+/** Saves each of the three frames as four quarters at full size, in the order they are read. */
+export async function saveCloseUps(run: RunFfmpeg, clip: string, seconds: number, folder: string, name: string): Promise<string[]> {
+  mkdirSync(folder, { recursive: true });
+  const files: string[] = [];
+  for (const [index, time] of frameTimes(seconds).entries()) {
+    const quarters = join(folder, `${name}-${index + 1}-close-%d.jpg`);
+    // The four quarters share one moment, so without passthrough FFmpeg drops three as repeats.
+    const all = ['-frames:v', '4', '-fps_mode', 'passthrough'];
+    await run(['-ss', time.toFixed(2), '-i', clip, '-vf', `${CROP},untile=2x2`, ...all, '-map_metadata', '-1', '-q:v', '3', quarters]);
+    files.push(...[1, 2, 3, 4].map((quarter) => quarters.replace('%d', String(quarter))));
+  }
+  if (!files.every(fileExists)) throw new ClipUnavailable('FFmpeg found no picture in part of this video');
+  return files;
+}
+
 const Loudness = z.object({
   input_i: z.coerce.number(),
   input_tp: z.coerce.number(),
