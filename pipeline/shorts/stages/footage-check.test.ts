@@ -37,18 +37,18 @@ const WRONG = { showsShot: false };
 const noLogo: Reply = () => Response.json(saved('gemini-logos-pass'));
 const hasLogo: Reply = () => Response.json(saved('gemini-logos-fail'));
 
-const clip = (id: string) => ({
+const clip = (id: string, seconds = 20) => ({
   source: 'pixabay',
   credit: { id, author: AUTHOR, url: `https://example.com/${id}` },
   license: 'x',
-  seconds: 20,
+  seconds,
   about: '',
   noAiTraining: id === 'n',
   file: { url: `https://cdn.example.com/${id}.mp4`, width: 1080, height: 1920, bytes: 1 },
 });
 
 /** A short with its footage found, and stand-ins for Gemini, Pixabay and FFmpeg. Each shot lists its clips' IDs. */
-function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0 } = {}) {
+function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeUps = [] as Reply[], gone = '', unreadable = '', geminiGapMs = 0, seconds = 4, clipSeconds = 20 } = {}) {
   const workFolder = mkdtempSync(join(tmpdir(), 'shorts-'));
   const folder = join(workFolder, ID);
   mkdirSync(join(folder, 'raw'), { recursive: true });
@@ -59,10 +59,11 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
     places: [{ id: 'esb', name: 'Empire State Building' }],
   });
   saveJson(join(folder, 'footage.json'), {
-    shots: shots.map((ids) => ({ seconds: 4, clip: clip(ids[0]), file: '', options: [...ids].map(clip) })),
+    shots: shots.map((ids) => ({ seconds, clip: clip(ids[0], clipSeconds), file: '', options: [...ids].map((id) => clip(id, clipSeconds)) })),
   });
   const asked: { headers: Record<string, string>; body: string }[] = [];
   const askedCloseUp: typeof asked = [];
+  const frameTimesUsed: string[] = [];
   const lines: string[] = [];
   const setup = {
     workFolder,
@@ -73,6 +74,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
     geminiGapMs,
     now: new Date(),
     runFfmpeg: async (args: string[]) => {
+      frameTimesUsed.push(args[args.indexOf('-ss') + 1]);
       if (unreadable && args.some((arg) => arg.endsWith(`-${unreadable}.mp4`))) throw new ClipUnavailable('FFmpeg could not read this video');
       const file = args.at(-1)!;
       for (const part of file.includes('%d') ? [1, 2, 3, 4] : ['']) writeFileSync(file.replace('%d', String(part)), 'a picture');
@@ -95,7 +97,7 @@ function setUp({ shots = ['abcd'], named = true, replies = [] as Reply[], closeU
     }) as typeof fetch,
   };
   return {
-    setup, asked, askedCloseUp, lines, folder, workFolder,
+    setup, asked, askedCloseUp, frameTimesUsed, lines, folder, workFolder,
     run: () => runShort(['--resume', ID], setup, [footageCheckStage]),
     result: () => readJson<FootageCheckResult>(join(folder, 'footage-check.json')),
   };
@@ -202,23 +204,65 @@ test('a shot that names no place needs no confirmation and keeps its words', asy
   assert.match(asked[0].body, /Exact place to confirm: none/);
 });
 
-test('after three clips the topic is dropped, but every shot is still looked at', async () => {
-  const wrong = says(WRONG);
-  const { run, asked, folder } = setUp({ shots: ['abcd', 'efgh'], replies: [wrong, wrong, wrong] });
-  await assert.rejects(run(), /No clip passed the footage check for shot 1,/);
-  assert.equal(asked.length, 4);
-  assert.equal(readJson<unknown[]>(join(folder, 'rejected-clips.json')).length, 4);
+const wrong = says(WRONG);
+const threeWrong = [wrong, wrong, wrong];
+
+test('the topic is dropped when every shot fails, after three clips each', async () => {
+  const { run, asked, folder } = setUp({ shots: ['abcd', 'efgh'], replies: [...threeWrong, ...threeWrong] });
+  await assert.rejects(run(), /No clip passed the footage check for shot 1 and shot 2,/);
+  assert.equal(asked.length, 6);
+  assert.equal(readJson<unknown[]>(join(folder, 'rejected-clips.json')).length, 6);
   assert.equal(fileExists(join(folder, 'footage-check.json')), false);
   await assert.rejects(run(), /dropped/);
 });
 
+test('one failed shot of three is left out, and the other two stay as they are', async () => {
+  const { run, result, asked, workFolder } = setUp({ shots: ['a', 'bcde', 'f'], seconds: 3.5, replies: [says(), ...threeWrong] });
+  await run();
+  assert.equal(idsOf(result()), 'af');
+  assert.deepEqual(result().shots.map(({ shot, seconds }) => [shot, seconds]), [[1, 3.5], [3, 3.5]]);
+  assert.deepEqual(result().leftOut.map(({ shot }) => shot), [2]);
+  // Nine seconds with the end card is long enough, so nothing is looked at again.
+  assert.equal(asked.length, 5);
+  assert.deepEqual(readJson<{ clip: string }[]>(join(workFolder, 'used-clips.json')).map((used) => used.clip), ['pixabay-a', 'pixabay-f']);
+});
+
+test('a shot that is left alone gets longer, and is looked at again over its whole length', async () => {
+  const { run, result, asked, askedCloseUp, frameTimesUsed, folder } = setUp({ shots: ['a', 'bcde'], replies: [says(), ...threeWrong] });
+  await run();
+  assert.deepEqual(result().shots.map(({ shot, seconds }) => [shot, seconds]), [[1, 7]]);
+  assert.deepEqual([asked.length, askedCloseUp.length], [5, 2]);
+  assert.equal(JSON.parse(asked[4].body).system_instruction, JSON.parse(asked[0].body).system_instruction);
+  // The whole frames and then the close-ups, over all 7 seconds.
+  assert.deepEqual(frameTimesUsed.slice(-6), ['1.20', '4.00', '6.80', '1.20', '4.00', '6.80']);
+  // Both looks stay on record.
+  assert.deepEqual(result().checks.map(({ shot }) => shot), [1, 2, 2, 2, 1]);
+  assert.ok(fileExists(join(folder, 'checks/shot-1-pixabay-a.json')) && fileExists(join(folder, 'checks/shot-1-pixabay-a-longer.json')));
+});
+
+test('the topic is dropped when the shots that passed are not enough for a video', async () => {
+  const start = [says(), ...threeWrong];
+  const shots = ['a', 'bcde'];
+  for (const [options, message] of [
+    [{ replies: [...start, wrong] }, /not right for its whole new length/],
+    [{ replies: start, closeUps: [noLogo, hasLogo] }, /not right for its whole new length/],
+    // The words name a place that the longer part doesn't confirm.
+    [{ replies: [...start, says({ confirmsPlace: false })] }, /not right for its whole new length/],
+    [{ replies: start, clipSeconds: 7.9 }, /too short to fill the video/],
+    [{ replies: [says({ confirmsPlace: false }), ...threeWrong] }, /the other shots have no words/],
+  ] as const) {
+    const { run, folder } = setUp({ shots, ...options, replies: [...options.replies], closeUps: 'closeUps' in options ? [...options.closeUps] : [] });
+    await assert.rejects(run(), message);
+    assert.equal(fileExists(join(folder, 'footage-check.json')), false);
+  }
+});
+
 test('no clip is used twice, and one with a logo is not looked at again', async () => {
   const { run, result, asked } = setUp({ shots: ['ab', 'cab'], replies: [says({ logos: true }), says(), says(WRONG)] });
-  // Shot 1 rejects a for its logo and takes b. Shot 2 rejects c, and then has nothing left.
-  await assert.rejects(run(), /for shot 2,/);
-  assert.equal(asked.length, 3);
-
-  assert.throws(() => result());
+  // Shot 1 rejects a for its logo and takes b. Shot 2 rejects c, and then has nothing left. Then b is looked at again.
+  await run();
+  assert.equal(asked.length, 4);
+  assert.equal(idsOf(result()), 'b');
 });
 
 test("another shot's first choice is only taken when nothing else fits", async () => {

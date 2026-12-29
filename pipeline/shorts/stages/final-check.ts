@@ -14,7 +14,7 @@ import { clipKey } from '../lib/used-clips.ts';
 import type { ShotList } from '../schema.ts';
 import { shade } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
-import { QUESTIONS, type FootageCheckResult } from './footage-check.ts';
+import { QUESTIONS, type CheckedShot, type ClipCheck, type FootageCheckResult } from './footage-check.ts';
 import { readTracks, type RenderResult, type Track } from './render.ts';
 import { quickClipProblems, type ScriptResult } from './script.ts';
 import type { Stage } from './stage.ts';
@@ -36,7 +36,7 @@ export const finalCheckStage: Stage = {
     for (const old of ['final-check.json', HELD_BACK]) rmSync(join(context.folder, old), { force: true });
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe } = context;
     const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
-    const footage = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
+    const footage = readFootageCheck(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     const render = readJson<RenderResult>(join(folder, 'render.json'));
     const file = join(folder, render.file);
@@ -54,6 +54,7 @@ export const finalCheckStage: Stage = {
       measured('Same shots as were cut', likeness(run, file, segments, shotFrames).then(sameShotsCheck)),
       measured('End card', endCardLight(run, file, shotFrames + Math.floor(cut.endCardFrames / 2)).then(endCardCheck)),
       recordsCheck(footage, cut, render),
+      scriptShotsCheck(shotList, footage),
       footageCheckedCheck(footage),
       repeatCheck(footage),
       placesCheck(shotList, footage, placeIds),
@@ -71,6 +72,17 @@ export const finalCheckStage: Stage = {
     return { checks };
   },
 };
+
+/** Shorts from before a shot could be left out have every shot, in order. */
+function readFootageCheck(file: string): FootageCheckResult {
+  const saved = readJson<FootageCheckResult>(file);
+  return { ...saved, leftOut: saved.leftOut ?? [], shots: saved.shots.map((shot, i) => ({ ...shot, shot: shot.shot ?? i + 1 })) };
+}
+
+/** The last look at a clip. One that got longer was looked at twice. */
+function lastLook({ checks }: FootageCheckResult, { shot, clip }: CheckedShot): ClipCheck | undefined {
+  return checks.findLast((one) => one.shot === shot && one.clip === clipKey(clip));
+}
 
 const check = (name: string, found: string, problems: (string | false)[]): Check => ({
   name,
@@ -215,13 +227,14 @@ export function recordsCheck({ shots }: FootageCheckResult, cut: CutResult, { sh
 }
 
 /** The record of what Gemini found. This doesn't ask Gemini again. */
-export function footageCheckedCheck({ shots, checks, questions }: FootageCheckResult): Check {
+export function footageCheckedCheck(footage: FootageCheckResult): Check {
+  const { shots, questions } = footage;
   return check('Footage was checked', `${shots.length} clips passed`, [
     questions !== QUESTIONS && 'the clips were checked with older questions. Delete footage-check.json, cut.json and render.json, and resume it to check them again',
-    ...shots.map(({ clip }, i) => {
-      const seen = checks.find((one) => one.shot === i + 1 && one.clip === clipKey(clip));
-      if (!seen) return `shot ${i + 1} has no footage check`;
-      return seen.problems.length > 0 && `shot ${i + 1} ${seen.problems.join(', ')}`;
+    ...shots.map((one) => {
+      const seen = lastLook(footage, one);
+      if (!seen) return `shot ${one.shot} has no footage check`;
+      return seen.problems.length > 0 && `shot ${one.shot} ${seen.problems.join(', ')}`;
     }),
   ]);
 }
@@ -233,28 +246,49 @@ export function repeatCheck({ shots }: FootageCheckResult): Check {
 }
 
 /** Every named place is one of ours, and the frames confirmed it. */
-export function placesCheck({ segments }: ShotList, { shots, checks }: FootageCheckResult, placeIds: Set<string>): Check {
+export function placesCheck({ segments }: ShotList, footage: FootageCheckResult, placeIds: Set<string>): Check {
+  const { shots } = footage;
   const named = shots.filter(({ placeId }) => placeId !== null).length;
   return check('Named places', `${named} named, in our places and confirmed`, [
-    segments.length !== shots.length && 'the script has another number of shots',
-    ...shots.flatMap(({ placeId, screenText, clip }, i) => {
-      const script = segments[i];
-      const seen = checks.find((one) => one.shot === i + 1 && one.clip === clipKey(clip));
+    ...shots.flatMap((one) => {
+      const { shot, placeId, screenText } = one;
+      const script = segments[shot - 1];
+      const seen = lastLook(footage, one);
       return [
-        screenText !== null && screenText !== script?.screenText && `shot ${i + 1} has other words than the script`,
+        screenText !== null && screenText !== script?.screenText && `shot ${shot} has other words than the script`,
         // Without its place, a line that names one would look harmless to the other checks.
-        screenText !== null && placeId !== (script?.placeId ?? null) && `shot ${i + 1} lost the ID of its place`,
-        placeId !== null && !placeIds.has(placeId) && `the place in shot ${i + 1} is not in our places`,
-        placeId !== null && !seen?.placeConfirmed && `the place in shot ${i + 1} was not confirmed`,
+        screenText !== null && placeId !== (script?.placeId ?? null) && `shot ${shot} lost the ID of its place`,
+        placeId !== null && !placeIds.has(placeId) && `the place in shot ${shot} is not in our places`,
+        placeId !== null && !seen?.placeConfirmed && `the place in shot ${shot} was not confirmed`,
       ];
+    }),
+  ]);
+}
+
+/** Every shot of the script is in the video once, in order, or left out for a reason. */
+export function scriptShotsCheck({ segments }: ShotList, { shots, leftOut }: FootageCheckResult): Check {
+  const used = shots.map(({ shot }) => shot);
+  const isInOrder = used.every((shot, i) => shot <= segments.length && (i === 0 ? shot >= 1 : shot > used[i - 1]));
+  const found = leftOut.length === 0 ? 'every shot is there' : leftOut.map(({ shot, reason }) => `shot ${shot} is left out: ${reason}`).join('; ');
+  return check('Shots of the script', found, [
+    shots.length === 0 && 'the video has no shots',
+    !isInOrder && 'the shots are not the ones in the script, in order',
+    ...segments.map((_, i) => {
+      const reason = leftOut.find(({ shot }) => shot === i + 1)?.reason;
+      if (used.includes(i + 1)) return reason !== undefined && `shot ${i + 1} is in the video and also left out`;
+      return !reason?.trim() && `shot ${i + 1} is missing without a reason`;
     }),
   ]);
 }
 
 /** The same rules the script had to pass, on the words left after the footage check. recordsCheck makes sure the video has the same ones. */
 export function factsCheck(shotList: ShotList, { shots }: FootageCheckResult, places: ScriptResult['places']): Check {
-  const segments = shotList.segments.map((segment, i) => ({ ...segment, screenText: shots[i]?.screenText ?? null, placeId: shots[i]?.placeId ?? null }));
-  return check('No facts stated', 'no numbers, claims or voice', quickClipProblems({ ...shotList, segments }, places));
+  // A shot that isn't in the script is reported by scriptShotsCheck.
+  const segments = shots.filter(({ shot }) => shotList.segments[shot - 1]).map(({ shot, screenText, placeId }) => ({ ...shotList.segments[shot - 1], screenText, placeId }));
+  return check('No facts stated', 'no numbers, claims or voice', [
+    !segments.some(({ screenText }) => screenText?.trim()) && 'the video has no words',
+    ...quickClipProblems({ ...shotList, segments }, places),
+  ]);
 }
 
 export function licenseCheck({ shots }: FootageCheckResult, { credits, track }: RenderResult, tracks: Track[]): Check {

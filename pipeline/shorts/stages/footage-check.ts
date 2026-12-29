@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
-import { footageCheck } from '../config.ts';
+import { endCardSeconds, footage, footageCheck, shotSeconds, video } from '../config.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { CLOSE_UPS, CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
@@ -40,9 +40,11 @@ export const LogoCheck = z.object({ signs: z.array(z.string()), logos: z.boolean
 
 /** One look at one clip. `problems` is empty for a clip that passed. */
 export type ClipCheck = { shot: number; clip: string; url: string; problems: string[]; placeConfirmed: boolean; reason: string };
-/** The words are null when the place they name could not be confirmed. */
-export type CheckedShot = { seconds: number; clip: FoundClip; file: string; screenText: string | null; placeId: string | null };
-export type FootageCheckResult = { shots: CheckedShot[]; checks: ClipCheck[]; questions: string };
+/** `shot` is its number in the script. The words are null when the place they name could not be confirmed. */
+export type CheckedShot = { shot: number; seconds: number; clip: FoundClip; file: string; screenText: string | null; placeId: string | null };
+/** A shot of the script that is not in the video, because no clip passed. */
+export type LeftOut = { shot: number; reason: string };
+export type FootageCheckResult = { shots: CheckedShot[]; leftOut: LeftOut[]; checks: ClipCheck[]; questions: string };
 
 const answerShape = (shape: z.ZodType) => JSON.stringify(z.toJSONSchema(shape));
 /** What every look has in common. */
@@ -61,7 +63,7 @@ export const footageCheckStage: Stage = {
   async run(context): Promise<FootageCheckResult> {
     const { folder, request, log } = context;
     const { shotList, places } = readJson<ScriptResult>(join(folder, 'script.json'));
-    const footage = readJson<FootageResult>(join(folder, 'footage.json'));
+    const found = readJson<FootageResult>(join(folder, 'footage.json'));
     const tries = new Tries(log, context.retryWaitMs);
     const checks: ClipCheck[] = [];
     const shots: CheckedShot[] = [];
@@ -70,11 +72,11 @@ export const footageCheckStage: Stage = {
     // used one since this short's footage was found.
     const gone = recentlyUsed(join(context.workFolder, 'used-clips.json'), request, context.now);
 
-    for (const [index, { seconds, clip: first, options }] of footage.shots.entries()) {
+    for (const [index, { seconds, clip: first, options }] of found.shots.entries()) {
       const { mustShow, screenText, placeId } = shotList.segments[index];
       const place = placeId === null ? null : places.find(({ id }) => id === placeId);
       if (place === undefined) throw new ShortsError(`Shot ${index + 1} names a place that is not in its script's list.`);
-      const laterFirsts = footage.shots.slice(index + 1).map(({ clip }) => clipKey(clip));
+      const laterFirsts = found.shots.slice(index + 1).map(({ clip }) => clipKey(clip));
       const others = options.filter((clip) => clipKey(clip) !== clipKey(first));
       // Another shot's first choice comes last, so it is only taken when nothing else fits.
       const isWanted = (clip: FoundClip) => Number(laterFirsts.includes(clipKey(clip)));
@@ -87,7 +89,7 @@ export const footageCheckStage: Stage = {
         if (accepted || looked === footageCheck.clipsPerShot) break;
         if (gone.has(clipKey(clip)) || !maySend(clip)) continue;
         const ask = checkRequest(mustShow, request.city, place?.name ?? null);
-        const seen = await lookIfPossible(context, tries, clip, seconds, index + 1, ask);
+        const seen = await lookIfPossible(context, tries, clip, seconds, `shot-${index + 1}-${clipKey(clip)}`, ask);
         if (!seen) continue;
         looked += 1;
         const { file, verdict } = seen;
@@ -111,16 +113,53 @@ export const footageCheckStage: Stage = {
       }
       gone.add(clipKey(chosen.clip));
       if (!accepted) log(`Shot ${index + 1}: no clip is confirmed as ${place!.name}, so the shot loses its words.`);
-      shots.push({ seconds, ...chosen, screenText: accepted ? screenText : null, placeId: accepted ? placeId : null });
+      shots.push({ shot: index + 1, seconds, ...chosen, screenText: accepted ? screenText : null, placeId: accepted ? placeId : null });
     }
 
     if (failed.length > 0) {
       saveJson(join(folder, 'rejected-clips.json'), checks);
-      throw new TopicDropped(`No clip passed the footage check for shot ${failed.join(' and shot ')}, so this topic is dropped. Try another one.`);
+      const problem = await problemWithRest(context, tries, shots, checks);
+      if (problem !== null) {
+        saveJson(join(folder, 'rejected-clips.json'), checks);
+        throw new TopicDropped(`No clip passed the footage check for shot ${failed.join(' and shot ')}${problem}, so this topic is dropped. Try another one.`);
+      }
+      log(`Left out shot ${failed.join(' and shot ')}, because no clip passed. The video goes on with the rest.`);
     }
-    return { shots, checks, questions: QUESTIONS };
+    const leftOut = failed.map((shot) => ({ shot, reason: 'no clip passed the footage check' }));
+    return { shots, leftOut, checks, questions: QUESTIONS };
   },
 };
+
+/**
+ * Whether the shots that passed can be a video without the others. If they are too short, they are
+ * made longer, and then looked at again, because Gemini has only seen the shorter part.
+ */
+async function problemWithRest(context: StageContext, tries: Tries, shots: CheckedShot[], checks: ClipCheck[]): Promise<string | null> {
+  if (shots.length === 0) return '';
+  if (!shots.some(({ screenText }) => screenText?.trim())) return ', and the other shots have no words';
+  const total = shots.reduce((sum, { seconds }) => sum + seconds, endCardSeconds);
+  if (total >= video.minSeconds) return null;
+
+  const { shotList, places } = readJson<ScriptResult>(join(context.folder, 'script.json'));
+  const seconds = shotSeconds[shots.length];
+  for (const one of shots) {
+    const { shot, clip, placeId } = one;
+    if (clip.seconds < seconds + footage.spareSeconds) return `, and the clip of shot ${shot} is too short to fill the video`;
+    const place = places.find(({ id }) => id === placeId);
+    const ask = checkRequest(shotList.segments[shot - 1].mustShow, context.request.city, place?.name ?? null);
+    const seen = await lookIfPossible(context, tries, clip, seconds, `shot-${shot}-${clipKey(clip)}-longer`, ask);
+    if (!seen) return `, and the clip of shot ${shot} can't be read`;
+    const { verdict } = seen;
+    const { problems } = problemsOf(verdict);
+    const placeConfirmed = place !== undefined && verdict.confirmsPlace;
+    checks.push({ shot, clip: clipKey(clip), url: clip.credit.url, problems, placeConfirmed, reason: verdict.reason });
+    const isRight = problems.length === 0 && (!place || placeConfirmed);
+    context.log(`Shot ${shot}, now ${seconds} s: ${clip.credit.url} ${isRight ? 'accepted' : 'rejected'}. ${verdict.reason}`);
+    if (!isRight) return `, and the clip of shot ${shot} is not right for its whole new length`;
+    one.seconds = seconds;
+  }
+  return null;
+}
 
 /** Checked again here because the footage may have been found under other settings. A missing mark counts as no. */
 function maySend(clip: FoundClip): boolean {
@@ -128,10 +167,10 @@ function maySend(clip: FoundClip): boolean {
 }
 
 /** Null when the clip can't be downloaded or read, so the next one is tried. */
-async function lookIfPossible(context: StageContext, tries: Tries, clip: FoundClip, seconds: number, shot: number, ask: string) {
+async function lookIfPossible(context: StageContext, tries: Tries, clip: FoundClip, seconds: number, name: string, ask: string) {
   try {
     const file = await downloadClip(context, tries, clip);
-    return { file, verdict: await look(context, tries, { clip, file }, seconds, shot, ask) };
+    return { file, verdict: await look(context, tries, file, seconds, name, ask) };
   } catch (error) {
     if (!(error instanceof ClipUnavailable)) throw error;
     context.log(`${clip.credit.url}: ${error.message}. Trying the next one.`);
@@ -140,17 +179,16 @@ async function lookIfPossible(context: StageContext, tries: Tries, clip: FoundCl
 }
 
 /** Looks at the whole frames. A clip that passes gets a closer look for logos, because small and dark ones are missed. */
-async function look(context: StageContext, tries: Tries, { clip, file }: Candidate, seconds: number, shot: number, ask: string): Promise<Verdict> {
+async function look(context: StageContext, tries: Tries, file: string, seconds: number, name: string, ask: string): Promise<Verdict> {
   const run = context.runFfmpeg ?? runFfmpeg;
   const folder = join(context.folder, 'checks');
   mkdirSync(folder, { recursive: true });
-  const name = `shot-${shot}-${clipKey(clip)}`;
-  const video = join(context.folder, file);
+  const clipFile = join(context.folder, file);
   const about = { context, tries, seconds, folder };
 
-  const verdict = await askOnce(about, name, Verdict, checkRules, ask, () => saveFrames(run, video, seconds, folder, name));
+  const verdict = await askOnce(about, name, Verdict, checkRules, ask, () => saveFrames(run, clipFile, seconds, folder, name));
   if (problemsOf(verdict).problems.length > 0) return verdict;
-  const closer = await askOnce(about, `${name}-logos`, LogoCheck, logoRules, logoRequest, () => saveCloseUps(run, video, seconds, folder, name));
+  const closer = await askOnce(about, `${name}-logos`, LogoCheck, logoRules, logoRequest, () => saveCloseUps(run, clipFile, seconds, folder, name));
   return closer.logos ? { ...verdict, logos: true, reason: closer.reason } : verdict;
 }
 

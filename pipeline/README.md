@@ -60,10 +60,10 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 
 - The logo rule is strict on purpose, so evening clips of busy streets often fail, and so can a far-off lit sign. It looks at three moments, so a sign that shows only between them can be missed.
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
-- If a shot has no clip left, the topic is dropped. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
+- If a shot has no clip left, it is left out and the video goes on with the others. When only one shot is left, it runs for 7 seconds, and Gemini looks at the clip again over that whole length. The topic is dropped if no shot passed, no words are left, or the longer clip is too short or fails. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 100 in 24 hours, set in `config.ts`. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
-**The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. A quick clip has no voice to follow, so `config.ts` sets the lengths: one shot of 7 seconds, two of 4, or three of 3.5, plus a 2-second end card. The cut refuses a video that would not last 8 to 15 seconds.
+**The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. A quick clip has no voice to follow, so `config.ts` sets the lengths: one shot of 7 seconds, two of 4, or three of 3.5 (two left from three stay at 3.5), plus a 2-second end card. The cut refuses a video that would not last 8 to 15 seconds.
 
 **The render** puts the words over the shots, adds the end card and the music, and saves `<short-id>.mp4` in the short's folder. It takes about a minute.
 
@@ -82,6 +82,7 @@ Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves
 | Same shots as were cut | The top of the picture looks like the cut shots, and the rest is no darker than the shade behind the words makes it |
 | Records match the video | The clips and words in the video are the ones in the footage check's record |
 | End card | The wordmark is there, with nothing above it |
+| Shots of the script | Each is in the video, in order, or was left out for a reason |
 | Footage was checked | Every clip passed the footage check, with the questions as they are now. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot has its own clip |
 | Named places | Each is in our places, and the frames confirmed it |

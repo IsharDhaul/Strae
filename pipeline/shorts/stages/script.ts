@@ -127,7 +127,7 @@ export function readAnswer(
     segments: draft.data.segments.map(({ placesNamed: _, ...segment }) => ({ voice: null, ...segment, sourceUrl: null })),
   });
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
-  const problems = [...quickClipProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
+  const problems = [...quickClipProblems(parsed.data, places), ...fallbackProblems(parsed.data, places), ...undeclaredPlaces(draft.data, request.city, places)];
   return { shotList: problems.length === 0 ? parsed.data : null, problems, text };
 }
 
@@ -140,6 +140,23 @@ function undeclaredPlaces({ segments }: z.infer<typeof Draft>, city: string, pla
   });
 }
 
+/** What a script needs so that the short still works when the footage check can't confirm a place. */
+export function fallbackProblems({ segments }: ShotList, places: PlaceChoice[]): string[] {
+  const problems = segments.flatMap(({ mustShow, placeId }, index) => {
+    // One word, such as a park called "Park", can also be an ordinary word. It counts if it is the
+    // place of this shot, or has a capital that isn't the start of the sentence.
+    const later = mustShow.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(1);
+    const named = places.filter(
+      ({ id, name }) => includesName(mustShow, name) && (id === placeId || normalizeName(name).includes(' ') || later.includes(name)),
+    );
+    return named.map(({ name }) => `Shot ${index + 1}: mustShow names "${name}". Describe the kind of view instead`);
+  });
+  if (!segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {
+    problems.push('No shot has text that names no place, so the clip could end up with no words');
+  }
+  return problems;
+}
+
 /** The rules for a quick clip that the shot list format itself doesn't hold. */
 export function quickClipProblems({ title, city, segments }: ShotList, places: PlaceChoice[]): string[] {
   const problems: string[] = [];
@@ -147,9 +164,6 @@ export function quickClipProblems({ title, city, segments }: ShotList, places: P
   // A sight's own name can hold a number.
   const titleWithoutPlaces = places.reduce((text, { name }) => text.replaceAll(name, 'it'), title);
   if (/\p{N}/u.test(titleWithoutPlaces)) problems.push('The title has a number in it');
-  if (!segments.some(({ screenText, placeId }) => screenText?.trim() && placeId === null)) {
-    problems.push('No shot has text that names no place, so the clip could end up with no words');
-  }
 
   segments.forEach(({ voice, sourceUrl, screenText, query, backupQuery, placeId }, index) => {
     const report = (problem: string) => problems.push(`Shot ${index + 1}: ${problem}`);
