@@ -21,7 +21,7 @@ About 40 pieces of work, in three milestones. Each milestone is a usable app by 
 
 | Milestone | A tester can | Pieces |
 |---|---|---|
-| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, B12, C2–C8, C11 |
+| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, S17, S18, B1–B3, B5, B12, C2–C8, C11 |
 | **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10, C12, C13 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
@@ -135,6 +135,8 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign. Travel style is built from 11.8 and 11.9, and Privacy from 11.21 and 11.22 | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
 | S15 | M3 | States pass: every empty, loading, failed, offline, under-18 and large-text state in section 9 of the mock | Small fixes inside each area's folder | The area being checked | Each state in the mock has been seen on an iPhone |
 | S16 | M2 | A bar or club in a trip with someone under 18: name, time, pin and age label, and the three-answer vote (PRD section 6.3). Casinos and adult venues keep "This place is 18+" | The 18+ parts of `src/components/trip/`, `src/components/map/` and `src/components/chat/` | S8 merged, and screens 11.10 to 11.13 redrawn | The sample trip shows each case to someone under 18, and a three-answer vote passes |
+| S17 | M1 | Real trips from photos: two current homes, past homes the import asks about, the rule for what counts as a trip, and routes and miles that start from where the person lived then (PRD section 6.5). New screens for the questions, approved by Ishar | `src/lib/photo-import/`, `src/lib/home.ts`, the home and photo steps in `src/app/(onboarding)/`, and what reads home in `src/components/home/` | S2, S3 | Made-up photos of years abroad, a term in a second city and a hiking weekend give the right trips, and Ishar's own photos do on his iPhone |
+| S18 | M1 | The reveal redesigned. S9 works, but Ishar doesn't like how it looks. Two versions to compare on an iPhone, and the one he rejects is deleted before merging. 4.15 stays as it is | `src/components/reveal/` | S9 | Ishar picks one on his iPhone, and a tap still skips it |
 
 **What Ishar can run side by side**
 
@@ -143,6 +145,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | During the foundation | F1 and F4. F3 once the table list is agreed | F1 is screens and tokens, F4 is build settings, F3 is `src/lib/` |
 | First round, M1 | S1, S5, S6, S7 and S11, all at once | Each owns a different route or component folder. S7 is the one that needs Mapbox from F4 |
 | Second round, M1 | S2 and S3 together, as soon as S1 merges. S9 once S7 has merged too | S2 is onboarding, S3 is Home, S9 is its own component folder. All three use the globe but none edits it |
+| Third round, M1 | S17 and S18 | S17 is the photo import, home and onboarding. S18 is the reveal's own folder |
 | M2 | S4, S8 and S13 together | Search, the chat folder and the profile folders are separate |
 | M3 | S10, S12 and S14 together, then S15 last | S15 touches every area, so run it alone, one area at a time |
 
