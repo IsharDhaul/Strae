@@ -270,7 +270,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Casinos and adult venues** stay hidden from everyone under 18, in trips too. There they see "This place is 18+" on the stop, idea or vote, with no name, photo, pin or other detail. It is drawn calm, not as an error.
 - **A vote on a bar or club** has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both kinds of yes count the same, and so does everyone's vote. Someone under 18 isn't offered "Yes, I'm in".
 - Until screens 11.10 to 11.13 are redrawn and built, the app keeps hiding all nightlife under 18.
-- **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade. The day travelled on foot is the first one after arriving that has more than one stop, and the plan opens on that day. Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
+- **The reveal (R38).** A new plan is not handed over as a list. A building screen names the place, its dates and what is being worked on in real counts while the globe turns to where the trip starts. The globe is the only sign of work: there is no bar. It goes to black, and then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot. The words are only facts from the plan, set straight on the picture: a time, a name, one line. No cards, icons or made-up lines. A leg that starts or ends at Home is not travelled, because Home has no place on a map (rule 20). It ends on the plan's own map, and the plan comes up over it. A tap skips it at any point. With Reduce Motion it is a cross-fade. VoiceOver reads each set of words as it appears. The day travelled on foot is the first one after arriving that has more than one stop, and the plan opens on that day. Two versions are being compared on an iPhone, and one will be deleted (`docs/decisions.md`, 30 December). Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
 
@@ -706,9 +706,11 @@ Section 11 covers how Strae shorts are made.
 ### R38 · The trip reveal · *Phase 1*
 
 - The new-trip screen counts only your own likes ("You've liked 23 Venice clips"), because nobody has joined yet. The plan uses every member's
-- A building screen with real counts (liked clips, places, days) while the plan is made
-- The trip is then travelled on the map by each real means of transport, with real times, and ends on the plan
-- A tap skips it; with Reduce Motion it becomes a cross-fade
+- A building screen with the place, its dates and real counts (liked clips, places, days) while the plan is made. No progress bar
+- The trip is then travelled on the map by each real means of transport, with real times, and ends on the plan's own map
+- It shows only facts from the plan, as words set on the picture. No cards, no icons, no lines written to fill space
+- A leg that starts or ends at Home is not travelled (rule 20)
+- A tap skips it; with Reduce Motion it becomes a cross-fade; VoiceOver reads the words as they appear
 - Never a recap in the style of a year-in-review
 
 ### R39 · Offline trips · *Phase 1*
@@ -1401,6 +1403,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
+| 2026-12-30 | The reveal redesigned (S18): no cards, icons or bar, words set on the picture, legs to or from Home not travelled, and it ends on the plan's own map. Two versions to compare (section 6.3, R38) |
 | 2026-12-29 | Strae shorts: the city label needs a proof for the first shot and more than half of the clips, not for every clip. Clips with no proof are listed for a person to check (section 11) |
 | 2026-12-29 | Strae shorts: footage is searched before the script is written, clips of other places are skipped, and a label shows the city when every clip is proven to be of it (section 11) |
 | 2026-12-29 | Strae shorts: the music matches one of four moods, picked by Claude or set by a person (section 11) |
