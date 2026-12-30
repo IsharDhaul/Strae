@@ -69,7 +69,7 @@ export function platesFilm(plan: Plan, stage: Stage): Film | null {
       film.dots.push({ id: `${journey.id}-${pass.name}`, scene, at: pass.at, from: leaves + pass.share * (arrives - leaves) });
     }
     film.dots.push({ id: `${journey.id}-to`, scene, at: line[line.length - 1], from: arrives });
-    film.strokes.push({ id: journey.id, scene, line, from: leaves, to: arrives });
+    film.strokes.push({ id: journey.id, scene, line, from: leaves, to: arrives, curve: 'linear' });
 
     const rows: Row[] = [
       { at: t + DIP.out, time: journey.departs.time, text: journey.departs.name },
@@ -99,18 +99,22 @@ export function platesFilm(plan: Plan, stage: Stage): Film | null {
     const rows: Row[] = [];
     t += DIP.out + (stops.length > 1 ? STILL : 0);
 
+    // A long day is walked more briskly.
+    const brisk = stops.length > 3 ? 0.7 : 1;
     stops.forEach((stop, i) => {
       if (i > 0) {
-        const ms = Math.min(3400, Math.max(2200, DRAW.walk * (metersBetween(stops[i - 1].at, stop.at) / 600)));
+        const ms = Math.min(3400, Math.max(2200, DRAW.walk * (metersBetween(stops[i - 1].at, stop.at) / 600))) * brisk;
         if (stop.wayText) rows.push({ at: t, time: null, text: stop.wayText });
-        if (stop.way) film.strokes.push({ id: stop.id, scene, line: stop.way, from: t, to: t + ms });
+        // With no way known, the traveller still goes there, and no line is drawn.
+        const line = stop.way ?? [stops[i - 1].at, stop.at];
+        film.strokes.push({ id: stop.id, scene, line, from: t, to: t + ms, curve: 'linear', isUnseen: !stop.way });
         t += ms;
         film.ticks.push(t);
       }
       const reached = i === 0 ? opens + DIP.out : t;
       film.dots.push({ id: stop.id, scene, at: stop.at, from: i === 0 ? opens : t });
       rows.push({ at: reached, time: stop.time, text: stop.name });
-      if (i > 0) t += AT_STOP;
+      if (i > 0) t += AT_STOP * brisk;
     });
     for (const stop of stops) if (stop.way) film.faint.push({ scene, line: stop.way, isDashed: false });
 

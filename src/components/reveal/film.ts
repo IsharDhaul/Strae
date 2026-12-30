@@ -20,8 +20,12 @@ export type Move = { at: number; ms: number; to: Camera; curve: 'cut' | 'linear'
 
 type Timed = { from: number; to: number };
 
-/** A line that draws itself at a constant speed. */
-export type Stroke = Timed & { id: string; scene: number; line: Point[] };
+/**
+ * A line the traveller goes along. It draws at a constant speed, or eased when the camera travels
+ * with it, so the two stay together. An unseen one moves the traveller and draws nothing: a change
+ * from station to pier, or a stretch whose way the plan doesn't know.
+ */
+export type Stroke = Timed & { id: string; scene: number; line: Point[]; curve: 'linear' | 'ease'; isUnseen?: boolean };
 /** A way printed faintly before it is travelled. */
 export type Faint = { scene: number; line: Point[]; isDashed: boolean };
 export type Dot = { id: string; scene: number; at: Point; from: number };
@@ -34,6 +38,8 @@ export type Words = Timed & {
   title: string;
   /** A quiet title, for a place passed on the way */
   isPassing?: boolean;
+  /** Set at the foot of the screen, for when the traveller rides near the top */
+  isLow?: boolean;
   under: string | null;
   rows: Row[];
   /** What VoiceOver says when these words come up */
@@ -85,14 +91,18 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export function frameAt(film: Film, t: number): Frame {
   const scene = film.cuts.filter((cut) => cut <= t).length;
   const started = film.strokes.filter((stroke) => stroke.scene === scene && stroke.from <= t);
-  const drawn = started.map((stroke) => travelled(stroke.line, (t - stroke.from) / (stroke.to - stroke.from)));
+  const gone = started.map((stroke) => {
+    const share = clamp((t - stroke.from) / (stroke.to - stroke.from));
+    return travelled(stroke.line, stroke.curve === 'ease' ? eased(share) : share);
+  });
+  const drawn = gone.filter((_, index) => !started[index].isUnseen);
   const dots = film.dots.filter((dot) => dot.scene === scene && dot.from <= t);
 
   return {
     move: Math.max(0, film.moves.findLastIndex((move) => move.at <= t)),
     faint: film.faint.filter((faint) => faint.scene === scene),
     drawn,
-    head: headOf(started.at(-1), drawn.at(-1), dots),
+    head: headOf(started.at(-1), gone.at(-1), dots),
     dots,
     black: Math.max(
       0,
@@ -147,9 +157,30 @@ export function cameraOver({ ne, sw }: Bounds, padding: Camera['padding'], scree
   return { center, zoom, pitch: 0, heading: 0, padding };
 }
 
-/** The same curve iOS uses for "ease in and out". */
+/**
+ * The curve iOS calls "ease in and out", which is how the iPhone's map moves its camera: a cubic
+ * Bézier through (0.42, 0) and (0.58, 1). Solved for the moment by halving, which is plenty here.
+ */
 function eased(share: number): number {
-  return share < 0.5 ? 4 * share ** 3 : 1 - (-2 * share + 2) ** 3 / 2;
+  const along = (u: number, a: number, b: number) => 3 * (1 - u) ** 2 * u * a + 3 * (1 - u) * u ** 2 * b + u ** 3;
+  let [low, high] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2;
+    if (along(middle, 0.42, 0.58) < share) low = middle;
+    else high = middle;
+  }
+  return along((low + high) / 2, 0, 1);
+}
+
+/** How far through an eased move it has covered `share` of the way: the curve above, read backwards. */
+export function easedMoment(share: number): number {
+  let [low, high] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2;
+    if (eased(middle) < share) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 /** Where the camera is at a moment. The iPhone's map moves by itself; this is for anything that can't. */

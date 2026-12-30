@@ -3,7 +3,7 @@
 // of transport has its own height and pace, and near the ground the camera faces the way it is going.
 // It ends by rising to the plan's own picture.
 
-import { metersPerPoint, zoomFor, type Camera, type Film } from '@/components/reveal/film';
+import { easedMoment, metersPerPoint, zoomFor, type Camera, type Film } from '@/components/reveal/film';
 import {
   dayName,
   headingTo,
@@ -61,6 +61,9 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
     if (!last) film.moves.push({ at: 0, ms: 0, to: camera, curve: 'cut' });
     else if (!isNewDay && metersBetween(last.center, camera.center) < metersPerPoint(camera) * stage.width * 6) {
       film.moves.push({ at: t, ms: GLIDE, to: camera, curve: 'ease' });
+      // The traveller changes with the camera, from where one journey ended to where the next starts.
+      const change = [last.center, camera.center];
+      film.strokes.push({ id: `change-${t}`, scene, line: change, from: t, to: t + GLIDE, curve: 'ease', isUnseen: true });
       t += GLIDE;
     } else {
       t = dipTo(film, t, camera);
@@ -87,6 +90,8 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
       heading: isHigh ? 0 : way,
       padding: isHigh && isSouthbound ? { top: 0, bottom: stage.height * 0.3, side: 0 } : padding,
     };
+    // Coming south the traveller is near the top with its line behind it, so the words go below.
+    const isLow = isHigh && isSouthbound;
     goTo(camera, false);
 
     const leaves = t + HOLD;
@@ -99,15 +104,17 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
       over: `${dayName(journey.day)} ${journey.departs.time}`,
       title: journey.isWithinCity ? journey.title : journey.departs.name,
       under: journey.isWithinCity ? `${journey.service}, from ${journey.departs.name}` : `${journey.service} to ${journey.arrives.name}`,
+      isLow,
       rows: [],
       spoken: `${journey.title}. ${journey.service}, ${dayName(journey.day)} at ${journey.departs.time}, from ${journey.departs.name}.`,
     });
-    // The traveller leaves first and the camera catches up, then both slow into the end.
+    // The line and the camera pull away and slow down together, so the traveller stays in the picture.
     const there = { ...camera, center: to };
     film.moves.push({ at: leaves, ms: pace.ms, to: there, curve: 'ease' });
-    film.strokes.push({ id: journey.id, scene, line, from: leaves, to: arrives });
+    film.strokes.push({ id: journey.id, scene, line, from: leaves, to: arrives, curve: 'ease' });
     for (const pass of journey.passes) {
-      const at = leaves + pass.share * pace.ms;
+      // The ride is eased, so a place a third of the way along is not passed a third of the way through.
+      const at = leaves + easedMoment(pass.share) * pace.ms;
       if (at < leaves + 1400 || at > arrives - 1500) continue;
       film.words.push({
         id: `${journey.id}-${pass.name}`,
@@ -116,6 +123,7 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
         over: null,
         title: pass.name,
         isPassing: true,
+        isLow,
         under: null,
         rows: [],
         spoken: pass.name,
@@ -129,6 +137,7 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
       over: journey.arrives.time,
       title: journey.arrives.name,
       under: journey.facts || null,
+      isLow,
       rows: [],
       spoken: `${journey.arrives.name} at ${journey.arrives.time}. ${journey.facts}`,
     });
@@ -152,12 +161,17 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
     goTo(camera, true);
     film.raised = { from: t, to: t };
 
+    // A long day is walked more briskly, so the reveal doesn't outstay its welcome.
+    const brisk = stops.length > 3 ? 0.7 : 1;
+    const atStop = AT_STOP * brisk;
     stops.forEach((stop, i) => {
       if (i > 0) {
-        const ms = Math.min(4200, Math.max(2600, PACE.walk.ms * (hops[i - 1] / 600)));
+        const ms = Math.min(4200, Math.max(2600, PACE.walk.ms * (hops[i - 1] / 600))) * brisk;
         camera = { ...camera, center: stop.at };
         film.moves.push({ at: t, ms, to: camera, curve: 'ease' });
-        if (stop.way) film.strokes.push({ id: stop.id, scene, line: stop.way, from: t, to: t + ms });
+        // With no way known, the traveller still goes there, and no line is drawn.
+        const line = stop.way ?? [stops[i - 1].at, stop.at];
+        film.strokes.push({ id: stop.id, scene, line, from: t, to: t + ms, curve: 'ease', isUnseen: !stop.way });
         t += ms;
         film.ticks.push(t);
       }
@@ -165,7 +179,7 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
       film.words.push({
         id: stop.id,
         from: t + (i === 0 ? 300 : 0),
-        to: t + AT_STOP,
+        to: t + atStop,
         over: i === 0 ? `${dayName(day)} ${stop.time}` : stop.time,
         title: stop.name,
         under: joined(stop.wayText, stop.count),
@@ -176,9 +190,9 @@ export function rideFilm(plan: Plan, stage: Stage): Film | null {
       if (next !== null && i > 0) {
         // It turns to face the next stretch while the name is read.
         camera = { ...camera, heading: next };
-        film.moves.push({ at: t + 500, ms: AT_STOP - 600, to: camera, curve: 'ease' });
+        film.moves.push({ at: t + 500, ms: atStop - 600, to: camera, curve: 'ease' });
       }
-      t += AT_STOP;
+      t += atStop;
     });
 
     film.moves.push({ at: t, ms: RISE, to: planCamera(stops.map(({ at }) => at), stage), curve: 'ease' });
