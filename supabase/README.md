@@ -33,7 +33,7 @@ On the real project a new table is closed to our own server code too, but a priv
 
 ## The real project
 
-Every migration up to `20261226190000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
+Every migration up to `20261226200000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
 
 ## Switching on clips
 
