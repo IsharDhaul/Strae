@@ -142,13 +142,35 @@ def _windscreen_outline(shrink=0.0):
     return [(a * (1 - 0.1 * b / (h / 2)), b) for a, b in mesh.rounded_rect(w, h, 0.16, 8)]
 
 
-def _lamp_frames():
-    """Where the lamp clusters sit on the nose, and which way each one faces."""
+_FOUND = {}
+
+
+def _lamp_frames(whole=None):
+    """Where the lamp clusters sit on the nose, and which way each one faces. Found by looking for the
+    skin itself along a line, so every cluster lies exactly in the surface it is cut from."""
+    if whole is None:
+        return _FOUND["lamps"]
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons([v.co for v in whole.data.vertices], [p.vertices for p in whole.data.polygons])
     frames = []
     for side in (-1, 1):
-        normal = Vector((0.83, 0.5 * side, 0.2)).normalized()
-        u = Vector((0, 0, 1)).cross(normal).normalized() * (1 if side > 0 else -1)
-        frames.append((Vector((HALF - 0.74, 0.66 * side, 1.5)), normal, Vector((-0.5 * side, 0.83, 0)).normalized(), side))
+        guess = Vector((0.83, 0.5 * side, 0.2)).normalized()
+        aim = Vector((HALF - 0.55, 0.6 * side, 1.5))
+        hits = []
+        for du, dv in ((0, 0), (0.12, 0), (-0.12, 0), (0, 0.05), (0, -0.05)):
+            sideways = Vector((0, 0, 1)).cross(guess).normalized()
+            start = aim + sideways * du + Vector((0, 0, 1)) * dv + guess * 2.0
+            hit, normal, _, _ = tree.ray_cast(start, -guess)
+            if hit is not None:
+                hits.append((hit, normal))
+        at = hits[0][0]
+        normal = sum((n for _, n in hits), Vector()).normalized()
+        if normal.dot(guess) < 0:
+            normal = -normal
+        across = Vector((0, 0, 1)).cross(normal).normalized()
+        frames.append((at, normal, across, side))
+    _FOUND["lamps"] = frames
     return frames
 
 
@@ -160,6 +182,8 @@ def body(kind, mats):
     skin = _skin("Skin", kind, paint)
     skin.parent = root
     whole = mesh.copy_of(skin, "Whole skin")
+    if kind == "end":
+        _lamp_frames(whole)
 
     cutters = [_through(mesh.rounded_rect(*WINDOW), x, SILL + WINDOW[1] / 2) for x in window_places(kind)]
     cutters += [_through(mesh.rounded_rect(*DOOR), x, DOOR_Z) for x in door_places(kind)]
@@ -180,6 +204,8 @@ def body(kind, mats):
         top = Vector((HALF - NOSE + 0.47 * NOSE, 0, _curve(_TOP, 0.47)))
         lamps.append(mesh.prism("Lamp cutter", mesh.rounded_rect(0.26, 0.085, 0.04), top, (0, 1, 0), Vector((1, 0, -0.52)).normalized(), 0.2))
         lamps.append(mesh.prism("Coupler cutter", mesh.rounded_rect(0.66, 0.5, 0.1), (HALF, 0, 1.06), (0, 1, 0), (0, 0, 1), 0.7))
+        # The nose is one moulding bolted to the body: a fine joint runs right round where they meet.
+        lamps.append(mesh.prism("Joint cutter", [(-3, 0), (3, 0), (3, 6), (-3, 6)], (HALF - NOSE + 0.03, 0, 0), (0, 1, 0), (0, 0, 1), 0.002))
         mesh.cut(skin, mesh.merged(lamps, "Nose cutters"))
         mesh.remove(bpy.data.objects["Nose cutters"])
 
@@ -270,8 +296,43 @@ def body(kind, mats):
         lenses.data.materials.clear()
         lenses.data.materials.append(mats["lens"])
         mesh.solidify(lenses, 0.005)
+        _beads(root, whole, mats)
     mesh.remove(whole)
     return root
+
+
+def _beads(root, whole, mats):
+    """Rain standing in beads on the nose, as it does on waxed paint and glass. Each bead is real, clear geometry."""
+    wet = mesh.copy_of(whole, "Wet skin")
+    wet.parent = root
+    bm = bmesh.new()
+    bm.from_mesh(wet.data)
+    # Only the front of the car, and not its underside, where no rain lands.
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().x < HALF - NOSE - 1.5 or f.normal.z < -0.35], context="FACES")
+    bm.to_mesh(wet.data)
+    bm.free()
+    wet.data.materials.clear()
+    bead = mesh.lathe("Bead", [(0.0, -1.0), (0.5, -0.87), (0.87, -0.5), (1.0, 0.0), (0.87, 0.5), (0.5, 0.87), (0.0, 1.0)], (0, 0, 0), "Z", 10, material=mats["water"])
+    drops = bpy.data.collections.new("Beads")
+    for collection in list(bead.users_collection):
+        collection.objects.unlink(bead)
+    drops.objects.link(bead)
+    for name, count, size, seed in (("Fine beads", 170000, 0.0011, 21), ("Beads", 26000, 0.0024, 22)):
+        system = wet.modifiers.new(name, "PARTICLE_SYSTEM").particle_system
+        settings = system.settings
+        settings.type = "HAIR"
+        settings.use_advanced_hair = True
+        settings.count = count
+        settings.emit_from = "FACE"
+        settings.distribution = "RAND"
+        settings.use_emit_random = True
+        settings.render_type = "COLLECTION"
+        settings.instance_collection = drops
+        settings.particle_size = size
+        settings.size_random = 0.7
+        settings.hair_length = 1.0
+        system.seed = seed
+    wet.show_instancer_for_render = False
 
 
 def materials_for():
@@ -291,8 +352,8 @@ def materials_for():
         "lens": m.glass("Lamp lens", (0.95, 0.97, 0.97), grime=0.15),
         "lining": m.plain("Wall lining", (0.55, 0.54, 0.5), 0.55),
         "chrome": m.metal("Reflector", (0.85, 0.85, 0.86), 0.08, brushed=False),
-        "headlamp": m.light("Headlamp", (1.0, 0.86, 0.66), 6000.0),
-        "marker": m.light("Marker lamp", (1.0, 0.9, 0.75), 300.0),
+        "headlamp": m.light("Headlamp", (1.0, 0.86, 0.66), 1100.0),
+        "marker": m.light("Marker lamp", (1.0, 0.9, 0.75), 160.0),
         "tail": m.light("Tail lamp", (1.0, 0.03, 0.01), 40.0),
         "strip": m.light("Ceiling light", (1.0, 0.8, 0.6), 9.0),
         "screen_glow": m.light("Cab display", m.TIDE, 1.2),
@@ -306,6 +367,7 @@ def materials_for():
         "seat_shell": m.plain("Seat shell", (0.045, 0.047, 0.05), 0.45),
         "ceiling": m.plain("Ceiling", (0.62, 0.61, 0.58), 0.5),
         "carbon": m.plain("Carbon strip", (0.02, 0.02, 0.02), 0.5),
+        "water": m.glass("Water bead", (1.0, 1.0, 1.0), grime=0.0, ior=1.33),
         "coupler": m.metal("Coupler steel", (0.34, 0.33, 0.33), 0.42, brushed=False, dust=0.55),
         "plough": m.plain("Plough", (0.03, 0.031, 0.034), 0.55, grain=0.5, dust=0.5),
     }
@@ -320,29 +382,32 @@ def _aim(obj, direction, up=(0, 0, 1)):
 
 def nose_parts(root, mats):
     """Everything a close camera sees on the front of a driving car."""
-    made = []
     for at, normal, across, side in _lamp_frames():
         up = normal.cross(across)
-        back = at - normal * 0.16
-        bucket = mesh.prism("Lamp bucket", mesh.rounded_rect(LAMP[0] - 0.2, LAMP[1] + 0.02, LAMP[2]), back - normal * 0.05 - across * 0.09 * side, across, up, 0.02, material=mats["trim"], parent=root)
-        made.append(bucket)
-        # Two headlamps toward the outside and one marker lamp toward the middle, each in its own reflector.
-        for k, (kind, radius) in enumerate((("headlamp", 0.07), ("headlamp", 0.07), ("marker", 0.05))):
-            centre = back + across * (0.19 - 0.19 * k) * side
-            cup = mesh.lathe("Reflector", [(radius * 0.5, 0.0), (radius * 0.8, 0.035), (radius, 0.1), (radius + 0.014, 0.105), (radius + 0.014, 0.0), (radius * 0.5, 0.0)],
-                             (0, 0, 0), "Z", 32, material=mats["chrome"], parent=root)
-            cup.location = centre
-            cup.rotation_euler = normal.to_track_quat("Z", "Y").to_euler()
-            lamp = mesh.lathe("Emitter", [(0.0, 0.004), (radius * 0.52, 0.004), (radius * 0.52, 0.0), (0.0, 0.0)], (0, 0, 0), "Z", 24, material=mats[kind], parent=root)
-            lamp.location = centre + normal * 0.002
-            lamp.rotation_euler = cup.rotation_euler
-            made += [cup, lamp]
+        # A dark well behind the clear cover, the shape of the opening, open toward the front.
+        well = mesh.prism("Lamp well", mesh.rounded_rect(LAMP[0] + 0.02, LAMP[1] + 0.02, LAMP[2]), at - normal * 0.15, across, up, 0.08, material=mats["trim"], parent=root)
+        bm = bmesh.new()
+        bm.from_mesh(well.data)
+        front = max(bm.faces, key=lambda f: f.calc_center_median().dot(normal))
+        bmesh.ops.delete(bm, geom=[front], context="FACES")
+        bm.to_mesh(well.data)
+        bm.free()
+        # Three lamps facing straight ahead: two headlamps toward the outside, one marker lamp toward the middle.
+        # Each is a black barrel with a chrome rim, a light source at the back and a glass lens at the front.
+        for k, (kind, size) in enumerate((("headlamp", 1.0), ("headlamp", 1.0), ("marker", 0.72))):
+            base = at - normal * 0.135 + across * (0.19 - 0.19 * k) * side - Vector((0.03, 0, 0))
+            r = 0.062 * size
+            mesh.lathe("Lamp barrel", [(r + 0.008, 0.0), (r + 0.008, 0.07), (r, 0.07), (r, 0.0), (r + 0.008, 0.0)], tuple(base), "X", 40, material=mats["trim"], parent=root)
+            mesh.lathe("Lamp rim", [(r + 0.008, 0.07), (r + 0.015, 0.066), (r + 0.015, 0.073), (r + 0.008, 0.078), (r + 0.008, 0.07)], tuple(base), "X", 40, material=mats["chrome"], parent=root)
+            mesh.lathe("Lamp source", [(0.0, 0.006), (r * 0.9, 0.006), (r * 0.9, 0.0), (0.0, 0.0)], tuple(base), "X", 32, material=mats[kind], parent=root)
+            mesh.lathe("Lamp lens", [(0.0, 0.058), (r, 0.058), (r, 0.066), (r * 0.72, 0.083), (r * 0.36, 0.093), (0.0, 0.096)], tuple(base), "X", 40, material=mats["lens"], parent=root)
         beam = bpy.data.lights.new("Headlamp beam", "SPOT")
         beam.energy = 26000
         beam.color = (1.0, 0.86, 0.68)
         beam.spot_size = math.radians(46)
         beam.spot_blend = 0.75
         beam.shadow_soft_size = 0.05
+        beam.volume_factor = 0.55
         spot = bpy.data.objects.new("Headlamp beam", beam)
         mesh.link(spot, root)
         spot.location = at + normal * 0.03
@@ -403,7 +468,7 @@ def nose_parts(root, mats):
     # The cab: dark, with only the desk's displays alight.
     cab_x = HALF - NOSE
     mesh.box("Cab wall", (0.05, 2.6, 2.7), (cab_x + 0.55, 0, 2.5), 0.0, material=mats["trim"], parent=root)
-    mesh.box("Cab floor", (4.2, 2.4, 0.05), (cab_x + 2.6, 0, 1.55), 0.0, material=mats["floor"], parent=root)
+    mesh.box("Cab floor", (2.7, 2.0, 0.05), (cab_x + 1.9, 0, 1.55), 0.0, material=mats["floor"], parent=root)
     desk = mesh.box("Desk", (0.75, 1.9, 0.3), (cab_x + 3.45, 0, 2.2), 0.05, 3, material=mats["trim"], parent=root)
     desk.rotation_euler = (0, math.radians(-12), 0)
     for y in (-0.5, -0.17, 0.17, 0.5):
@@ -447,7 +512,7 @@ def wheelset(mats):
     return mesh.join(parts, "Wheelset")
 
 
-def bogie(mats, proto):
+def bogie(mats, proto, dampers=True):
     """A two-axle bogie: frame, axle boxes on coil springs, air springs under the body, dampers and brakes."""
     root = bpy.data.objects.new("Bogie", None)
     mesh.link(root)
@@ -478,11 +543,12 @@ def bogie(mats, proto):
                 parts.append(spring)
             damper = mesh.pipe("Damper", [(x + (0.2 if x > 0 else -0.2), s * 1.14, 0.36), (x + (0.34 if x > 0 else -0.34), s * 1.14, 0.8)], 0.032)
             parts.append(damper)
-        yaw = mesh.cylinder("Yaw damper", 0.052, 0.72, (0.95, s * 1.27, 0.8), "X", 24, 0.008)
-        parts.append(yaw)
-        parts.append(mesh.cylinder("Yaw rod", 0.022, 0.5, (0.4, s * 1.27, 0.8), "X", 16))
-        parts.append(mesh.box("Yaw bracket", (0.12, 0.22, 0.16), (0.1, s * 1.2, 0.8), 0.015))
-        parts.append(mesh.box("Body bracket", (0.14, 0.2, 0.3), (1.36, s * 1.25, 0.88), 0.015))
+        if dampers:
+            # The long damper between bogie and body that stops the bogie hunting from side to side at speed.
+            parts.append(mesh.cylinder("Yaw damper", 0.052, 0.72, (0.95, s * 1.27, 0.8), "X", 24, 0.008))
+            parts.append(mesh.cylinder("Yaw rod", 0.022, 0.5, (0.4, s * 1.27, 0.8), "X", 16))
+            parts.append(mesh.box("Yaw bracket", (0.12, 0.22, 0.16), (0.1, s * 1.2, 0.8), 0.015))
+            parts.append(mesh.box("Body bracket", (0.14, 0.2, 0.3), (1.36, s * 1.25, 0.88), 0.015))
         parts.append(mesh.box("Track brake", (1.15, 0.09, 0.13), (0, s * 0.755, 0.15), 0.012))
         for x in (-0.4, 0.4):
             parts.append(mesh.box("Brake hanger", (0.05, 0.07, 0.36), (x, s * 0.84, 0.36), 0.008))
@@ -681,7 +747,8 @@ def car(kind, mats, seats, wheel_proto, seed=1, pantograph=False):
     mesh.link(root)
     sprung.parent = root
     for x in (-9.5, 9.5):
-        one = bogie(mats, wheel_proto)
+        # Under the narrowing nose there is no room for the side dampers, so the leading bogie has none.
+        one = bogie(mats, wheel_proto, dampers=not (kind == "end" and x > 0))
         one.parent = root
         one.location = (x, 0, 0)
         if x < 0:
