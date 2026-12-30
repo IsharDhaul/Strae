@@ -360,7 +360,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
-- **Pipeline:** the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host → webhook saves the finished video on the clip and marks it `processing` → location data is stripped from the file → uploader picks the places and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
+- **Pipeline:** uploader trims the clip, picks the places and marks the second each appears → phone saves the trimmed part as a new file without its location or other personal details, and sends nothing if any are left → the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host, then the details → webhook saves the finished video on the clip and marks it `processing` → the clip moves to `in-review` once both its video and its details are in, whichever comes first → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
@@ -1121,8 +1121,9 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Function | Does |
 | --- | --- |
 | `complete_signup` | Checks age, saves accepted terms, creates the profile. A database function, so all of it happens or none of it does |
-| `create-upload` | Returns a one-time upload link |
-| `video-webhook` | Checks the message is from Mux, then marks a clip as ready to tag |
+| `create-upload` | Checks the person may post and the clip's claimed length, saves the clip, then returns a one-time upload link |
+| `video-webhook` | Checks the message is from Mux, then saves the finished video on its clip. Rejects an upload outside 5 to 90 seconds. Sends a clip whose details are already in to review |
+| `post_upload` | Saves a clip's caption, city, places, cover, ownership tick and license, and sends it to review if its video is ready. A database function, like `complete_signup` |
 | `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |

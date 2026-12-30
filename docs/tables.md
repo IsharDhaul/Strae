@@ -93,6 +93,12 @@ Two functions the app calls once Supabase knows who someone is:
 
 A confirmed phone number is copied to `users` by itself, whenever it is added, changed or removed.
 
+## Posting a clip
+
+- **`check_uploader`** and **`start_upload`** are for `create-upload` only. They check that someone is an adult on the private list, has accepted the upload terms and has fewer than 40 unfinished uploads from the last hour, and then save the clip. The list is in `config` under `uploader_ids`, and the limit can be changed there under `unfinished_uploads`.
+- **`post_upload`** saves a clip's caption, city, places, cover, ownership tick and upload license together, once, and only for its uploader. `confirmed_ownership_at` says that a clip's details are in.
+- **`duration_seconds`** is what the phone says until Mux sends the real length.
+
 ## Friends
 
 - **`get_globe_counts`** gives a person's cities, countries and days away, only to those they let see. It leaves out anywhere they may still be, and miles, which are personal.

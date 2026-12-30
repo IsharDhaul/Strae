@@ -13,7 +13,7 @@ const clips: Clips = {
   async find(uploadId, signal) {
     const { data, error } = await database
       .from('clips')
-      .select('id, status, video_playback_id')
+      .select('id, source, status, video_playback_id, confirmed_ownership_at')
       .eq('video_upload_id', uploadId)
       .abortSignal(signal)
       .maybeSingle<Clip>();
@@ -21,13 +21,16 @@ const clips: Clips = {
     return data;
   },
   async change(clip, change, signal) {
-    const { data, error } = await database
+    const same = database
       .from('clips')
       .update(change)
       .eq('id', clip.id)
       .eq('status', clip.status)
       // Every clip that gets here has no playback ID yet, so this is "still as it was read".
-      .is('video_playback_id', null)
+      .is('video_playback_id', null);
+    const details = clip.confirmed_ownership_at;
+    // Without this, details saved since the read would be missed, and the clip would never reach review.
+    const { data, error } = await (details ? same.eq('confirmed_ownership_at', details) : same.is('confirmed_ownership_at', null))
       .select('id')
       .abortSignal(signal);
     if (error) throw new Error(`Could not change the clip: ${error.code}`);
