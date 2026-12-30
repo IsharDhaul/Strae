@@ -25,19 +25,22 @@ export function appOpenLegs(
 ): { legs: MilesLeg[]; mainCityLegs: MainCityLeg[] } {
   const legs: MilesLeg[] = [];
   const mainCityLegs: MainCityLeg[] = [];
+  let startedOn: Day | null = null;
   visits.forEach((visit, index) => {
     const { city, miles } = visit;
     const loggedOn = localDay(visit.openedAt);
+    if (miles === null || startedOn === null) startedOn = loggedOn;
+    const journey = { journey: startedOn, month: loggedOn.slice(0, 7) };
     const before = visits[index - 1];
     const isCovered = trips.some((trip) => isPartOf(visit, trip));
     if (miles === null) {
-      if (!isCovered) mainCityLegs.push({ direction: 'out', city, mode: null, loggedOn });
+      if (!isCovered) mainCityLegs.push({ direction: 'out', city, mode: null, loggedOn, ...journey });
     } else if (before && !isCovered && !trips.some((trip) => isPartOf(before, trip) || isBetween(before, visit, trip))) {
       legs.push({ from: before.city, to: city, miles, mode: null, loggedOn });
     }
     const after = visits[index + 1];
     const wentHome = after ? after.miles === null : isHomeAgain;
-    if (wentHome && !isCovered) mainCityLegs.push({ direction: 'back', city, mode: null, loggedOn });
+    if (wentHome && !isCovered) mainCityLegs.push({ direction: 'back', city, mode: null, loggedOn, ...journey });
   });
   return { legs, mainCityLegs };
 }

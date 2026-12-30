@@ -57,7 +57,8 @@ const mockSpin = 1.1;
 export function Globe({
   ref,
   data,
-  home = null,
+  homes,
+  pastHomes,
   width,
   height,
   radius = Math.min(width, height) * 0.44,
@@ -90,7 +91,7 @@ export function Globe({
   }, [arcs, legs]);
   const flights = useMemo(() => (plane ? flightsOf(legs) : []), [legs, plane]);
   const flightArcs = useMemo(() => flights.map(({ from, to }) => makeArc(from, to)), [flights]);
-  const marks = useMemo(() => marksOf(data, home, nameHome), [data, home, nameHome]);
+  const marks = useMemo(() => marksOf({ data, homes, pastHomes, nameHome }), [data, homes, nameHome, pastHomes]);
   const flightEnds = useMemo(
     () => flights.map((leg) => [leg.to, leg.from].map(({ id }) => marks.findIndex(({ city }) => city?.id === id))),
     [flights, marks],
@@ -272,7 +273,7 @@ export function Globe({
       accessible
       accessibilityRole="image"
       accessibilityLabel="Your globe"
-      accessibilityValue={{ text: describeGlobe(data?.counts ?? null) }}
+      accessibilityValue={{ text: describeGlobe(data?.counts ?? null, pastHomes) }}
       accessibilityActions={actions.map(({ name, label }) => ({ name, label }))}
       onAccessibilityAction={onAccessibilityAction}>
       {globe}
@@ -289,15 +290,17 @@ export function Globe({
   );
 }
 
-function marksOf(data: GlobeProps['data'], home: GlobeProps['home'], nameHome: boolean): Mark[] {
+function marksOf({ data, homes = [], pastHomes = [], nameHome }: Pick<GlobeProps, 'data' | 'homes' | 'pastHomes' | 'nameHome'>): Mark[] {
   const been = (data?.lights ?? []).map(({ city }): Mark => ({ kind: 'light', at: toVector(city), name: city.name, city }));
   // Somewhere been and wanted again is a light.
   const beenIds = new Set((data?.lights ?? []).map(({ city }) => city.id));
   const wanted = (data?.rings ?? [])
     .filter(({ id }) => !beenIds.has(id))
     .map((city): Mark => ({ kind: 'ring', at: toVector(city), name: null, city }));
-  const own: Mark[] = home ? [{ kind: 'home', at: toVector(home), name: nameHome ? 'Home' : null, city: null }] : [];
-  return [...been, ...wanted, ...own];
+  const own = homes.map((home, index): Mark => ({ kind: 'home', at: toVector(home), name: nameHome && index === 0 ? 'Home' : null, city: null }));
+  const lived = pastHomes.map((home): Mark => ({ kind: 'lived', at: toVector(home), name: `Lived in ${home.name}`, city: null }));
+  // Past homes come first, so their names are not crowded out: the ring alone doesn't say what it is.
+  return [...lived, ...been, ...wanted, ...own];
 }
 
 const styles = StyleSheet.create({

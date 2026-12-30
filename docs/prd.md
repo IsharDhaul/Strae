@@ -303,8 +303,9 @@ Creators who sign in with their license email get the badge automatically; if th
 **Homes, and what counts as a trip (R33, rule 20)**
 
 - **Two current homes.** Traveling between them is not a trip. Nothing within 50 miles of either is counted, whenever the photo was taken.
-- **Past homes.** The import looks for months of regular photos in one place and asks, such as "Did you live in Singapore?" The user can confirm, change or remove each one, with rough dates. While they lived there, being within 50 miles of it is daily life and not a trip, and trips start from there. Going back after moving away can be a trip.
-- **A trip** needs at least one night away, and either another country or 150 miles or more from where the user lived then. Anywhere closer needs three nights. Near misses show in the review unticked, so the user can still add them. These are starting numbers, and tests with made-up photos may change them.
+- **Past homes.** The import looks for months of regular photos in one place and asks, such as "Did you live in Singapore?" It asks when one place leads week after week for about two months or more, so a holiday is not asked about. A place someone still lives in is offered as the second current home. Somewhere they only visit often is offered unticked. The user can confirm, change or remove each one, with rough dates. While they lived there, being within 50 miles of it is daily life and not a trip, and trips start from there. Going back after moving away can be a trip.
+- **A trip** needs at least one night away, and either another country or 150 miles or more from where the user lived then. Anywhere closer needs three nights. Near misses show in the review unticked, so the user can still add them. A near miss is somewhere far with photos on one day only, or somewhere closer for a night or two. A day out nearby is daily life and is not shown. The numbers held up in tests with made-up photos, and real photos may still change them.
+- **Where a trip starts** is the home seen in photos in the two weeks before it. With no such photo, it is the past home they had that month, or else the first current home. The phone keeps this, and the server never gets it.
 - A past home is not added to the counts or the boards because someone lived there. A trip to it counts as usual.
 
 Past trips can be ranked and posted as a story card. They count for the globe, Been and the friends board only.
@@ -1401,6 +1402,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |
 | 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
 | 2026-12-29 | Strae shorts: the city label needs a proof for the first shot and more than half of the clips, not for every clip. Clips with no proof are listed for a person to check (section 11) |
 | 2026-12-29 | Strae shorts: footage is searched before the script is written, clips of other places are skipped, and a label shows the city when every clip is proven to be of it (section 11) |
