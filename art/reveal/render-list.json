@@ -1,5 +1,10 @@
 {
-  "note": "Four frames of the block train, to prove the render route.",
-  "jobs": 4,
-  "renders": [{ "shot": "train", "frames": "16,22,28,34", "width": 590, "height": 1000, "samples": 48 }]
+  "note": "Draft of the train's film at a small size, and three stills to judge the model by.",
+  "jobs": 12,
+  "renders": [
+    { "shot": "train", "frames": "1-180", "width": 354, "height": 600, "samples": 40 },
+    { "shot": "train", "view": "front", "frames": "1", "width": 885, "height": 1500, "samples": 128 },
+    { "shot": "train", "view": "side", "frames": "1", "width": 885, "height": 1500, "samples": 128 },
+    { "shot": "train", "view": "close", "frames": "1", "width": 885, "height": 1500, "samples": 128 }
+  ]
 }

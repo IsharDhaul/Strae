@@ -46,7 +46,7 @@ def renderer(scene: bpy.types.Scene, width: int, height: int, samples: int) -> N
     cycles.diffuse_bounces = 3
     cycles.glossy_bounces = 5
     cycles.transmission_bounces = 8
-    cycles.volume_bounces = 1
+    cycles.volume_bounces = 0
     cycles.transparent_max_bounces = 12
     # Stray bright specks cost more than the little light this gives up.
     cycles.sample_clamp_indirect = 8.0
@@ -92,16 +92,39 @@ def sky(scene: bpy.types.Scene, path: Path, strength: float, turn: float = 0.0, 
     colour = nodes.new("ShaderNodeMix")
     colour.data_type = "RGBA"
     colour.blend_type = "MULTIPLY"
-    colour.inputs["Factor"].default_value = 1.0
-    colour.inputs["B"].default_value = (*tint, 1.0)
+    # The colour sockets of this node are 6 and 7, and its colour result is 2.
+    colour.inputs[0].default_value = 1.0
+    colour.inputs[7].default_value = (*tint, 1.0)
     background = nodes.new("ShaderNodeBackground")
     background.inputs["Strength"].default_value = strength
     output = nodes.new("ShaderNodeOutputWorld")
     links.new(coords.outputs["Generated"], mapping.inputs["Vector"])
     links.new(mapping.outputs["Vector"], image.inputs["Vector"])
-    links.new(image.outputs["Color"], colour.inputs["A"])
-    links.new(colour.outputs["Result"], background.inputs["Color"])
+    links.new(image.outputs["Color"], colour.inputs[6])
+    links.new(colour.outputs[2], background.inputs["Color"])
     links.new(background.outputs["Background"], output.inputs["Surface"])
+
+
+def lens(scene: bpy.types.Scene, glow: float = 0.35) -> None:
+    """What a real lens adds: a soft glow round bright lamps and a trace of colour fringing. Nothing more."""
+    tree = bpy.data.node_groups.new("Lens", "CompositorNodeTree")
+    scene.compositing_node_group = tree
+    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    layers = tree.nodes.new("CompositorNodeRLayers")
+    bloom = tree.nodes.new("CompositorNodeGlare")
+    bloom.inputs["Type"].default_value = "Bloom"
+    bloom.inputs["Threshold"].default_value = 1.2
+    bloom.inputs["Smoothness"].default_value = 0.6
+    bloom.inputs["Strength"].default_value = glow
+    bloom.inputs["Size"].default_value = 0.55
+    bloom.inputs["Saturation"].default_value = 0.9
+    fringe = tree.nodes.new("CompositorNodeLensdist")
+    fringe.inputs["Distortion"].default_value = 0.004
+    fringe.inputs["Dispersion"].default_value = 0.012
+    out = tree.nodes.new("NodeGroupOutput")
+    tree.links.new(layers.outputs["Image"], bloom.inputs["Image"])
+    tree.links.new(bloom.outputs["Image"], fringe.inputs["Image"])
+    tree.links.new(fringe.outputs["Image"], out.inputs["Image"])
 
 
 def render_frame(scene: bpy.types.Scene, frame: int, path: Path) -> None:
