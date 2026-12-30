@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-Many screens are built and run on an iPhone: sign-up to the username, the globe, Reels, Trips, a trip, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting uploads nothing, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+Many screens are built and run on an iPhone: sign-up to the username, the globe, Reels, Trips, a trip, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting a clip works on a private copy but is not deployed, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -60,6 +60,7 @@ Clips come mainly from Strae shorts, made by our own automated builder (PRD sect
 | `src/app/` | Screens only. Every file here becomes a route | Ishar |
 | `src/components/`, `src/hooks/`, `src/constants/` | Reusable screen parts, hooks and theme values | Ishar |
 | `src/lib/` | Code that talks to Supabase and other services | Shared |
+| `modules/` | Our own native code in Swift. A change here needs a new build | Shared |
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
 | `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import, opening hours | Ishaan |
