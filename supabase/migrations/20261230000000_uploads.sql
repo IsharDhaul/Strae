@@ -98,8 +98,9 @@ begin
   update public.clips as c set
     caption = post_upload.caption,
     city_id = post_upload.city_id,
-    -- Mux has no picture for the very end of a video.
-    cover_second = least(post_upload.cover_second, greatest(clip.duration_seconds - 0.1, 0)),
+    -- Mux has no picture for the very end of a video. Null stays null, which means the first frame.
+    cover_second = case when post_upload.cover_second is not null
+      then least(post_upload.cover_second, greatest(clip.duration_seconds - 0.1, 0)) end,
     confirmed_ownership_at = now(),
     -- With no video yet, video-webhook moves the clip on when it comes.
     status = case when clip.video_playback_id is null then clip.status else 'in-review' end

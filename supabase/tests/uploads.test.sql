@@ -3,7 +3,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(36);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 truncate users, cities, places, clips, licenses, config cascade;
@@ -121,6 +121,7 @@ select is(pg_temp.saved(1), 'uploading 2 1', 'and adds nothing');
 
 select pg_temp.post(3, places => '[]', cover => null);
 select is(pg_temp.saved(3), 'in-review 0 1', 'details that come after the video send the clip to review');
+select is((select cover_second from clips where id = pg_temp.clip(3)), null, 'with no cover picked, none is saved, which means the first frame');
 select pg_temp.post(5);
 select is(pg_temp.saved(5), 'rejected 0 0', 'a rejected clip stays rejected');
 
