@@ -1,6 +1,6 @@
 # Strae design system
 
-**Last updated:** December 24, 2026
+**Last updated:** December 30, 2026
 
 Design only. This file describes how Strae looks, moves and speaks. It contains no app code, no keys and no business plans.
 
@@ -106,7 +106,7 @@ with 8 and 6 pt between them.
 - Icons: Phosphor, regular weight. 24 pt in the dock, 20 to 22 elsewhere. Filled only for the selected tab, a like and a
   saved bookmark. No other app's logo is drawn; sign-in buttons carry the provider's glyph as the platform requires.
 
-## 5. The three pictures
+## 5. The four pictures
 
 **Photographs.** Real, credited photographs of the place named. No stock people; avatars are initials. One large photograph
 per section, not a grid of equals. No tint, no filter. Text on a photograph only over a bottom shade.
@@ -120,6 +120,32 @@ Newsreader italic. "You are here" is the tide dot. Attribution "© OpenStreetMap
 atmosphere. Places been are bone lights, places wanted are rings, each current home is a tide ring only the owner sees. A past
 home is a smaller, open tide ring with "Lived in" and the city beside it, also only for the owner. Routes are true
 great circles lifted off the surface. It moves 1 to 1 with the finger and coasts when released (friction 0.955 per frame).
+
+**Vehicles.** The reveal plays a film of each way of travelling in a plan: a train, a boat, someone walking. They are made
+in Blender and played as video (`art/reveal/`). They are hyperrealistic: every shot should pass for footage from a cinema
+camera on a real night, in one dark world shared by every shot. If it looks like a render, a game or a product mock-up, it
+is not finished.
+
+- Built from the real thing: real dimensions and proportions, and what a close camera sees modelled as real geometry
+  (panel joints, rounded edges, door seals, bolts, wipers, couplings, glass with thickness, a lit interior with seats)
+- Real surfaces: scanned materials, paint under a clear coat with a faint ripple, metal worn where hands and weather reach
+  it, and dirt, water and scratches where they would really gather. Perfectly clean is what gives 3D away
+- A real place: lit and reflected by a captured night sky as well as our own lamps, on true ground (wet stone, ballast,
+  moving water), with thin mist or fine rain where it fits
+- Real light: lamps with real sizes, colours and falloff. A cool edge in tide, warm windows and headlamps. No fake glows,
+  gradients, neon or added lens flares
+- A real camera: full-frame lens, shallow focus pulled with the subject, natural motion blur, slight movement, fine grain.
+  Low and close, slow and heavy. The vehicle fills half to two thirds of the screen
+- Colour: bone, graphite, steel and glass, with tide as the only hint. No real company's logo, livery or name, and no
+  recognisable copy of a branded design. Any lettering is invented numbers and plain figures
+- People only from the waist down, so never a face
+- Every clip opens and closes on the same picture, the pass: near-black with one soft streak of warm light. Everything
+  travels left to right
+- Clips are opaque, silent, 10-bit, and carry fine grain so the dark has no bands
+
+On the reveal's screen the film has the middle, a small dark map has the top fifth and melts into black, and the plan's
+words sit at the bottom on plain dark ground. The words are set as a timetable: the time in B612 Mono, the place in
+Newsreader, the service in the system face. Only the map's moving dot is tide.
 
 ## 6. Motion
 
@@ -230,6 +256,12 @@ The contrast figures in section 2 were re-run for Black on December 24, 2026. Ru
 Map data © OpenStreetMap contributors (ODbL), drawn from the OpenStreetMap vector tiles. Walking routes from the OSM foot
 network via the FOSSGIS routing server. Earth imagery: NASA Earth Observatory (Blue Marble, Black Marble). Icons: Phosphor
 (MIT). Fonts: Newsreader (OFL), Inter (OFL), B612 Mono (OFL).
+
+The reveal's films are lit and surfaced with free CC0 assets from Poly Haven (polyhaven.com). Night skies: Kloppenheim 04
+(Greg Zaal), Shark Rock Pier (Jenelle van Heerden). Materials: Gravel Stones and Rusty Metal 04 (Amal Kumar), Concrete Floor
+Worn 001 (Dimitrios Savva, Rico Cilliers), Asphalt 02 (Rob Tuytel), Forest Ground 04 (Rob Tuytel, Rico Cilliers), Denim
+Fabric 05 (colormass, Rico Cilliers). The train, ferry, track and overhead line are our own models. Lettering on the train
+is set in B612 Mono.
 
 Photographs are from Wikimedia Commons. Each was cropped and resized.
 

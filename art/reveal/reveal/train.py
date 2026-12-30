@@ -317,7 +317,7 @@ def _beads(root, whole, mats):
     for collection in list(bead.users_collection):
         collection.objects.unlink(bead)
     drops.objects.link(bead)
-    for name, count, size, seed in (("Fine beads", 170000, 0.0011, 21), ("Beads", 26000, 0.0024, 22)):
+    for name, count, size, seed in (("Fine beads", 60000, 0.0008, 21), ("Beads", 9000, 0.0019, 22)):
         system = wet.modifiers.new(name, "PARTICLE_SYSTEM").particle_system
         settings = system.settings
         settings.type = "HAIR"
@@ -743,6 +743,7 @@ def car(kind, mats, seats, wheel_proto, seed=1, pantograph=False):
     underfloor(sprung, mats, seed, kind)
     roof(sprung, kind, mats, pantograph)
     gangway(sprung, mats)
+    markings(sprung, kind, {1: "041-7", 2: "552-3", 3: "618-2"}.get(seed, "700-1"))
     root = bpy.data.objects.new("Vehicle", None)
     mesh.link(root)
     sprung.parent = root
@@ -856,3 +857,67 @@ def animate(train, speed, first=1, last=240, start_x=0.0, fps=30):
             visit(child)
 
     visit(train)
+
+
+# ---------- Markings ----------
+
+
+def _label(name, lines, height, colour):
+    """Stencilled lettering as a thin sheet just off the paint, clear wherever there is no ink.
+    Only invented numbers and plain technical figures: no operator's name, logo or livery."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    from reveal import assets
+
+    face = ImageFont.truetype(str(Path(__file__).resolve().parents[3] / "assets/fonts/b612-mono.ttf"), 88)
+    wide = int(max(face.getlength(line) for line in lines)) + 24
+    tall = 118 * len(lines) + 16
+    image = Image.new("RGBA", (wide, tall), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(image)
+    for i, line in enumerate(lines):
+        draw.text((12, 8 + 118 * i), line, font=face, fill=(255, 255, 255, 255))
+    path = assets.CACHE / "labels" / f"{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+    g = materials.Graph(f"Label {name}")
+    picture = g.node("ShaderNodeTexImage", Vector=g.node("ShaderNodeTexCoord").outputs["UV"])
+    picture.image = bpy.data.images.load(str(path), check_existing=True)
+    wear = g.ramp(g.noise(g.coords("Object"), 60.0, 4.0, 0.7), 0.25, 0.55, 0.72, 1.0)
+    g.principled(Base__Color=(*colour, 1.0), Roughness=0.45, Alpha=g.math("MULTIPLY", picture.outputs["Alpha"], wear))
+    h = height * len(lines)
+    w = h * wide / tall
+    sheet = mesh.new_object(f"Label {name}", [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)], [(0, 1, 2, 3)], material=g.material, smooth=False)
+    layer = sheet.data.uv_layers.new(name="UVMap")
+    for loop, uv in zip(layer.data, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        loop.uv = uv
+    sheet.visible_shadow = False
+    return sheet
+
+
+def markings(root, kind, number):
+    """The lettering every rail vehicle carries: its number, its weights and lengths, and the class by each door."""
+    made = {
+        "number": (_label(f"number {number}", [f"94 80 4 120 {number}"], 0.062, (0.1, 0.1, 0.11)), -11.55 if kind == "mid" else -11.55, 1.33),
+        "data": (_label("data", ["26 100 mm   49 t", "A 160 km/h  R 74 t", "19 000 mm   2.5 m"], 0.03, (0.1, 0.1, 0.11)), -8.05, 1.2),
+    }
+    places = [("number", made["number"][1], made["number"][2]), ("data", made["data"][1], made["data"][2])]
+    made["class"] = (_label("class", ["2"], 0.2, materials.BONE), 0, 0)
+    for x in door_places(kind):
+        places.append(("class", x - 0.95, 2.52))
+    if kind == "end":
+        made["unit"] = (_label(f"unit {number}", [f"120 {number[:3]}"], 0.085, (0.1, 0.1, 0.11)), 0, 0)
+        places.append(("unit", CAB_WINDOW[0] - 0.1, 1.58))
+    used = set()
+    for key, x, z in places:
+        for s in (-1, 1):
+            proto = made[key][0]
+            one = proto if key not in used else proto.copy()
+            if key in used:
+                mesh.link(one)
+            used.add(key)
+            one.parent = root
+            wall = _curve(_PLAN, (x - (HALF - NOSE)) / NOSE) * side_y(z) / W2 if (kind == "end" and x > HALF - NOSE) else side_y(z)
+            one.location = (x, s * (wall + 0.0012), z)
+            one.rotation_euler = (0, 0, 0 if s < 0 else math.pi)

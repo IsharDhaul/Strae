@@ -55,7 +55,7 @@ def build(width=590, height=1000, samples=48, view=None, cars=6, mist=True, rain
     far = _lamp("Far lamp", "POINT", (-190.0, -9.0, 7.5), 9000, (1.0, 0.62, 0.3), 0.3)
     far.data.volume_factor = 0.3
 
-    weather.mist(scene, (-320.0, -40.0, -1.0), (140.0, 50.0, 30.0), density=0.004 if mist else 0.0)
+    weather.mist(scene, (-320.0, -40.0, -1.0), (140.0, 50.0, 30.0), density=(0.004 if view is None else 0.0028) if mist else 0.0)
     if rain:
         weather.rain(scene, (-30.0, -8.0, -0.8), (16.0, 6.0, 7.5), drops=60000)
     common.lens(scene)
@@ -74,11 +74,12 @@ def build(width=590, height=1000, samples=48, view=None, cars=6, mist=True, rain
         cam.rotation_euler = (Vector((-4.0, 0.0, 2.1)) - Vector(cam.location)).to_track_quat("-Z", "Y").to_euler()
         cam.data.dof.focus_distance = 7.5
     elif view == "close":
+        # Beside the cab and a little behind the lamps, so the beam leaves the frame and does not flood the lens.
         train.animate(engine, 0.0, 1, 2, start_x=-2.2)
-        cam.location = (0.35, -2.15, 0.95)
-        cam.rotation_euler = (Vector((-3.1, -0.55, 1.42)) - Vector(cam.location)).to_track_quat("-Z", "Y").to_euler()
+        cam.location = (-3.75, -3.05, 1.12)
+        cam.rotation_euler = (Vector((-2.75, -0.45, 1.42)) - Vector(cam.location)).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = 50
-        cam.data.dof.focus_distance = 3.2
+        cam.data.dof.focus_distance = 2.5
         cam.data.dof.aperture_fstop = 2.8
     else:
         _film(scene, cam, engine)
