@@ -10,7 +10,7 @@ import type { City } from '@/lib/shapes';
 import { along, inSight, see, type Arc, type Turn, type Vector } from './geometry';
 import { pins } from './palette';
 
-export type Mark = { kind: 'light' | 'ring' | 'home'; at: Vector; name: string | null; city: City | null };
+export type Mark = { kind: 'light' | 'ring' | 'home' | 'lived'; at: Vector; name: string | null; city: City | null };
 
 /** Sizes in points, from the mock's globe. */
 const drawn = {
@@ -21,6 +21,8 @@ const drawn = {
   home: 5.5,
   homeDot: 2,
   homeLine: 1.5,
+  lived: 4,
+  livedLine: 1.2,
   route: 1.3,
   leg: 1.5,
   plane: 0.92,
@@ -79,6 +81,7 @@ export function makeBrushes(textScale: number) {
     ring: line(colors.ink, drawn.ringLine),
     home: line(colors.tide, drawn.homeLine),
     homeDot: solid(colors.tide),
+    lived: line(colors.tide, drawn.livedLine),
     light: solid(pins.light),
     lightGlow,
     name: solid(colors.ink),
@@ -188,6 +191,10 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
     if (kind === 'ring') {
       brushes.ring.setAlphaf(spot.opacity);
       canvas.drawCircle(spot.x, spot.y, drawn.ring, brushes.ring);
+    } else if (kind === 'lived') {
+      // Open, with no dot: nobody is home there now.
+      brushes.lived.setAlphaf(spot.opacity);
+      canvas.drawCircle(spot.x, spot.y, drawn.lived, brushes.lived);
     } else if (kind === 'home') {
       brushes.home.setAlphaf(spot.opacity);
       brushes.homeDot.setAlphaf(spot.opacity);
@@ -209,7 +216,9 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
     const name = marks[index]?.name ?? null;
     const spot = spots[index];
     if (!spot || spot.opacity <= 0) return;
-    if (name === null || names >= mostNames) return;
+    // A past home always says what it is, even on a globe with no other names.
+    const isLived = marks[index].kind === 'lived';
+    if (name === null || (!isLived && names >= mostNames)) return;
     const nameWidth = nameWidths[index];
     const half = (brushes.fontSize + 4) / 2;
     // To the right if it fits, then left, below and above. No room anywhere means no name.
@@ -224,7 +233,7 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
       if (box[0] < 4 || box[2] > width - 4 || box[1] < 4 || box[3] > height - 4) continue;
       if (taken.some((other) => overlaps(box, other))) continue;
       taken.push(box);
-      names += 1;
+      if (!isLived) names += 1;
       // Text is placed by its baseline, about a third of its size under the middle.
       const baseline = middle + brushes.fontSize * 0.35;
       brushes.name.setAlphaf(spot.opacity);

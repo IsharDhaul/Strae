@@ -117,7 +117,8 @@ the mock takes the fog drawing down to 35% saturation and 62% brightness; match 
 Newsreader italic. "You are here" is the tide dot. Attribution "© OpenStreetMap" on every map.
 
 **The globe.** NASA night lights over shaded terrain; lit from behind so a crescent of dawn sits on the edge; a thin
-atmosphere. Places been are bone lights, places wanted are rings, each current home is a tide ring only the owner sees. Routes are true
+atmosphere. Places been are bone lights, places wanted are rings, each current home is a tide ring only the owner sees. A past
+home is a smaller, open tide ring with "Lived in" and the city beside it, also only for the owner. Routes are true
 great circles lifted off the surface. It moves 1 to 1 with the finger and coasts when released (friction 0.955 per frame).
 
 ## 6. Motion

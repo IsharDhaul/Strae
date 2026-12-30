@@ -54,7 +54,7 @@ export default function WhoCanSeeScreen() {
   useEffect(() => {
     let isHere = true;
     // Only the counts are shown to friends, so home is not needed here.
-    getMine(null).then(
+    getMine(null, { trips: {}, days: {} }).then(
       (mine) => {
         if (isHere) setTotals(mine.totals);
       },

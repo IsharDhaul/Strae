@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { milesBetween } from '@/lib/cities';
-import { getHome, MILES_AROUND_HOME } from '@/lib/home';
+import { getHomes } from '@/lib/home';
+import { homesAt, isNearAny, type Homes } from '@/lib/homes';
 import { askForPhotos, readPhotos } from '@/lib/photo-import/library';
 import type { City, Day, PastTrip } from '@/lib/shapes';
 
@@ -27,18 +28,20 @@ const dayOf = (time: number): Day => {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 };
 
-async function findPhotos(trip: PastTrip, home: { latitude: number; longitude: number } | null) {
+async function findPhotos(trip: PastTrip, homes: Homes | null) {
   const [year, month] = (trip.month ?? '').split('-').map(Number);
   // A trip that starts late in its month runs on into the next.
   const window = {
     after: new Date(year, month - 1, 1).getTime(),
     before: new Date(year, month, 1 + (trip.days ?? 0)).getTime(),
   };
+  // A photo from a place they lived in then is daily life.
+  const homesThen = homes ? homesAt(homes, trip.month) : [];
   const cities: City[] = trip.stops.map((stop) => stop.city);
   const byCity = new Map<number, CityPhotos>();
   for await (const { photos } of readPhotos(window)) {
     for (const { id: uri, takenAt, place } of photos) {
-      if (!place || (home && milesBetween(home, place) <= MILES_AROUND_HOME)) continue;
+      if (!place || isNearAny(homesThen, place)) continue;
       // The nearest stop, because two can be close enough to share a photo, as Kyoto and Osaka are.
       const city = cities.reduce((best, each) => (milesBetween(each, place) < milesBetween(best, place) ? each : best), cities[0]);
       if (!city || milesBetween(city, place) > MILES_AROUND_CITY) continue;
@@ -70,7 +73,7 @@ export function useTripPhotos(trip: PastTrip | null, accountId: string | null): 
         const allowed = granted || accessPrivileges === 'limited';
         setAccess(allowed ? 'on' : canAskAgain ? 'ask' : 'off');
         if (!allowed) return;
-        setFound({ id: trip.id, byCity: await findPhotos(trip, await getHome(accountId)) });
+        setFound({ id: trip.id, byCity: await findPhotos(trip, await getHomes(accountId)) });
       };
       run().catch((error: unknown) => console.warn('The trip’s photos could not be read', error));
     },

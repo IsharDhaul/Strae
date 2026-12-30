@@ -1,5 +1,5 @@
-// What onboarding's globe shows: lights for the cities of each trip, and routes out from home and
-// back. Only ever drawn for the person themselves, because it shows where home is (PRD rule 20).
+// What onboarding's globe shows: lights for the cities of each trip, and routes out from where they
+// lived then and back. Only ever drawn for the person themselves, because it shows where home is (PRD rule 20).
 
 import type { GlobeProps } from '@/components/globe';
 import { milesBetween, type City as ListedCity } from '@/lib/cities';
@@ -8,14 +8,20 @@ import type { City, TransportMode } from '@/lib/shapes';
 
 type GlobeData = NonNullable<GlobeProps['data']>;
 /** `modes` says how they got to each city, where the phone knows. Photos and places added by hand don't say. */
-type Trip = { id: string; cities: (ListedCity | City)[]; modes?: (TransportMode | null)[] };
+type Trip = {
+  id: string;
+  /** Where they lived then. Left out, the route has no way there or back */
+  from?: ListedCity;
+  cities: (ListedCity | City)[]; 
+  modes?: (TransportMode | null)[];
+};
 
 /** Places this close together all show at once when the globe faces one of them. */
 const sideMiles = 4000;
 
 const shown = (city: ListedCity | City): City => ({ region: null, photo: null, ...city });
 
-export function globeOf(trips: Trip[], home: ListedCity | null): GlobeData {
+export function globeOf(trips: Trip[]): GlobeData {
   const lights = new Map<number, GlobeData['lights'][number]>();
   for (const { id, cities } of trips) {
     for (const city of cities) {
@@ -28,18 +34,18 @@ export function globeOf(trips: Trip[], home: ListedCity | null): GlobeData {
     counts: { cities: 0, countries: 0, daysAway: null, miles: 0 },
     lights: [...lights.values()],
     rings: [],
-    routes: trips.map(({ id, cities, modes = cities.map(() => null) }) => ({
+    routes: trips.map(({ id, from, cities, modes = cities.map(() => null) }) => ({
       pastTripId: id,
       name: '',
-      cities: (home ? [home, ...cities, home] : cities).map(shown),
+      cities: (from ? [from, ...cities, from] : cities).map(shown),
       // Nobody is asked how they got home.
-      modes: home ? [...modes, null] : modes.slice(1),
+      modes: from ? [...modes, null] : modes.slice(1),
     })),
   };
 }
 
 export const tripsOnGlobe = (trips: FoundTrip[]): Trip[] =>
-  trips.map((trip) => ({ id: trip.id, cities: stopsOf(trip).map(({ city }) => city) }));
+  trips.map((trip) => ({ id: trip.id, from: trip.from, cities: stopsOf(trip).map(({ city }) => city) }));
 
 /** The middle of some places, for the globe to face. Null for none. */
 function middleOf(places: { latitude: number; longitude: number }[]) {

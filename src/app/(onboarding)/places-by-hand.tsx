@@ -13,7 +13,7 @@ import { GlobePage } from '@/components/onboarding/globe-page';
 import { savePastTrips } from '@/components/onboarding/save-past-trips';
 import { chip } from '@/components/onboarding/sizes';
 import { Step } from '@/components/onboarding/step';
-import { useHome } from '@/components/onboarding/use-home';
+import { useHomeRings, useHomes } from '@/components/onboarding/use-home';
 import { useSaveStep } from '@/components/onboarding/use-save-step';
 import { howMany, tooNearHome } from '@/components/onboarding/words';
 import { Button } from '@/components/ui/button';
@@ -22,9 +22,9 @@ import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { radius, size, space } from '@/constants/layout';
-import { citiesWithin, milesBetween, type City } from '@/lib/cities';
+import { citiesWithin, type City } from '@/lib/cities';
 import metros from '@/lib/cities/metros.json';
-import { MILES_AROUND_HOME } from '@/lib/home';
+import { currentHomes, isNearAny, MILES_AROUND_HOME, type Homes } from '@/lib/homes';
 import { countsOf, stopsOf } from '@/lib/photo-import/trips';
 
 const thousandsAround: Record<string, number | undefined> = metros;
@@ -33,7 +33,8 @@ const mostNearby = 3;
 
 /** 1.22 and 1.23: cities added one tap at a time, and the globe filling up. */
 export default function PlacesByHandScreen() {
-  const home = useHome();
+  const homes = useHomes();
+  const rings = useHomeRings(homes);
   const { draft, change } = useDraft();
   const { save, working, problem } = useSaveStep();
   const [isAdding, setIsAdding] = useState(true);
@@ -44,8 +45,8 @@ export default function PlacesByHandScreen() {
     const kept = draft.trips.filter(({ isOn }) => isOn);
     const all = new Map([...kept.flatMap((trip) => stopsOf(trip).map(({ city }) => city)), ...draft.places].map((city) => [city.id, city]));
     // A place with no dates has no route: nobody said how they got there.
-    const { lights } = globeOf(draft.places.map((city) => ({ id: `by-hand-${city.id}`, cities: [city] })), null);
-    const trips = globeOf(tripsOnGlobe(kept), home ?? null);
+    const { lights } = globeOf(draft.places.map((city) => ({ id: `by-hand-${city.id}`, cities: [city] })));
+    const trips = globeOf(tripsOnGlobe(kept));
     return {
       data: { ...trips, lights: [...trips.lights, ...lights] },
       totals: {
@@ -54,12 +55,12 @@ export default function PlacesByHandScreen() {
         daysAway: kept.length > 0 ? countsOf(kept).daysAway : null,
       },
     };
-  }, [draft.places, draft.trips, home]);
+  }, [draft.places, draft.trips]);
 
-  if (home === null) return <Redirect href="/home-area" />;
+  if (homes === null) return <Redirect href="/home-area" />;
 
   const add = (city: City) => {
-    if (home && milesBetween(home, city) <= MILES_AROUND_HOME) {
+    if (homes && isNearAny(currentHomes(homes), city)) {
       setNote(tooNearHome(city.name));
       return;
     }
@@ -117,10 +118,10 @@ export default function PlacesByHandScreen() {
   }
 
   const newest = places[places.length - 1];
-  const nearby = home ? near(newest, places, home) : [];
+  const nearby = homes ? near(newest, places, homes) : [];
   return (
     <GlobePage
-      globe={{ at: 'high', data, home, facing: bestView([newest, ...places]), names: 5 }}
+      globe={{ at: 'high', data, ...rings, facing: bestView([newest, ...places]), names: 5 }}
       done={done}
       canGoBack
       problem={problem}
@@ -161,10 +162,10 @@ export default function PlacesByHandScreen() {
 }
 
 /** The biggest cities within 50 miles that aren't on the list yet. */
-function near(city: City, places: City[], home: City): City[] {
+function near(city: City, places: City[], homes: Homes): City[] {
   const known = new Set(places.map(({ id }) => id));
   return citiesWithin(MILES_AROUND_HOME, city)
-    .filter((other) => !known.has(other.id) && milesBetween(home, other) > MILES_AROUND_HOME)
+    .filter((other) => !known.has(other.id) && !isNearAny(currentHomes(homes), other))
     .filter(({ id }) => thousandsAround[id] !== undefined)
     .sort((a, b) => (thousandsAround[b.id] ?? 0) - (thousandsAround[a.id] ?? 0))
     .slice(0, mostNearby);
