@@ -10,6 +10,7 @@ import {
   handleMessage,
   maxWaitMs,
   unreadable,
+  wrongLength,
 } from '../../supabase/functions/_shared/video-webhook.ts';
 import assetCreated from './saved/upload-asset-created.json' with { type: 'json' };
 import deleted from './saved/video-deleted.json' with { type: 'json' };
@@ -25,7 +26,15 @@ const uploadErrored = {
 };
 
 type Row = Clip & Omit<ClipChange, 'video_playback_id'>;
-const row = (status: ClipStatus): Row => ({ id: 'clip', status, video_playback_id: null });
+/** An uploaded clip whose details have not come yet. */
+const row = (status: ClipStatus): Row => ({
+  id: 'clip',
+  source: 'user-upload',
+  status,
+  video_playback_id: null,
+  confirmed_ownership_at: null,
+});
+const posted = { confirmed_ownership_at: '2026-12-29T12:00:00.123456+00:00' };
 const saved = { video_asset_id: 'sample-asset', video_playback_id: 'sample-playback', duration_seconds: 6.066667 };
 
 /** Stands in for the clips table, holding one clip. */
@@ -35,7 +44,8 @@ function table(clip: Row) {
     changes: 0,
     find: async (uploadId: string) => (uploadId === 'sample-upload' ? { ...fake.clip } : null),
     change: async (read: Clip, change: ClipChange) => {
-      if (read.status !== fake.clip.status || read.video_playback_id !== fake.clip.video_playback_id) return false;
+      const same = ['status', 'video_playback_id', 'confirmed_ownership_at'] as const;
+      if (same.some((field) => read[field] !== fake.clip[field])) return false;
       fake.clip = { ...fake.clip, ...change };
       fake.changes += 1;
       return true;
@@ -63,17 +73,60 @@ test('checks the signature before reading the message', async () => {
   assert.equal(await send('not JSON', never), 400);
 });
 
-test('a ready video is saved on its clip, which moves to processing', async () => {
+test('a ready video is saved on its clip, which waits in processing for its details', async () => {
   const clips = table(row('uploading'));
   assert.equal(await send(ready, clips), 200);
-  assert.deepEqual(clips.clip, { id: 'clip', status: 'processing', ...saved });
+  assert.deepEqual(clips.clip, { ...row('processing'), ...saved });
+});
+
+test('a clip whose details came first goes to review', async () => {
+  const clips = table({ ...row('uploading'), ...posted });
+  assert.equal(await send(ready, clips), 200);
+  assert.deepEqual(clips.clip, { ...row('in-review'), ...posted, ...saved });
+});
+
+test('details that land while the message is being handled are not missed', async () => {
+  const clips = table(row('uploading'));
+  let reads = 0;
+  const find = async (uploadId: string) => {
+    const read = await clips.find(uploadId);
+    if (reads++ === 0) clips.clip = { ...clips.clip, ...posted };
+    return read;
+  };
+  assert.equal(await send(ready, { ...clips, find }), 200);
+  assert.equal(clips.clip.status, 'in-review');
+  assert.equal(reads, 2);
+});
+
+test('a short always stops at processing, whatever its length', async () => {
+  for (const duration of [2, 30, 120]) {
+    const clips = table({ ...row('uploading'), source: 'strae-short' });
+    assert.equal(await send({ ...ready, data: { ...ready.data, duration } }, clips), 200);
+    assert.equal(clips.clip.status, 'processing');
+  }
+});
+
+test('an upload that is too short or too long is rejected, and keeps its video IDs', async () => {
+  for (const [duration, isFine] of [[4.4, false], [4.5, true], [90.5, true], [90.6, false]] as const) {
+    for (const details of [{}, posted]) {
+      const clips = table({ ...row('uploading'), ...details });
+      assert.equal(await send({ ...ready, data: { ...ready.data, duration } }, clips), 200);
+      assert.equal(clips.clip.status, !isFine ? 'rejected' : 'confirmed_ownership_at' in details ? 'in-review' : 'processing');
+      assert.equal(clips.clip.status_reason, isFine ? undefined : wrongLength);
+      assert.equal(clips.clip.video_asset_id, 'sample-asset');
+    }
+  }
+  const removed = table({ ...row('removed'), status_reason: 'The license ended' });
+  await send({ ...ready, data: { ...ready.data, duration: 120 } }, removed);
+  assert.equal(removed.clip.status, 'removed');
+  assert.equal(removed.clip.status_reason, 'The license ended');
 });
 
 test('a ready video never moves a clip backwards, or brings one back', async () => {
   for (const status of ['processing', 'in-review', 'team-only', 'rejected', 'removed'] as const) {
     const clips = table(row(status));
     assert.equal(await send(ready, clips), 200);
-    assert.deepEqual(clips.clip, { id: 'clip', status, ...saved });
+    assert.deepEqual(clips.clip, { ...row(status), ...saved });
   }
 });
 
