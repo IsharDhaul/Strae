@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { footageCheck } from '../config.ts';
 import type { StageContext } from '../stages/stage.ts';
 import { LimitReached, ServiceError, ShortsError } from './errors.ts';
-import { fileExists, readJson, saveJson } from './files.ts';
+import { fileExists, readJson, saveJson, withLock } from './files.ts';
 import { readSetting } from './settings.ts';
 
 const ADDRESS = 'https://generativelanguage.googleapis.com/v1beta/interactions';
@@ -88,21 +88,32 @@ function limitReached(body: string): LimitReached {
   return new LimitReached("Gemini's limit is reached, most likely the one per minute. Wait a few minutes, then carry on with --resume.");
 }
 
-/** Counts calls by every short together, because Google's limits are for the whole project. */
+/**
+ * Counts calls by every short together, because Google's limits are for the whole project. Another
+ * short may call while this one waits, so the count is read again after each wait.
+ */
 async function waitForTurn({ workFolder, geminiCallsFile, log, geminiGapMs = 60_000 / footageCheck.callsPerMinute }: StageContext): Promise<void> {
   const file = geminiCallsFile ?? join(workFolder, 'gemini-calls.json');
-  const calls = (fileExists(file) ? readJson<number[]>(file) : []).filter((time) => time > Date.now() - DAY_MS);
+  mkdirSync(dirname(file), { recursive: true });
+  while (true) {
+    const waitMs = await withLock(file, () => takeTurn(file, geminiGapMs));
+    if (waitMs <= 0) return;
+    log(`Waiting ${Math.ceil(waitMs / 1000)} s to stay inside Gemini's limits.`);
+    await wait(waitMs);
+  }
+}
+
+/** Counts this call if it can be made now. Otherwise says how many milliseconds to wait first. */
+function takeTurn(file: string, gapMs: number): number {
+  const now = Date.now();
+  const calls = (fileExists(file) ? readJson<number[]>(file) : []).filter((time) => time > now - DAY_MS);
   if (calls.length >= footageCheck.callsPerDay) {
     const free = new Date(calls[calls.length - footageCheck.callsPerDay] + DAY_MS).toLocaleString('en-US');
     throw new ShortsError(`Our own limit of ${footageCheck.callsPerDay} Gemini calls in 24 hours is reached. Carry on with --resume after ${free}.`);
   }
-  const waitMs = (calls.at(-1) ?? 0) + geminiGapMs - Date.now();
-  if (waitMs > 0) {
-    log(`Waiting ${Math.ceil(waitMs / 1000)} s to stay inside Gemini's limits.`);
-    await wait(waitMs);
-  }
-  mkdirSync(dirname(file), { recursive: true });
-  saveJson(file, [...calls, Date.now()]);
+  const waitMs = (calls.at(-1) ?? 0) + gapMs - now;
+  if (waitMs <= 0) saveJson(file, [...calls, now]);
+  return waitMs;
 }
 
 function costOf(inputTokens: number, outputTokens: number): number {

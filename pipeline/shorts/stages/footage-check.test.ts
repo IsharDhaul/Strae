@@ -485,6 +485,15 @@ test('two copies of the repo share one count of Gemini calls', async () => {
   assert.equal(third.asked.length, 0);
 });
 
+test('two shorts at the same time lose no call, and still keep the gap', async () => {
+  const geminiCallsFile = join(mkdtempSync(join(tmpdir(), 'home-')), '.strae', 'gemini-calls.json');
+  const setups = [setUp(), setUp()].map(({ setup }) => ({ ...setup, geminiCallsFile, geminiGapMs: 200 }));
+  await Promise.all(setups.map((setup) => runShort(['--resume', ID], setup, [footageCheckStage])));
+  const calls = readJson<number[]>(geminiCallsFile);
+  assert.equal(calls.length, 4);
+  for (const [i, time] of calls.slice(1).entries()) assert.ok(time - calls[i] >= 200, `only ${time - calls[i]} ms apart`);
+});
+
 test('a busy Gemini and an unfinished answer share two retries', async () => {
   const unfinished: Reply = () => Response.json({ ...saved('gemini-check-pass'), status: 'incomplete' });
   const fine = setUp({ replies: [failed(503), unfinished] });
