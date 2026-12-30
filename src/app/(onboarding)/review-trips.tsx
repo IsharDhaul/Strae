@@ -12,7 +12,7 @@ import { savePastTrips } from '@/components/onboarding/save-past-trips';
 import { StepHeader } from '@/components/onboarding/step-header';
 import { Tick } from '@/components/onboarding/tick';
 import { TripSheet } from '@/components/onboarding/trip-sheet';
-import { useHome } from '@/components/onboarding/use-home';
+import { useHomes } from '@/components/onboarding/use-home';
 import { useSaveStep } from '@/components/onboarding/use-save-step';
 import { howMany, spelled, tripDates } from '@/components/onboarding/words';
 import { Button } from '@/components/ui/button';
@@ -27,20 +27,21 @@ import {
   lastDay,
   lengthOf,
   merge,
+  milesAway,
   nameOf,
   photosOf,
   type Doubt,
   type FoundTrip,
 } from '@/lib/photo-import/trips';
 
-/** 1.17 to 1.19. Every trip is already ticked, and only ticked ones are kept. */
+/** 1.17 to 1.19. Trips are already ticked and near misses are not. Only ticked ones are kept. */
 export default function ReviewTripsScreen() {
   const { bottom } = useSafeAreaInsets();
   const { draft, change } = useDraft();
   const { save, working, problem } = useSaveStep();
   const [open, setOpen] = useState<FoundTrip | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const home = useHome();
+  const homes = useHomes();
   const { trips } = draft;
 
   // The list is lost when the app closes, and reading the photos again is quick.
@@ -50,6 +51,7 @@ export default function ReviewTripsScreen() {
   const update = (next: FoundTrip[]) => change({ trips: next });
   const doubts = trips.filter((trip) => trip.isOn && doubtAbout(trip, trips)).length;
   const kept = trips.filter(({ isOn }) => isOn);
+  const nearMisses = trips.filter((trip) => !trip.isOn && trip.nearMiss).length;
   const { cities, countries, daysAway } = countsOf(kept);
 
   return (
@@ -77,13 +79,18 @@ export default function ReviewTripsScreen() {
         ListHeaderComponent={
           <View style={styles.title}>
             <Text type="largeTitle" accessibilityRole="header">
-              {doubts > 0 ? `${howMany(trips.length, 'trip')} found` : howMany(kept.length, 'trip')}
+              {doubts > 0 ? `${howMany(kept.length, 'trip')} found` : howMany(kept.length, 'trip')}
             </Text>
             <Text type="subhead" color="ink2" accessibilityLiveRegion="polite">
               {doubts > 0
                 ? `${spelled(doubts)} ${doubts === 1 ? 'needs' : 'need'} a look. Tap any trip to change it.`
                 : `${howMany(cities, 'city', 'cities')}, ${howMany(countries, 'country', 'countries')}, ${howMany(daysAway, 'day')} away.`}
             </Text>
+            {nearMisses > 0 && (
+              <Text type="subhead" color="ink2">
+                {`${spelled(nearMisses)} ${nearMisses === 1 ? 'is' : 'are'} unticked: too short or too close to be sure.`}
+              </Text>
+            )}
             {!!problem && (
               <Text type="subhead" color="red" accessibilityRole="alert">
                 {problem}
@@ -107,7 +114,7 @@ export default function ReviewTripsScreen() {
         renderItem={({ item: trip }) => (
           <TripRow
             trip={trip}
-            doubt={trip.isOn ? doubtAbout(trip, trips) : null}
+            doubt={trip.isOn || trip.nearMiss ? doubtAbout(trip, trips) : null}
             onOpen={() => {
               setOpen(trip);
               setIsOpen(true);
@@ -117,7 +124,11 @@ export default function ReviewTripsScreen() {
               update(trips.map((each) => (each === trip ? { ...trip, isOn: !trip.isOn } : each)));
             }}
             onFix={(doubt) =>
-              update(doubt.kind === 'layover' ? trips.filter((each) => each !== trip) : merge(trips, doubt.with, trip))
+              update(
+                doubt.kind === 'near-miss'
+                  ? trips.map((each) => (each === trip ? { ...trip, isOn: true } : each))
+                  : merge(trips, doubt.with, trip),
+              )
             }
           />
         )}
@@ -128,7 +139,7 @@ export default function ReviewTripsScreen() {
         trip={trips.find(({ id }) => id === open?.id) ?? open}
         visible={isOpen}
         trips={trips}
-        home={home ?? null}
+        homes={homes ?? null}
         onChange={update}
         onClose={() => setIsOpen(false)} />
     </View>
@@ -157,7 +168,7 @@ function TripRow({ trip, doubt, onOpen, onToggle, onFix }: TripRowProps) {
           onPress={onOpen}
           style={[styles.row, styles.fill, !trip.isOn && styles.off]}>
           <View style={styles.picture}>
-            {doubt?.kind === 'layover' ? (
+            {doubt?.kind === 'near-miss' && doubt.isLayover ? (
               <AirplaneTilt size={size.icon} color={colors.ink2} />
             ) : (
               <Image source={coverOf(trip)} contentFit="cover" recyclingKey={trip.id} style={StyleSheet.absoluteFill} />
@@ -186,10 +197,10 @@ function TripRow({ trip, doubt, onOpen, onToggle, onFix }: TripRowProps) {
         <View style={styles.doubt}>
           <View style={styles.dot} />
           <Text type="footnote" color="ink2" style={styles.fill}>
-            {why(doubt)}
+            {why(doubt, trip)}
           </Text>
           <Pressable accessibilityRole="button" hitSlop={space.s12} onPress={() => onFix(doubt)}>
-            <Text type="footnoteStrong">{doubt.kind === 'layover' ? 'Remove' : 'Merge'}</Text>
+            <Text type="footnoteStrong">{doubt.kind === 'near-miss' ? 'Add' : 'Merge'}</Text>
           </Pressable>
         </View>
       )}
@@ -197,8 +208,12 @@ function TripRow({ trip, doubt, onOpen, onToggle, onFix }: TripRowProps) {
   );
 }
 
-function why(doubt: Doubt): string {
-  if (doubt.kind === 'layover') return `${howMany(doubt.photos, 'photo')} in one day. A layover?`;
+function why(doubt: Doubt, trip: FoundTrip): string {
+  if (doubt.kind === 'near-miss') {
+    if (doubt.isLayover) return `${howMany(photosOf(trip), 'photo')} in one day. A layover?`;
+    if (doubt.why === 'no-night') return 'Photos on one day only. Did you stay the night?';
+    return `${howMany(lengthOf(trip) - 1, 'night')}, ${howMany(milesAway(trip), 'mile')} from ${trip.from.name}. A trip?`;
+  }
   const { daysApart } = doubt;
   const starts = daysApart === 0 ? 'Starts the day' : daysApart === 1 ? 'Starts the day after' : `Starts ${daysApart} days after`;
   return `${starts} ${nameOf(doubt.with)} ends. One trip?`;

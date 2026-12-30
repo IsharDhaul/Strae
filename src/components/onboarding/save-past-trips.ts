@@ -1,6 +1,9 @@
 import { addPastTrips, removePastTrip } from '@/lib/data/globe';
-import { toSend, type FoundTrip } from '@/lib/photo-import/trips';
+import { addStartedFrom, getHomes } from '@/lib/home';
+import { homeThen } from '@/lib/homes';
+import { firstDay, toSend, type FoundTrip } from '@/lib/photo-import/trips';
 import type { City } from '@/lib/cities';
+import { myId } from '@/lib/request';
 import type { NewPastTrip } from '@/lib/shapes';
 
 /** The server takes this many at once. */
@@ -21,8 +24,9 @@ export async function savePastTrips(
     old = old.filter((each) => each !== id);
     remember(old);
   }
+  const kept = trips.filter(({ isOn }) => isOn);
   const all: NewPastTrip[] = [
-    ...trips.filter(({ isOn }) => isOn).map(toSend),
+    ...kept.map(toSend),
     // A place with no dates: its days away can't be known, so they are left empty and not zero.
     ...places.map((city) => ({
       name: city.name,
@@ -36,4 +40,16 @@ export async function savePastTrips(
     saved.push(...(await addPastTrips(all.slice(from, from + most))).map(({ id }) => id));
     remember([...saved]);
   }
+  await rememberStarts(kept, saved);
+}
+
+/** On this phone only: which home a trip started from, where its month alone would give another. */
+async function rememberStarts(kept: FoundTrip[], saved: string[]) {
+  const id = await myId();
+  const homes = await getHomes(id);
+  if (!homes) return;
+  const starts = kept.flatMap((trip, index) =>
+    trip.from.id === homeThen(homes, firstDay(trip).slice(0, 7)).id ? [] : [[saved[index], trip.from.id] as const],
+  );
+  if (starts.length > 0) await addStartedFrom(id, { trips: Object.fromEntries(starts) });
 }

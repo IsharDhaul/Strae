@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { screenMargin, space } from '@/constants/layout';
 import { useEntry } from '@/hooks/use-entry';
 import { signOut, updateAccount } from '@/lib/data/account';
-import { getPastTrips, removePastTrip } from '@/lib/data/globe';
+import { getPastTrips, removePastTrip, undoPhotoImport } from '@/lib/data/globe';
 import { forgetHome } from '@/lib/home';
 
 // For testing, in development builds only: goes through sign-up again with an account that has
@@ -51,7 +51,7 @@ export default function ReplaySignUpScreen() {
       {account ? (
         <>
           <Text color="ink2">
-            Starts again at “Where is home?” with your real account. Your name and username stay. Home, your
+            Starts again at “Where is home?” with your real account. Your name and username stay. Your homes, your
             answers and who can see your globe are replaced by what you pick this time.
           </Text>
           <Text color="ink2">
@@ -59,6 +59,17 @@ export default function ReplaySignUpScreen() {
             remove them first.
           </Text>
           <Button label="Replay" disabled={working} onPress={() => void run(replay(account.id))} />
+          <Button
+            kind="secondary"
+            label="Remove trips found in photos, then replay"
+            disabled={working}
+            onPress={() =>
+              void run(async () => {
+                await undoPhotoImport();
+                await replay(account.id)();
+              })
+            }
+          />
           <Button
             kind="secondary"
             label={isSure ? 'Yes, remove every past trip' : 'Remove my past trips, then replay'}

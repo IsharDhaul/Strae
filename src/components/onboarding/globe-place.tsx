@@ -10,7 +10,7 @@ import type { globeAt } from './sizes';
 
 export type GlobePlaceProps = Pick<
   GlobeProps,
-  'home' | 'nameHome' | 'newest' | 'names' | 'plane' | 'spin' | 'interactive' | 'move' | 'onTurned'
+  'homes' | 'pastHomes' | 'nameHome' | 'newest' | 'names' | 'plane' | 'spin' | 'interactive' | 'move' | 'onTurned'
 > & {
   at: keyof typeof globeAt;
   data?: GlobeProps['data'];

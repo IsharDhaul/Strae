@@ -47,7 +47,7 @@ const LAYOVER_PHOTOS = 5;
 /** Another country, or this far from the home it started from, needs only one night. */
 const FAR_MILES = 150;
 const NIGHTS = { far: 1, close: 3 };
-/** A home seen in photos this recently is where the trip started. Older than that, the dates decide. */
+/** A home seen in photos this recently is where the trip started. Without one, the dates decide. */
 const SEEN_WITHIN_MS = 14 * DAY_MS;
 /** The database takes no more than this. */
 const LIMITS = { stops: 60, name: 80 };

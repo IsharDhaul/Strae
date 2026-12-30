@@ -5,27 +5,30 @@ import { Counts } from '@/components/onboarding/counts';
 import { GlobePage } from '@/components/onboarding/globe-page';
 import { getMine, type Mine } from '@/components/onboarding/mine';
 import { spins } from '@/components/onboarding/sizes';
-import { useHome } from '@/components/onboarding/use-home';
+import { useHomeRings, useHomes } from '@/components/onboarding/use-home';
 import { useSaveStep } from '@/components/onboarding/use-save-step';
 import { place } from '@/components/onboarding/words';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useEntry } from '@/hooks/use-entry';
 import { getHomeScroll } from '@/lib/data/globe';
+import { getStartedFrom } from '@/lib/home';
 import type { HomeScroll } from '@/lib/shapes';
 
 /** 1.26, the end. The globe is theirs to turn, and entering opens Home. */
 export default function YourGlobeScreen() {
   const { account } = useEntry();
-  const home = useHome();
+  const accountId = account?.id;
+  const homes = useHomes();
+  const rings = useHomeRings(homes);
   const { save, working, problem } = useSaveStep();
   const [mine, setMine] = useState<Mine | null>(null);
   const [standing, setStanding] = useState<HomeScroll['standing']>(null);
 
   useEffect(() => {
-    if (home === undefined) return;
+    if (homes === undefined || !accountId) return;
     let isHere = true;
-    getMine(home).then(
+    getStartedFrom(accountId).then((started) => getMine(homes, started)).then(
       (all) => {
         if (isHere) setMine(all);
       },
@@ -41,13 +44,13 @@ export default function YourGlobeScreen() {
     return () => {
       isHere = false;
     };
-  }, [home]);
+  }, [accountId, homes]);
 
   const isEmpty = mine?.totals.cities === 0;
 
   return (
     <GlobePage
-      globe={{ at: 'end', data: mine?.data, home, facing: mine?.facing, plane: true, names: 0, spin: spins.slow, interactive: true }}
+      globe={{ at: 'end', data: mine?.data, ...rings, facing: mine?.facing, plane: true, names: 0, spin: spins.slow, interactive: true }}
       problem={problem}
       footer={
         <Button label="Enter Strae" working={working} onPress={() => void save({ onboardingStep: 'done' }, () => {})} />

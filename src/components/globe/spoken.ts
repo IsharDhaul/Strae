@@ -9,14 +9,16 @@ function count(number: number, one: string, many: string) {
   return `${number.toLocaleString('en-US')} ${number === 1 ? one : many}`;
 }
 
-export function describeGlobe(counts: GlobeCounts | null): string {
-  if (!counts || counts.cities === 0) return 'Nowhere yet';
+export function describeGlobe(counts: GlobeCounts | null, pastHomes: { name: string }[] = []): string {
+  const lived = pastHomes.map(({ name }) => `lived in ${name}`);
+  if (!counts || counts.cities === 0) return ['Nowhere yet', ...lived].join(', ');
   return [
     count(counts.cities, 'city', 'cities'),
     count(counts.countries, 'country', 'countries'),
     // It can't be known for places added without dates.
     counts.daysAway === null ? 'days away not known' : count(counts.daysAway, 'day away', 'days away'),
     count(Math.round(counts.miles), 'mile', 'miles'),
+    ...lived,
   ].join(', ');
 }
 

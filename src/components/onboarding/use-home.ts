@@ -1,25 +1,26 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useEntry } from '@/hooks/use-entry';
-import type { City } from '@/lib/cities';
-import { getHome } from '@/lib/home';
+import { getHomes } from '@/lib/home';
+import { currentHomes, pastHomes, type Homes } from '@/lib/homes';
 
-/** The person's own home, read from this phone. Undefined while it is being read. */
-export function useHome(): City | null | undefined {
+/** The person's own homes, past ones too, read from this phone. Undefined while they are being read. */
+export function useHomes(): Homes | null | undefined {
   const id = useEntry().account?.id;
-  const [home, setHome] = useState<City | null | undefined>(undefined);
+  const [homes, setHomes] = useState<Homes | null | undefined>(undefined);
   useFocusEffect(
     useCallback(() => {
       if (!id) return;
       let isHere = true;
-      getHome(id).then(
-        (city) => {
-          if (isHere) setHome(city);
+      getHomes(id).then(
+        (found) => {
+          // The same homes stay the same object, so coming back to a screen starts nothing again.
+          if (isHere) setHomes((old) => (old && JSON.stringify(old) === JSON.stringify(found) ? old : found));
         },
         (error) => {
           console.warn('Home could not be read', error);
-          if (isHere) setHome(null);
+          if (isHere) setHomes(null);
         },
       );
       return () => {
@@ -27,5 +28,10 @@ export function useHome(): City | null | undefined {
       };
     }, [id]),
   );
-  return home;
+  return homes;
+}
+
+/** The rings for the globe. Only ever for the person's own (PRD rule 20). */
+export function useHomeRings(homes: Homes | null | undefined) {
+  return useMemo(() => (homes ? { homes: currentHomes(homes), pastHomes: pastHomes(homes) } : {}), [homes]);
 }

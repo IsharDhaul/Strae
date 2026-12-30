@@ -33,6 +33,7 @@ import { colors } from '@/constants/colors';
 import { dock, radius, screenMargin, size, space } from '@/constants/layout';
 import { joinTrip } from '@/lib/data/trips';
 import { today } from '@/lib/dates';
+import { currentHomes, pastHomes } from '@/lib/homes';
 import { forgetInvite, onInviteKept } from '@/lib/pending-invite';
 import type { City } from '@/lib/shapes';
 
@@ -82,6 +83,8 @@ function HomeView({ load, sample }: HomeViewProps) {
     () => (picked && data?.trips.find((trip) => trip.stops.some((stop) => stop.city.id === picked.id))) || null,
     [data, picked],
   );
+  const homes = data?.starts?.homes;
+  const marks = useMemo(() => homes && { homes: currentHomes(homes), pastHomes: pastHomes(homes) }, [homes]);
   // While a place is open its trip is the only route, so it stands out.
   const shownData = useMemo(() => {
     if (!globeData || !isPlaceOpen || !pickedTrip) return globeData;
@@ -158,7 +161,8 @@ function HomeView({ load, sample }: HomeViewProps) {
           <View style={{ height: globeHeight }}>
             <Globe
               data={shownData}
-              home={data.home}
+              homes={marks?.homes}
+              pastHomes={marks?.pastHomes}
               width={width}
               height={globeHeight}
               radius={width * globeShape.radius}

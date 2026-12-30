@@ -42,7 +42,7 @@ export default function WithAndPaceScreen() {
   const { data, facing } = useMemo(() => {
     const spots = new Set(answers.filter(({ value }) => chosen?.includes(value)).flatMap(({ places }) => places));
     const places = [...spots].map(lit);
-    return { data: globeOf(places.map((city) => ({ id: `${city.id}`, cities: [city] })), null), facing: bestView(places) };
+    return { data: globeOf(places.map((city) => ({ id: `${city.id}`, cities: [city] }))), facing: bestView(places) };
   }, [chosen]);
 
   const next = () => router.push('/photo-access');

@@ -3,7 +3,7 @@
 
 import { citiesWithin, milesBetween, type City } from './cities';
 import metros from './cities/metros.json' with { type: 'json' };
-import type { Month } from './shapes';
+import type { Day, Month } from './shapes';
 
 /** Nothing this close to home is counted or shown (PRD rule 20). */
 export const MILES_AROUND_HOME = 50;
@@ -12,50 +12,54 @@ const thousandsAround: Record<string, number | undefined> = metros;
 
 type Point = { latitude: number; longitude: number };
 
-/** Months are rough and both count in full. No `from` is always, and no `to` is still. */
+/** Months are rough and both count in full. No `to` means they live there now. */
 export type OtherHome = { city: City; from: Month | null; to: Month | null };
 
 export type Homes = {
-  /** Where they live now */
+  /** The first of their current homes */
   main: City;
-  /** When they moved there. Null is always, so visits there while living elsewhere are not trips */
-  since: Month | null;
-  /** Past homes, and a second one they have now */
+  /** Past homes, and at most one more that they have now */
   others: OtherHome[];
 };
 
-const covers = ({ from, to }: OtherHome, month: Month) => (from === null || from <= month) && (to === null || month <= to);
-
-/** The homes they have now. */
+/** The one or two homes they have now, the main one first. */
 export function currentHomes({ main, others }: Homes): City[] {
   return [main, ...others.filter(({ to }) => to === null).map(({ city }) => city)];
 }
 
-/** Every home they had in a month. No month is now. */
+const pastHomesIn = ({ others }: Homes, month: Month | null) =>
+  others.filter(
+    ({ from, to }) => month !== null && to !== null && (from === null || from <= month) && month <= to,
+  );
+
+/** Every home that hides what is near it in a month: the ones they have now always do (PRD section 6.5). */
 export function homesAt(homes: Homes, month: Month | null): City[] {
-  if (month === null) return currentHomes(homes);
-  const others = homes.others.filter((home) => covers(home, month)).map(({ city }) => city);
-  // With nothing known for that month, the home they have now is the best guess.
-  return homes.since === null || homes.since <= month || others.length === 0 ? [homes.main, ...others] : others;
+  return [...currentHomes(homes), ...pastHomesIn(homes, month).map(({ city }) => city)];
 }
 
-/**
- * The home a trip in that month started from, when only the month is known. Someone living abroad for
- * a while started there, even though their usual home was still theirs.
- */
+/** The home a trip in that month started from, when nothing else says. Where they had moved last, or the main one. */
 export function homeThen(homes: Homes, month: Month | null): City {
-  if (month === null) return homes.main;
-  const past = homes.others
-    .filter((home) => home.to !== null && covers(home, month))
-    .sort((a, b) => (b.from ?? '').localeCompare(a.from ?? ''));
-  return past[0]?.city ?? homesAt(homes, month)[0];
+  const [latest] = pastHomesIn(homes, month).sort((a, b) => (b.from ?? '').localeCompare(a.from ?? ''));
+  return latest?.city ?? homes.main;
 }
 
-/** The city miles and Home's routes start from in that month. `mainCity` is the one for now, which they may have picked. */
-export function mainCityThen(homes: Homes, mainCity: City, month: Month | null): City {
-  const home = homeThen(homes, month);
-  return home.id === homes.main.id ? mainCity : mainCityNear(home);
+/** The homes journeys started from, by city ID, where the dates alone would give another one. */
+export type StartedFrom = {
+  /** By the past trip's ID */
+  trips: Record<string, number | undefined>;
+  /** By the day the app was opened in the first city, for journeys counted by themselves */
+  days: Record<Day, number | undefined>;
+};
+
+/** The home a journey started from: the one the phone noted, or else the one the dates give. */
+export function startOf(homes: Homes, { trips, days }: StartedFrom, journey: string, month: Month | null): City {
+  const id = trips[journey] ?? days[journey];
+  return homesAt(homes, month).find((home) => home.id === id) ?? homeThen(homes, month);
 }
+
+/** The city miles and Home's routes start from. `mainCity` is the one for their main home, which they may have picked. */
+export const mainCityOf = (homes: Homes, mainCity: City, home: City): City =>
+  home.id === homes.main.id ? mainCity : mainCityNear(home);
 
 export const isNearAny = (homes: City[], place: Point) =>
   homes.some((home) => milesBetween(home, place) <= MILES_AROUND_HOME);

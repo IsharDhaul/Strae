@@ -18,10 +18,12 @@ export type GlobeProps = {
   /** Null for a bare globe, such as the one behind the welcome screen */
   data: Pick<GlobeData, 'counts' | 'lights' | 'rings' | 'routes'> | null;
   /**
-   * Where the tide ring goes. Only ever pass the signed-in person's own home, read from their
-   * phone: nobody else may see it (PRD rule 20).
+   * Where the tide rings go: the homes they have now, the main one first. Only ever pass the signed-in
+   * person's own, read from their phone: nobody else may see them (PRD rule 20).
    */
-  home?: Place | null;
+  homes?: Place[];
+  /** Past homes, marked as lived in. Only their own, like `homes` */
+  pastHomes?: (Place & { name: string })[];
   width: number;
   height: number;
   /** Half the globe's width. Left out, it nearly fills the space */
@@ -42,7 +44,7 @@ export type GlobeProps = {
   newest?: string;
   /** The most names shown at once */
   names?: number;
-  /** Writes "Home" under the home ring */
+  /** Writes "Home" beside the main home's ring */
   nameHome?: boolean;
   /** False on a screen nobody can see, to save the battery */
   active?: boolean;

@@ -18,12 +18,6 @@ export type LivedPlace = {
   why: 'lived' | 'often';
 };
 
-export type Lived = {
-  places: LivedPlace[];
-  /** When they seem to have moved to the home they have now. Null when nothing says they moved */
-  since: Month | null;
-};
-
 /** About a university term, and longer than nearly any holiday. */
 const LEAST = { weeks: 8, days: 60 };
 /** A summer back with family doesn't end a stay. */
@@ -33,8 +27,6 @@ const LEAST_SHARE = 0.25;
 /** A short visit this long before moving in, or after moving out, is not part of living there. */
 const VISIT = { apartWeeks: 4, weeks: 3 };
 const STILL_THERE_DAYS = 60;
-/** Shorter than this, someone was away for a while and didn't move house. */
-const MOVED_AFTER_DAYS = 240;
 /** Regular visits over the last year. */
 const OFTEN = { months: 6, days: 12 };
 
@@ -43,33 +35,27 @@ const dayNumber = (day: Day) => Date.parse(day) / DAY_MS;
 const monthOf = (day: number): Month => new Date(day * DAY_MS).toISOString().slice(0, 7);
 const weekOf = (day: number) => Math.floor((day + 3) / 7);
 
-const nothing: Lived = { places: [], since: null };
-
-export function findLived(photos: Photo[], main: City, nameCity: NameCity): Lived {
+/** Oldest first. `main` is the home they already gave, which is never suggested. */
+export function findLived(photos: Photo[], main: City, nameCity: NameCity): LivedPlace[] {
   const areaOfDay = areasByDay(photos, main, nameCity);
-  if (areaOfDay.size === 0) return nothing;
+  if (areaOfDay.size === 0) return [];
   const days = [...areaOfDay].sort(([a], [b]) => a - b);
   const newest = days[days.length - 1][0];
   const weeksOf = leadingWeeks(days);
 
   const areas = [...new Set(areaOfDay.values())];
-  const staysIn = (area: City) => findStays(area, weeksOf.get(area) ?? [], days);
   const here = areas.find(({ id }) => id === main.id);
-  const mainDays = days.filter(([, area]) => area === here).map(([day]) => day);
   const mainWeeks = (here && weeksOf.get(here)) ?? [];
 
   const places: LivedPlace[] = [];
-  let left: Stay | null = null;
   for (const area of areas) {
     if (area === here) continue;
-    const stays = staysIn(area);
+    const stays = findStays(area, weeksOf.get(area) ?? [], days);
     for (const stay of stays) {
       // Someone who has just moved home was in the old place only weeks ago.
       const hasMovedOn = mainWeeks.filter((week) => week > weekOf(stay.last)).length >= VISIT.weeks;
       const isStill = newest - stay.last <= STILL_THERE_DAYS && !hasMovedOn;
       places.push({ city: area, from: monthOf(stay.first), to: isStill ? null : monthOf(stay.last), why: 'lived' });
-      const isMove = !isStill && stay.last - stay.first >= MOVED_AFTER_DAYS;
-      if (isMove && (left === null || stay.last > left.last)) left = stay;
     }
     if (stays.length > 0) continue;
     const lately = days.filter(([day, where]) => where === area && newest - day < 365).map(([day]) => day);
@@ -77,15 +63,7 @@ export function findLived(photos: Photo[], main: City, nameCity: NameCity): Live
       places.push({ city: area, from: monthOf(lately[0]), to: null, why: 'often' });
     }
   }
-  places.sort((a, b) => a.from.localeCompare(b.from));
-  return { places, since: left && here ? movedHere(left, staysIn(here), mainDays) : null };
-}
-
-/** Only when they never lived in the home they have now until about when they left the last one. */
-function movedHere(left: Stay, stays: Stay[], mainDays: number[]): Month | null {
-  const first = stays[0]?.first ?? mainDays.find((day) => day > left.last);
-  if (first === undefined || first < left.last - STILL_THERE_DAYS) return null;
-  return monthOf(first);
+  return places.sort((a, b) => a.from.localeCompare(b.from));
 }
 
 /** Cities within 50 miles of each other are one area, named after the one with the most days. */

@@ -7,9 +7,10 @@ import { Counts } from '@/components/onboarding/counts';
 import { useDraft } from '@/components/onboarding/draft';
 import { bestView, globeOf, tripsOnGlobe } from '@/components/onboarding/globe-data';
 import { GlobePage } from '@/components/onboarding/globe-page';
+import { LivedStep } from '@/components/onboarding/lived-step';
 import { savePastTrips } from '@/components/onboarding/save-past-trips';
 import { count, progress } from '@/components/onboarding/sizes';
-import { useHome } from '@/components/onboarding/use-home';
+import { useHomeRings, useHomes } from '@/components/onboarding/use-home';
 import { usePhotoImport } from '@/components/onboarding/use-photo-import';
 import { useSaveStep } from '@/components/onboarding/use-save-step';
 import { howMany, monthOf } from '@/components/onboarding/words';
@@ -21,35 +22,40 @@ import { timings } from '@/constants/motion';
 import { chooseMorePhotos } from '@/lib/photo-import/library';
 import { countsOf, firstDay, lengthOf, nameOf, photosOf, stopsOf } from '@/lib/photo-import/trips';
 
-/** 1.15, 1.16 and 1.21: trips appear one by one as the photos are read, then what was found. */
+/** 1.15, 1.16 and 1.21: the photos are read, trips appear one by one, then what was found. Between them it asks about places lived in. */
 export default function PhotoImportScreen() {
-  const home = useHome();
+  const saved = useHomes();
   const { draft, change } = useDraft();
   const { save, working, problem } = useSaveStep();
-  const found = usePhotoImport(home, (trips) => change({ trips }));
-  const { phase, access, total, read, skipped, hurry, again } = found;
+  const found = usePhotoImport(saved, (trips) => change({ trips }));
+  const { phase, access, total, read, skipped, hurry, again, ask, answer } = found;
+  const homes = found.homes ?? saved;
+  const rings = useHomeRings(homes);
   const isLimited = access === 'limited';
   // The review may have changed them since.
-  const trips = phase === 'done' ? draft.trips : found.trips;
-  const newest = phase === 'reading' ? trips[trips.length - 1] : undefined;
+  const all = phase === 'done' ? draft.trips : found.trips;
+  const trips = useMemo(() => all.filter(({ isOn }) => isOn), [all]);
+  const nearMisses = all.length - trips.length;
+  const newest = phase === 'showing' ? trips[trips.length - 1] : undefined;
 
   const { data, facing, counts } = useMemo(
     () => ({
-      data: globeOf(tripsOnGlobe(trips), home ?? null),
+      data: globeOf(tripsOnGlobe(trips)),
       facing: newest
         ? bestView(stopsOf(newest).map(({ city }) => city))
         : trips.length > 0
-          ? bestView([...(home ? [home] : []), ...trips.flatMap((trip) => stopsOf(trip).map(({ city }) => city))])
-          : (home ?? null),
+          ? bestView([...(rings.homes ?? []), ...trips.flatMap((trip) => stopsOf(trip).map(({ city }) => city))])
+          : (homes?.main ?? null),
       counts: countsOf(trips),
     }),
-    [home, newest, trips],
+    [homes, newest, rings, trips],
   );
 
   const stopWatching = useRef<(() => void) | null>(null);
   useEffect(() => () => stopWatching.current?.(), []);
 
-  if (home === null) return <Redirect href="/home-area" />;
+  if (saved === null) return <Redirect href="/home-area" />;
+  if (phase === 'asking' && homes) return <LivedStep homes={homes} found={found.lived} onDone={answer} />;
 
   const byHand = () => router.push('/places-by-hand');
   const finish = () =>
@@ -58,7 +64,7 @@ export default function PhotoImportScreen() {
     );
 
   const footer =
-    phase === 'reading' ? undefined : phase === 'failed' ? (
+    phase === 'reading' || phase === 'showing' ? undefined : phase === 'failed' ? (
       <>
         <Button label="Try again" onPress={again} />
         <Button kind="text" label="Add places by hand" onPress={byHand} />
@@ -76,8 +82,11 @@ export default function PhotoImportScreen() {
         />
         <Button kind="text" label="Add places by hand" onPress={byHand} />
       </>
-    ) : trips.length > 0 ? (
-      <Button label="Review them" onPress={() => router.push('/review-trips')} />
+    ) : all.length > 0 ? (
+      <>
+        <Button label="Review them" onPress={() => router.push('/review-trips')} />
+        <Button kind="text" label="Places you’ve lived" onPress={ask} />
+      </>
     ) : (
       <>
         <Button label="Add places by hand" onPress={byHand} />
@@ -90,15 +99,15 @@ export default function PhotoImportScreen() {
       globe={{
         at: 'high',
         data,
-        home,
+        ...rings,
         facing,
-        // While photos are read, each new route draws itself. The plane follows once they are all in.
+        // While trips appear, each new route draws itself. The plane follows once they are all in.
         plane: phase === 'done',
         newest: newest?.id,
         names: newest ? 3 : isLimited ? 5 : 0,
       }}
       done={0.94}
-      canGoBack={phase !== 'reading' && (isLimited || trips.length === 0)}
+      canGoBack={(phase === 'done' || phase === 'failed') && (isLimited || all.length === 0)}
       problem={problem}
       footer={footer}>
       {phase === 'failed' ? (
@@ -114,7 +123,7 @@ export default function PhotoImportScreen() {
                     ? `${howMany(trips.length, 'trip')} from ${howMany(total, 'photo')}`
                     : `${howMany(trips.length, 'trip')} found`
               }
-              says={isLimited && trips.length > 0 ? undefined : whatWasSkipped(skipped)}
+              says={isLimited && trips.length > 0 ? undefined : [nearMisses > 0 && `${nearMisses.toLocaleString('en-US')} more to check.`, whatWasSkipped(skipped)].filter(Boolean).join(' ')}
             />
           ) : newest ? (
             <Words
@@ -123,7 +132,7 @@ export default function PhotoImportScreen() {
               says={[monthOf(firstDay(newest)), howMany(lengthOf(newest), 'day'), howMany(photosOf(newest), 'photo')].join(' · ')}
             />
           ) : (
-            <Words title="Reading dates and places" says="Oldest first" />
+            <Words title={phase === 'showing' ? 'Finding your trips' : 'Reading dates and places'} says="Oldest first" />
           )}
           <Counts {...counts} />
           {phase === 'reading' && (
@@ -148,7 +157,7 @@ export default function PhotoImportScreen() {
     </GlobePage>
   );
 
-  if (phase !== 'reading') return page;
+  if (phase !== 'showing') return page;
   // Any reveal can be skipped with a tap (DESIGN.md section 6).
   return (
     <Pressable accessible={false} onPress={hurry} style={styles.fill}>
