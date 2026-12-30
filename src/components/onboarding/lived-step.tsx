@@ -88,7 +88,7 @@ export function LivedStep({ homes, found, onDone }: LivedStepProps) {
                 accessibilityLabel={`${place.city.name}, ${when}`}
                 accessibilityHint="Changes the city or the dates"
                 onPress={() => edit(place)}
-                style={[styles.words, !place.isOn && styles.off]}>
+                style={styles.words}>
                 <Text type="headline">{place.city.name}</Text>
                 <Text type="subhead" color="ink2">
                   {when}
@@ -173,8 +173,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: size.row,
     paddingVertical: space.s8,
-  },
-  off: {
-    opacity: 0.5,
   },
 });

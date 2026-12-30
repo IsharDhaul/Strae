@@ -166,7 +166,8 @@ function TripRow({ trip, doubt, onOpen, onToggle, onFix }: TripRowProps) {
           accessibilityLabel={`${name}, ${dates}, ${facts}`}
           accessibilityHint="Changes this trip"
           onPress={onOpen}
-          style={[styles.row, styles.fill, !trip.isOn && styles.off]}>
+          // A near miss starts unticked and still has to be read, so it isn't dimmed.
+          style={[styles.row, styles.fill, !trip.isOn && !trip.nearMiss && styles.off]}>
           <View style={styles.picture}>
             {doubt?.kind === 'near-miss' && doubt.isLayover ? (
               <AirplaneTilt size={size.icon} color={colors.ink2} />
