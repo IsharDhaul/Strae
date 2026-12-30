@@ -60,8 +60,8 @@ export const sampleGlobe: Globe = {
 /** Only the Portugal trip came after joining, so only it counts. */
 export const sampleMiles: MilesLeg[] = [{ from: porto, to: lisbon, miles: 170, mode: 'train', loggedOn: dayFromNow(-9) }];
 export const sampleMainCityLegs: MainCityLeg[] = [
-  { direction: 'out', city: porto, mode: 'plane', loggedOn: dayFromNow(-9) },
-  { direction: 'back', city: lisbon, mode: null, loggedOn: dayFromNow(-9) },
+  { direction: 'out', city: porto, mode: 'plane', loggedOn: dayFromNow(-9), journey: 'sample', month: dayFromNow(-9).slice(0, 7) },
+  { direction: 'back', city: lisbon, mode: null, loggedOn: dayFromNow(-9), journey: 'sample', month: dayFromNow(-9).slice(0, 7) },
 ];
 /** As if the phone had worked it out. The real one is saved on the phone and nowhere else. */
 export const sampleMainCity: MainCity = { city: oaxaca, isChosen: false };

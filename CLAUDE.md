@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-Many screens are built and run on an iPhone: sign-up to the username, the globe, Reels, Trips, a trip, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting uploads nothing, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+Many screens are built and run on an iPhone: sign-up to the username, the globe, Reels, Trips, a trip, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting a clip works on a private copy but is not deployed, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -60,6 +60,7 @@ Clips come mainly from Strae shorts, made by our own automated builder (PRD sect
 | `src/app/` | Screens only. Every file here becomes a route | Ishar |
 | `src/components/`, `src/hooks/`, `src/constants/` | Reusable screen parts, hooks and theme values | Ishar |
 | `src/lib/` | Code that talks to Supabase and other services | Shared |
+| `modules/` | Our own native code in Swift. A change here needs a new build | Shared |
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
 | `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import, opening hours | Ishaan |
@@ -78,6 +79,7 @@ npx expo start       # start the dev server, then open Strae's development build
 npm run ios          # open it in the iPhone simulator. Needs Xcode
 npm run typecheck
 npm run lint
+npm test                 # the photo import against made-up photo libraries
 npm run db -- start      # a private copy of the database, with sample people. Needs Docker
 npm run db -- db reset   # rebuild that copy after pulling a new migration
 npm run db -- test db    # the database tests, against that copy
@@ -86,7 +88,7 @@ npm run db:types         # after changing a table
 
 `pipeline/` and `site/` have their own packages and commands, listed in the `README.md` of each.
 
-The app has no test command yet. Add it here when it exists. `supabase/README.md` explains the private copy.
+`supabase/README.md` explains the private copy.
 
 ## Hard rules
 
@@ -125,7 +127,7 @@ Everything else, do it and say so afterwards. That includes adding free packages
 
 **Data shapes:** `src/lib/database-types.ts` is generated from the tables, so never edit it by hand. Whoever changes a table regenerates it in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
 
-**Tests:** write them alongside these two when they are built. Other code does not need tests yet.
+**Tests:** the photo import has some, in `src/lib/photo-import/`; run them when you change homes, trips or miles. Write them alongside these two when they are built. Other code does not need tests yet.
 - The itinerary validator rejects closed venues, impossible travel times, blown budgets and places not in our database.
 - Commission, revenue and creator earnings cannot reach feed ranking or the trip agent.
 

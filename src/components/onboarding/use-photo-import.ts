@@ -1,23 +1,28 @@
-// Reads the photo library and hands over the trips one at a time, slowly enough to watch. Reading
-// is much quicker than showing, so trips wait in a line.
+// Reads the whole photo library first, asks about places someone seems to have lived, and only then
+// works out the trips. They are shown one at a time, slowly enough to watch.
 
 import { selectionAsync } from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
-import type { City } from '@/lib/cities';
+import { isNearAny, type Homes, type OtherHome } from '@/lib/homes';
 import { askForPhotos, readPhotos, type PhotoAccess } from '@/lib/photo-import/library';
-import { makeTripFinder, type FoundTrip } from '@/lib/photo-import/trips';
+import { findLived, type LivedPlace } from '@/lib/photo-import/lived';
+import { makeCityNamer, type Photo } from '@/lib/photo-import/photo';
+import { findTrips, type Found, type FoundTrip } from '@/lib/photo-import/trips';
 
 type Import = {
-  phase: 'reading' | 'done' | 'failed';
+  phase: 'reading' | 'asking' | 'showing' | 'done' | 'failed';
   access: PhotoAccess;
   total: number;
-  /** Photos read by the time the newest trip was found */
   read: number;
-  /** Oldest first */
+  /** Places to ask about, when `phase` is `asking` */
+  lived: LivedPlace[];
+  /** What the trips are worked out from, once that is known */
+  homes: Homes | null;
+  /** Oldest first, and near misses too once `phase` is `done` */
   trips: FoundTrip[];
-  skipped: { nearHome: number; withoutPlace: number };
+  skipped: Found['skipped'];
 };
 
 const nothing: Import = {
@@ -25,6 +30,8 @@ const nothing: Import = {
   access: 'all',
   total: 0,
   read: 0,
+  lived: [],
+  homes: null,
   trips: [],
   skipped: { nearHome: 0, withoutPlace: 0 },
 };
@@ -33,74 +40,82 @@ const nothing: Import = {
 const paceMs = (waiting: number) => (waiting < 5 ? 1500 : waiting < 12 ? 900 : 350);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function usePhotoImport(home: City | null | undefined, onDone: (trips: FoundTrip[]) => void) {
+export function usePhotoImport(saved: Homes | null | undefined, onDone: (trips: FoundTrip[]) => void) {
   const [state, setState] = useState(nothing);
   const [run, setRun] = useState(0);
+  const [nameCity] = useState(makeCityNamer);
+  const photos = useRef<Photo[]>([]);
   const isHurried = useRef(false);
-  const done = useRef(onDone);
+  // `saved` is only read again when the screen is opened, so the newest answer is kept here too.
+  const answered = useRef<OtherHome[] | null>(null);
+  const latest = useRef({ saved, onDone });
   useEffect(() => {
-    done.current = onDone;
-  }, [onDone]);
+    latest.current = { saved, onDone };
+  }, [saved, onDone]);
 
+  const mainId = saved?.main.id;
   useEffect(() => {
-    if (!home) return;
+    if (mainId === undefined) return;
     let isHere = true;
-    const change = (changes: Partial<Import>) => {
-      if (isHere) setState((old) => ({ ...old, ...changes }));
-    };
-    const line: { trip: FoundTrip; read: number }[] = [];
-    let isRead = false;
-    isHurried.current = false;
-
     const read = async () => {
       const access = await askForPhotos();
-      change({ ...nothing, access });
-      const finder = makeTripFinder(home);
-      let count = 0;
-      for await (const { photos, total } of readPhotos()) {
-        if (!isHere) return;
-        for (const photo of photos) {
-          count += 1;
-          const trip = finder.add(photo);
-          if (trip) line.push({ trip, read: count });
-        }
-        change({ total, skipped: { ...finder.skipped }, ...(line.length === 0 ? { read: count } : {}) });
-      }
-      const last = finder.finish();
-      if (last) line.push({ trip: last, read: count });
-      isRead = true;
-    };
-
-    const show = async () => {
-      const trips: FoundTrip[] = [];
-      while (isHere && !(isRead && line.length === 0)) {
-        const next = line.shift();
-        if (!next) {
-          await wait(50);
-          continue;
-        }
-        trips.push(next.trip);
-        if (isHurried.current) continue;
-        change({ trips: [...trips], read: next.read });
-        if (Platform.OS !== 'web') void selectionAsync();
-        // A tap hurries it, and shouldn't have to wait for the trip on screen.
-        const until = Date.now() + paceMs(line.length);
-        while (isHere && !isHurried.current && Date.now() < until) await wait(50);
-      }
       if (!isHere) return;
-      setState((old) => ({ ...old, trips, read: old.total, phase: 'done' }));
-      done.current(trips);
+      setState({ ...nothing, access });
+      const all: Photo[] = [];
+      for await (const { photos: page, total } of readPhotos()) {
+        if (!isHere) return;
+        for (const photo of page) {
+          all.push(photo);
+          // Named as they arrive, so nothing after this makes anyone wait.
+          if (photo.place) nameCity(photo.place);
+        }
+        setState((old) => ({ ...old, total, read: all.length }));
+      }
+      const known = latest.current.saved;
+      if (!isHere || !known) return;
+      const homes = answered.current ? { ...known, others: answered.current } : known;
+      photos.current = all;
+      const told = homes.others.map(({ city }) => city);
+      const lived = findLived(all, homes.main, nameCity).filter(({ city }) => !isNearAny(told, city));
+      setState((old) => ({ ...old, homes, lived, phase: lived.length > 0 ? 'asking' : 'showing' }));
     };
-
-    Promise.all([read(), show()]).catch((error) => {
+    read().catch((error) => {
       console.warn('The photos could not be read', error);
-      change({ phase: 'failed' });
-      isHere = false;
+      if (isHere) setState((old) => ({ ...old, phase: 'failed' }));
     });
     return () => {
       isHere = false;
     };
-  }, [home, run]);
+  }, [mainId, nameCity, run]);
+
+  const { phase, homes } = state;
+  useEffect(() => {
+    if (phase !== 'showing' || !homes) return;
+    let isHere = true;
+    isHurried.current = false;
+    const show = async () => {
+      const { trips, skipped } = findTrips(photos.current, homes, nameCity);
+      setState((old) => ({ ...old, skipped, trips: [] }));
+      const line = trips.filter(({ isOn }) => isOn);
+      for (let shown = 1; shown <= line.length && isHere && !isHurried.current; shown += 1) {
+        setState((old) => ({ ...old, trips: line.slice(0, shown) }));
+        if (Platform.OS !== 'web') void selectionAsync();
+        // A tap hurries it, and shouldn't have to wait for the trip on screen.
+        const until = Date.now() + paceMs(line.length - shown);
+        while (isHere && !isHurried.current && Date.now() < until) await wait(50);
+      }
+      if (!isHere) return;
+      setState((old) => ({ ...old, trips, phase: 'done' }));
+      latest.current.onDone(trips);
+    };
+    show().catch((error) => {
+      console.warn('The trips could not be worked out', error);
+      if (isHere) setState((old) => ({ ...old, phase: 'failed' }));
+    });
+    return () => {
+      isHere = false;
+    };
+  }, [homes, nameCity, phase]);
 
   const hurry = useCallback(() => {
     isHurried.current = true;
@@ -109,5 +124,11 @@ export function usePhotoImport(home: City | null | undefined, onDone: (trips: Fo
     setState(nothing);
     setRun((old) => old + 1);
   }, []);
-  return { ...state, hurry, again };
+  /** Opens the question about places lived in, with what they said before. */
+  const ask = useCallback(() => setState((old) => ({ ...old, lived: [], phase: 'asking' })), []);
+  const answer = useCallback((others: OtherHome[]) => {
+    answered.current = others;
+    setState((old) => (old.homes ? { ...old, homes: { ...old.homes, others }, phase: 'showing' } : old));
+  }, []);
+  return { ...state, hurry, again, ask, answer };
 }

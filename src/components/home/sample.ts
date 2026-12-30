@@ -1,7 +1,8 @@
 // Made-up Home for looking at both of its states on a phone, without friends or past trips. Only a
 // development build has it: open strae://home?sample=trips, ?sample=first-day or ?sample=empty.
 
-import { allMileRows, type HomeData } from '@/components/home/data';
+import type { HomeData } from '@/components/home/data';
+import { allMileRows } from '@/components/home/journeys';
 import { findCity } from '@/lib/cities';
 import { today } from '@/lib/dates';
 import { dayFromNow, monthsAgo } from '@/lib/sample/tools';
@@ -82,11 +83,12 @@ function build(name: SampleName): HomeData {
   const legs: Miles = { total: 0, legs: [], mainCityLegs: [] };
   if (name === 'trips') {
     legs.mainCityLegs = [
-      { direction: 'out', city: newYork, mode: 'train', loggedOn },
-      { direction: 'back', city: newYork, mode: null, loggedOn },
+      { direction: 'out', city: newYork, mode: 'train', loggedOn, journey: 'sample', month: loggedOn.slice(0, 7) },
+      { direction: 'back', city: newYork, mode: null, loggedOn, journey: 'sample', month: loggedOn.slice(0, 7) },
     ];
   }
-  const mileRows = allMileRows(legs, boston, boston);
+  const starts = { homes: { main: boston, others: [] }, mainCity: boston, started: { trips: {}, days: {} } };
+  const mileRows = allMileRows(legs, starts);
   const daysAway = trips.reduce((sum, past) => sum + (past.days ?? 0), 0);
   const nextStart = dayFromNow(51);
 
@@ -140,8 +142,7 @@ function build(name: SampleName): HomeData {
     },
     mileRows,
     miles: mileRows.reduce((sum, leg) => sum + leg.miles, 0),
-    home: boston,
-    mainCity: boston,
+    starts,
     next:
       name === 'trips'
         ? {

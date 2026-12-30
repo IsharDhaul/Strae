@@ -381,9 +381,18 @@ export type MilesLeg = { from: City; to: City; miles: number; mode: TransportMod
 
 /**
  * From the user's main city to a trip's first city, or back from its last. The phone fills in the
- * distance. `mode` is always null on the way back, because nobody is asked.
+ * distance. `mode` is always null on the way back, because nobody is asked. `month` is when they
+ * traveled, so the phone can tell where they lived then. `journey` is the past trip's ID, or the day
+ * it started when the app counted it by itself.
  */
-export type MainCityLeg = { direction: 'out' | 'back'; city: City; mode: TransportMode | null; loggedOn: Day };
+export type MainCityLeg = {
+  direction: 'out' | 'back';
+  city: City;
+  mode: TransportMode | null;
+  loggedOn: Day;
+  journey: string;
+  month: Month | null;
+};
 
 /**
  * Lives on the phone and never goes to the server, because it hints at where home is (PRD rule 20).

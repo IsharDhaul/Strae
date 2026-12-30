@@ -12,8 +12,8 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { sheet, size, space } from '@/constants/layout';
-import { milesBetween, type City } from '@/lib/cities';
-import { MILES_AROUND_HOME } from '@/lib/home';
+import type { City } from '@/lib/cities';
+import { homesAt, isNearAny, type Homes } from '@/lib/homes';
 import {
   firstDay,
   lastDay,
@@ -36,7 +36,7 @@ type TripSheetProps = {
   visible: boolean;
   /** Oldest first */
   trips: FoundTrip[];
-  home: City | null;
+  homes: Homes | null;
   onChange: (trips: FoundTrip[]) => void;
   onClose: () => void;
 };
@@ -44,15 +44,15 @@ type TripSheetProps = {
 const renameShare = 0.72;
 
 /** 1.18: put a city right, merge a trip with the one beside it, split it at a day, or remove it. */
-export function TripSheet({ trip, visible, trips, home, onChange, onClose }: TripSheetProps) {
+export function TripSheet({ trip, visible, trips, homes, onChange, onClose }: TripSheetProps) {
   return (
     <Sheet visible={visible} onClose={onClose} title={trip ? nameOf(trip) : ''}>
-      {trip && <Changes key={trip.id} trip={trip} trips={trips} home={home} onChange={onChange} onClose={onClose} />}
+      {trip && <Changes key={trip.id} trip={trip} trips={trips} homes={homes} onChange={onChange} onClose={onClose} />}
     </Sheet>
   );
 }
 
-function Changes({ trip, trips, home, onChange, onClose }: Omit<TripSheetProps, 'visible' | 'trip'> & { trip: FoundTrip }) {
+function Changes({ trip, trips, homes, onChange, onClose }: Omit<TripSheetProps, 'visible' | 'trip'> & { trip: FoundTrip }) {
   const { height } = useWindowDimensions();
   const [splitting, setSplitting] = useState(false);
   const [renaming, setRenaming] = useState<City | null>(null);
@@ -84,7 +84,7 @@ function Changes({ trip, trips, home, onChange, onClose }: Omit<TripSheetProps, 
           </Text>
           <CitySearch
             onPick={(city) => {
-              if (home && milesBetween(home, city) <= MILES_AROUND_HOME) {
+              if (homes && isNearAny(homesAt(homes, firstDay(trip).slice(0, 7)), city)) {
                 setNote(tooNearHome(city.name));
                 return;
               }
