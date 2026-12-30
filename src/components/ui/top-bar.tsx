@@ -5,10 +5,13 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { initialsOf } from '@/components/clip/words';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
+import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { navMargin, radius, screenMargin, size, space } from '@/constants/layout';
+import { useEntry } from '@/hooks/use-entry';
 
 type TopBarProps = {
   left?: ReactNode;
@@ -43,15 +46,22 @@ export function BackButton() {
   );
 }
 
-/** Top right of Home and Search. Shows a person until sign-in gives us initials. */
+/** Top right of Home and Search: their initials, or a person until the account is read. */
 export function ProfileButton() {
+  const { account } = useEntry();
   return (
     <PressScale
       accessibilityLabel="Profile"
       hitSlop={(size.touch - size.profileButton) / 2}
       onPress={() => router.push('/profile')}
       style={styles.profile}>
-      <User size={size.iconSmall} color={colors.ink} />
+      {account ? (
+        <Text type="footnoteStrong" allowFontScaling={false}>
+          {initialsOf({ ...account, photo: null })}
+        </Text>
+      ) : (
+        <User size={size.iconSmall} color={colors.ink} />
+      )}
     </PressScale>
   );
 }

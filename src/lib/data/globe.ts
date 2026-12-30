@@ -242,17 +242,18 @@ export async function recordCityVisit(cityId: number): Promise<void> {
 
 // ---------- Helpers ----------
 
-/** The user's row among friends with one on each side, or the first or last three. */
+/** The user's row among friends with two on each side, or the first or last five. */
 async function nearestOnBoard() {
   const board = (after: number) =>
     ask(supabase.rpc('get_board', { measure: 'cities', audience: 'friends', after }));
   const rows = await board(0);
   const mine = rows.find((row) => row.is_me);
   if (!mine) return [];
-  const first = Math.max(1, Math.min(mine.line - 1, mine.people_count - 2));
+  const first = Math.max(1, Math.min(mine.line - 2, mine.people_count - 4));
+  const last = first + 4;
   // A page has 50 rows, and the user's own comes along even when it is much further down.
-  const page = first + 2 > 50 ? await board(first - 1) : rows;
-  return page.filter((row) => row.line >= first && row.line <= first + 2);
+  const page = last > 50 ? await board(first - 1) : rows;
+  return page.filter((row) => row.line >= first && row.line <= last);
 }
 
 /** All of them, or only these. */

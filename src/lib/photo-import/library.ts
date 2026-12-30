@@ -19,13 +19,18 @@ export async function askForPhotos(): Promise<PhotoAccess> {
   return granted ? 'all' : 'refused';
 }
 
-/** Every photo Strae may see, oldest first, a page at a time. */
-export async function* readPhotos(): AsyncGenerator<{ photos: Photo[]; total: number }> {
+/** Every photo Strae may see, or those taken between two times, oldest first, a page at a time. */
+export async function* readPhotos(window?: {
+  after: number;
+  before: number;
+}): AsyncGenerator<{ photos: Photo[]; total: number }> {
   let after: string | undefined;
   for (;;) {
     const page = await getAssetsAsync({
       first: PAGE,
       after,
+      createdAfter: window?.after,
+      createdBefore: window?.before,
       mediaType: MediaType.photo,
       sortBy: [[SortBy.creationTime, true]],
     });
