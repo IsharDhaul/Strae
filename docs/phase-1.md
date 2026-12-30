@@ -1,6 +1,6 @@
 # Phase 1 plan
 
-**Last updated:** December 26, 2026
+**Last updated:** December 28, 2026
 
 Phase 1 is every screen in the mock, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
 
@@ -22,7 +22,7 @@ About 40 pieces of work, in three milestones. Each milestone is a usable app by 
 | Milestone | A tester can | Pieces |
 |---|---|---|
 | **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, B1–B3, B5, B12, C2–C8, C11 |
-| **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10, C12 |
+| **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists and guides, and runs every night | S4, S8, S13, B4, B6, B8, B11, C9, C10, C12, C13 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
 ## How three people work at once
@@ -82,9 +82,9 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 | D5 | Phone sign-up through Twilio. A spend | Decided: yes. Alex sets up and holds the account | Nothing now |
 | D6 | The launch areas: which cities | Decided: ten cities. The list is a launch plan, so it is kept privately and read from config, not written here | Nothing now |
 | D7 | Colour scheme and finish | Decided: Black, with the Flat finish. Light mode will be redesigned later, so Phase 1 is dark only | Nothing now |
-| D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pexels gives footage, Pixabay gives music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The server for the nightly run is still to pick | C10's nightly run, until a server is picked |
+| D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pixabay gives footage and music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The machine for the nightly run is still to pick, by Ishaan when C10 starts. It also runs tagging and place embeddings (C5) and travel times (C13). Until then Ishaan runs each by command on a Mac | C10's nightly run, until a server is picked and Pixabay agrees in writing to that many downloads |
 | D9 | A domain for the policy pages, community rules and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
-| D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it (PRD open question 21) | Open. All three. Put off on December 26, 2026, to settle next | Nothing now. S7 and S8 follow today's rule, which hides these places. A yes to the proposal means a new piece of work: screens 11.10 to 11.13, and Alex's nightlife and vote rules |
+| D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it | Decided on December 27, 2026: PRD section 6.3 | S16 and B13 |
 
 ## Foundation
 
@@ -134,6 +134,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S13 | M2 | Profile and friends 7.1–7.6 | `src/app/profile/`, `src/app/friends/` | S1 | You can send, accept and open a friend on sample data |
 | S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign. Travel style is built from 11.8 and 11.9, and Privacy from 11.21 and 11.22 | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
 | S15 | M3 | States pass: every empty, loading, failed, offline, under-18 and large-text state in section 9 of the mock | Small fixes inside each area's folder | The area being checked | Each state in the mock has been seen on an iPhone |
+| S16 | M2 | A bar or club in a trip with someone under 18: name, time, pin and age label, and the three-answer vote (PRD section 6.3). Casinos and adult venues keep "This place is 18+" | The 18+ parts of `src/components/trip/`, `src/components/map/` and `src/components/chat/` | S8 merged, and screens 11.10 to 11.13 redrawn | The sample trip shows each case to someone under 18, and a three-answer vote passes |
 
 **What Ishar can run side by side**
 
@@ -165,6 +166,7 @@ Every piece needs F2 and F3, and makes its data file real. Each can be built and
 | B10 | M3 | Release: privacy policy and terms pages, the support inbox, PostHog and Sentry, a load test, the TestFlight build. Deletes `src/lib/sample/` once every data file is real | Release settings, `docs/` | F4, and everything in M1 | A friend installs Strae from TestFlight |
 | B11 | M2 | Search across places, people and clips, with typo tolerance | `src/lib/data/search.ts`, the search functions in `supabase/migrations/` | Nothing more | "Lisbom" offers Lisbon on an iPhone |
 | B12 | M1 | Upload safety pages on our domain: the upload terms, the public copyright page with its takedown form, the intimate-image removal form that works without an account, and the child-safety reporting process. Also the community rules, which sign-up asks people to accept: they are not written yet, and all three of us read them first | The static site for policy pages | D9. Needs neither F2 nor F3 | A test removal request sent from each form reaches us |
+| B13 | M2 | The database side of S16: who may read a bar's or club's name, time and pin, a way to tell casinos and adult venues apart from bars, the third vote answer, and the local age label | A new migration in `supabase/migrations/`, `src/lib/data/trips.ts`, `src/lib/data/chat.ts` | S8 merged | The database tests show someone under 18 gets a bar only inside their own group's trip, and never a casino or adult venue |
 
 **What Alex can run side by side**
 
@@ -184,16 +186,17 @@ The shorts builder comes first. It reads places from a small saved file and writ
 | ID | Milestone | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|
 | C2 | M1 | Shorts builder, quick clips from start to finish: script and shot list, footage, footage check, cut, render, final check (PRD section 11, build step 3) | `pipeline/shorts/` | F5 | One command turns a topic into a finished video file that passes every automatic check |
-| C3 | M1 | Mux: upload from the phone and from the builder, the webhook, license records, and the one playback module the app uses | `src/lib/video/`, `src/lib/data/uploads.ts`, `supabase/functions/create-upload/`, `supabase/functions/video-webhook/` | F2, F3 | A clip uploaded from an iPhone plays back in the app |
+| C3 | M1 | Mux: upload from the phone and from the builder, the webhook, license records, signed video links, and the one playback module the app uses | `src/lib/video/`, `src/lib/data/uploads.ts`, `supabase/functions/create-upload/`, `supabase/functions/video-webhook/`, `supabase/functions/play-clip/` | F2, F3 | A clip uploaded from an iPhone plays back in the app |
 | C4 | M1 | The review queue and publishing (PRD section 11, build step 6). One queue for every clip: a short beside its script, sources and footage list, an uploaded clip beside its tags. Approving a short publishes it with the "From Strae" badge and its records | `pipeline/review/`, `supabase/functions/review-clip/` | C2, C3 | An approved short plays in the app with its badge and credits, and a rejected one never appears |
-| C5 | M1 | Tagging, embeddings, the travel filter, and matching each clip to places | `pipeline/tagging/` | F2, C3 | Every live clip shows its tags and places in the dashboard |
+| C5 | M1 | Tagging, embeddings for clips and places, the travel filter, and matching each clip to places. One command does every new clip, from the builder or a phone, before review | `pipeline/tagging/` | F2, C3 | Every live clip shows its tags and places in the dashboard, and every place has an embedding |
 | C6 | M1 | The feed: watch events, taste, ranking, Following, the place feed, the cap on shorts as a share of the feed, and the banned-field test | `src/lib/data/feed.ts`, `supabase/functions/get-feed/` | F2, F3 | After liking five food clips on an iPhone, the next clips lean towards food |
 | C7 | M1 | Who can post: the rule that an uploader is 18 or older with a confirmed phone number and has accepted the upload terms; for creators, the license page, `sign-license` and the Creator badge | `supabase/functions/sign-license/` | C3 | An adult with a confirmed number can post and a 17-year-old cannot; a creator who accepts the license gets the badge; every clip waits in the review queue |
-| C8 | M1 | The trip agent: the validator and its tests first, then the pool, scoring, one model call, the fallback, placing a voted stop, and suggestions for free hours | `supabase/functions/build-plan/`, `supabase/functions/_shared/planner/` | F2, F3 | "Build the plan" on an iPhone returns a plan that passed the validator, a plan with a closed venue is rejected, and a place with unknown hours appears only if someone liked or saved it |
+| C8 | M1 | The trip agent: the validator and its tests first, then the pool, scoring, one model call, the fallback, placing a voted stop, and suggestions for free hours. Travel times are estimated from distance until C13 | `supabase/functions/build-plan/`, `supabase/functions/_shared/planner/` | F2, F3 | "Build the plan" on an iPhone returns a plan that passed the validator, a plan with a closed venue is rejected, and a place with unknown hours appears only if someone liked or saved it |
 | C9 | M2 | Shorts builder, lists and guides: the voice stage, word-by-word captions and the research stage (build steps 4 and 5) | The voice and research stages in `pipeline/shorts/stages/` | C2 | Captions stay in time with the voice for a whole list, and every fact in a guide opens to a page that says it |
-| C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7) | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, and a server (D8) | It runs for a week with nobody touching anything but the review queue |
+| C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7). The machine also runs C5's and C13's jobs | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, and a server (D8) | It runs for a week with nobody touching anything but the review queue |
 | C11 | M1 | Opening hours, ticket prices and typical meal prices, for places people will see. First the shared hours format, a table for OpenStreetMap hours, and those hours matched to our places with a check on each match. Then 50 places in one city completed by hand, and a reader for venues' own websites that fills what is missing, with its checks, a list of failures for a person, and the refresh (PRD rule 6 and section 12) | `pipeline/hours/` | B2. The reader also needs the rule 6 exception merged | 50 places in one city have hours with their source and a date, a wrong OpenStreetMap match is caught, and a site that is closed, blocked or unclear lands on the list for a person |
 | C12 | M2 | City research, in the background: the best months for each launch city, with a reason and a source, refreshed yearly; and a photograph for each country and launch city, suggested by an agent from photos we may use and picked by Ishaan. The contract has the fields (`BestMonths`, `photo`); the tables for best months and countries are part of this piece | `pipeline/cities/` | C9's research stage for best months. Photos need nothing more | Each launch city shows its best months with a link that says so, and no photo shows without a person's pick and its credit |
+| C13 | M2 | Real walking and driving times from OSRM, replacing the estimates C8 saves in `travel_times`. A job on Ishaan's Mac, then on the nightly machine; the app never calls OSRM. Transit stays an estimate. It adds a column to `travel_times` for the line on the map | `pipeline/travel-times/` | C8 | Every walk and drive in a sample plan uses a real time, and planning still works with OSRM off |
 
 C5, C6 and C8 start against a small file of sample places and clips in the same shape as the real tables, so they do not wait for B2.
 
@@ -206,7 +209,7 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 | During the foundation | F5, then C2 straight after it | C2 needs nothing from the app or the database |
 | First round, M1 | C2, C3, C6, C8 and C11, as soon as F2 and F3 merge | The builder, the video host, the feed, the planner and the hours reader are separate folders. C11 needs no F3, so it can start earlier |
 | Second round, M1 | C4, C5 and C7 together, once C3 has merged. C4 also needs C2 | Review, tagging and the license function are separate folders |
-| M2 | C9 and C10 together, and C12 after C9 | They add different stages to the builder. Agree any change to `run.ts` first, because both touch it. C12 has its own folder |
+| M2 | C9 and C10 together, C12 after C9, and C13 any time after C8 | C9 and C10 add different stages to the builder. Agree any change to `run.ts` first, because both touch it. C12 and C13 have their own folders |
 
 If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C11, C5, C7. Fill the first 50 places of C11 by hand before C8's last check. That gets real shorts into a real feed first.
 

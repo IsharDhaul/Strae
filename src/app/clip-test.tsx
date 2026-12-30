@@ -1,0 +1,68 @@
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ClipTile } from '@/components/clip/clip-tile';
+import { ClipVideo } from '@/components/clip/clip-video';
+import { Text } from '@/components/ui/text';
+import { colors } from '@/constants/colors';
+import { screenMargin, size } from '@/constants/layout';
+import { readClips } from '@/lib/clips';
+import { DataError, type Clip } from '@/lib/shapes';
+
+const ignore = () => {};
+
+// Temporary, for C3: plays one real, live clip in the player Reels uses, with its picture as a tile in
+// the corner. Delete it when C6 is done, because Reels shows real clips then. In development builds
+// only, and signed in. Nothing in the app links here. Open strae://clip-test?id=<clip ID> from Safari.
+export default function ClipTestScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { top } = useSafeAreaInsets();
+  const progress = useSharedValue(0);
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    let isCurrent = true;
+    readClips([id]).then(
+      ([found]) => {
+        if (!isCurrent) return;
+        setClip(found ?? null);
+        setProblem(found ? null : 'There is no live clip with that ID that you may see.');
+      },
+      (error: unknown) => isCurrent && setProblem(`It failed: ${error instanceof DataError ? error.reason : 'unknown'}.`),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [id]);
+
+  if (!__DEV__) return <Redirect href="/" />;
+
+  const words = id ? problem : 'Add ?id= and a clip’s ID to the link.';
+  return (
+    <View style={styles.screen}>
+      {clip && <ClipVideo key={clip.id} clip={clip} isNear isCurrent isPaused={false} progress={progress} onWatched={ignore} />}
+      <View style={[styles.corner, { top }]}>
+        {clip && <ClipTile clip={clip} width={size.thumbnail * 2} onPress={ignore} />}
+        {words && <Text type="subhead">{words}</Text>}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  corner: {
+    position: 'absolute',
+    left: screenMargin,
+    right: screenMargin,
+    alignItems: 'flex-start',
+  },
+});

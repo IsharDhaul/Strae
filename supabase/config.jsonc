@@ -480,6 +480,15 @@
     // },
   },
 
+  "functions": {
+    // Mux has no account with us, and signs its messages instead. Never serve play-clip with
+    // --no-verify-jwt: that takes the check off every function. send-code and removal-request also work
+    // without a login. They are not listed here, so they still need that flag, served without play-clip.
+    "video-webhook": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

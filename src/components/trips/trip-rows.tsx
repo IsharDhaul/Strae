@@ -19,7 +19,7 @@ type NextTripProps = { trip: TripSummary; startsOn: Day; endsOn: Day; onPress: (
 
 export function NextTrip({ trip, startsOn, endsOn, onPress }: NextTripProps) {
   const dates = fullDates(startsOn, endsOn);
-  const left = countdownTo(startsOn);
+  const left = countdownTo(startsOn, endsOn);
   const votes = trip.openVotes > 0 ? `${counted(trip.openVotes, 'vote')} open` : null;
   return (
     <PressScale

@@ -79,6 +79,23 @@
       "sources": [
         "meta"
       ]
+    },
+    {
+      "overtureId": "ca930aec-061f-4f5c-8e2e-701f24459466",
+      "foursquareId": null,
+      "areaId": "sample-manhattan",
+      "name": "Brooklyn Bridge",
+      "latitude": 40.70596694946289,
+      "longitude": -73.99670791625977,
+      "kind": "sight",
+      "category": "bridge",
+      "address": "1 Water St",
+      "website": "http://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml",
+      "confidence": 0.9189062714576721,
+      "sourceUpdatedAt": "2026-12-07T00:00:00.000Z",
+      "sources": [
+        "meta"
+      ]
     }
   ]
 }

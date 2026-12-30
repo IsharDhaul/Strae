@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -28,11 +28,23 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 
 ## Ishaan: Instagram, clips and AI
 
-- **Doing now:** F5 (`pipeline/` setup) is finished and merged. Agreeing the plan for opening hours with Ishar and Alex
-- **Next:** C2 (the shorts builder, quick clips), then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts, then test about 20 creator accounts
+- **Done:** C2 (the shorts builder, quick clips). One command turns a topic into a finished video that has passed every automatic check, or says why it was dropped or held back. How to run it is in `pipeline/README.md`
+- **Good to know about C2:** a person still has to watch every short. It now looks for footage before Claude writes, skips clips of other places, and stops before paying when a city has too little footage for the topic. A shot that no clip fits is left out if the others can still make a video. Its music matches its mood, and four of our 13 tracks are labeled AI generated. The music files aren't in Git, so download them from `music.json`. Topics are still dropped, because Pixabay's clips often don't fit or have logos in them. The logo rule stays strict, because Pixabay's terms allow no logos at all in commercial use. The city label now needs a proof for the first shot and more than half of the clips, and each run ends with a list of clips to check by eye. Our Gemini key is on the free plan, which we keep to 400 calls a day (Google allows 500). **Ishar:** the end card is not drawn in the mock, so please look at it: the stræ wordmark in bone on Black. The city label isn't either: the city's name in small bone letters above the words on the first shot. Please look at that too
+- **New in C2:** quick clips now have four styles that take turns, or are set with `--style`: the switch, the drop, one day and the slow reveal. Cuts follow the music. Checked with stand-in clips and music only, so the first real short of each style needs a careful look. **Ishar:** the words are now in the middle of the screen, and a small stræ over the last second replaces the end card. Neither is drawn in the mock, so please look at them. Next for shorts: two styles with a recorded voice
+- **Doing now:** C3 (video uploads and playback), in five parts. Part 1 is built: the shared Mux code (`supabase/functions/_shared/mux.ts`) and `video-webhook`, which saves a finished video on its clip or rejects one Mux couldn't read. Tested with saved Mux answers and on a private copy. It is not deployed, Mux doesn't call it yet, and nothing in the app uses it. Part 2 is built: `npm run send` in `pipeline/` sends one finished short to Mux, with its credits and license, and leaves its clip waiting for review. Tested on a private copy with real shorts. It can't be used on the real project until `video-webhook` is deployed and added in Mux
+- **C3 part 3:** `play-clip` gives a signed-in person links to a clip's video and picture that end after an hour, and `src/lib/video/` is the one playback module that asks for them. Search results and chats now show the real pictures of real clips. Reels and the place clips screen still show samples until C6. To see one real clip, sign in to a development build and open `strae://clip-test?id=<clip ID>`. `play-clip` is not deployed, and the real project still needs `MUX_SIGNING_KEY` and `MUX_PRIVATE_KEY` in its Edge Function secrets. Checked in the iPhone simulator with a real short on a private copy: it plays, its picture shows, "Try again" works and sample clips still play. Not checked on an iPhone
+- **Good to know about links:** Expo's network inspector, which only development builds have, saves every answer on the phone, links and pictures included. With it off, no link or picture was found in the app's files
+- **Ishar:** part 3 changed `clip-video.tsx`, `clip-tile.tsx` and `sample-videos.ts`, and added the temporary screen `src/app/clip-test.tsx` with one line in `_layout.tsx`. When you show a clip's picture anywhere else, give its `Image` `cachePolicy="memory"`, or the phone saves it
+- **All three of us:** to run `play-clip` and `video-webhook` on a private copy, use `npm run db -- functions serve --env-file .env`, without `--no-verify-jwt`. That flag takes the login check off every function. `supabase/config.jsonc` now takes it off `video-webhook` alone. **Alex:** `removal-request` and `send-code` still need the flag, as before, both to try and to deploy
+- **Part 4 of C3 (`create-upload`) must do two things:**
+  - Save the clip row, with its upload ID, before it hands out the upload link. `video-webhook` answers 200 for a video it doesn't know, so Mux never sends that message again. If the message came before the row, it would be lost
+  - Check the 5 to 90 second limit on the server. Nothing there checks it yet. `create-upload` only knows the length the phone claims, so the real length also has to be checked when Mux's "ready" message brings it
+- **Next:** the rest of C3, then C11 (opening hours and costs), which I am taking over from Alex's B2. Also set up the Instagram and Meta accounts
+- **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
 
 ## Alex: shared backend
+- **Bug fixes, 28 December:** a trip no longer disappears for some hours after it ends, a lost connection no longer makes a trip twice, dates added later fill in the usual budget, and city search takes nicknames and extra spaces. Tested by running the app's code against a stand-in for the server, not on an iPhone. **Ishar:** this touches New trip, the trip rows and the city names. `createTrip` now needs an `id`, and `countdownTo` can take the last day too. Home's next trip (S3) should pass it, or a trip that just ended reads "Now" there
 
 - **Doing now:** F2 (every Phase 1 table) is finished. The tables and access rules are in the real Supabase project. They match the private copy we tested, and signed-out visitors are refused. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
 - **Also open:** B2 (places). The city list and the places import are built, the ten launch cities' famous sights are checked. The city list (137,607 cities) and all ten launch areas (441,929 places) are in the real Supabase project, and their landmarks show there. Misplaced copies of famous sights are cleaned out, though a few with unusual names may be left. Hours and costs are missing, because the open data has none. Also added the shared part of F5: the `pipeline/` packages, settings and GitHub check

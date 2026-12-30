@@ -59,7 +59,7 @@ export function StraeCredits({ credits }: { credits: ShortCredits }) {
 
 function siteOf(url: string): string {
   const site = url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
-  return site === 'pexels.com' ? 'Pexels' : site;
+  return site === 'pixabay.com' ? 'Pixabay' : site;
 }
 
 const styles = StyleSheet.create({

@@ -618,6 +618,8 @@ export type StopReason = {
 };
 
 export type NewTrip = {
+  /** Made on the phone, once for each trip, so a second try can't make a second trip. */
+  id: string;
   /** Null uses the destination's name. */
   name: string | null;
   cityId: number;
