@@ -35,7 +35,7 @@ export default function PhotoImportScreen() {
   // The review may have changed them since.
   const all = phase === 'done' ? draft.trips : found.trips;
   const trips = useMemo(() => all.filter(({ isOn }) => isOn), [all]);
-  const nearMisses = all.length - trips.length;
+  const nearMisses = all.filter(({ isOn, nearMiss }) => !isOn && nearMiss).length;
   const newest = phase === 'showing' ? trips[trips.length - 1] : undefined;
 
   const { data, facing, counts } = useMemo(
@@ -123,7 +123,13 @@ export default function PhotoImportScreen() {
                     ? `${howMany(trips.length, 'trip')} from ${howMany(total, 'photo')}`
                     : `${howMany(trips.length, 'trip')} found`
               }
-              says={isLimited && trips.length > 0 ? undefined : [nearMisses > 0 && `${nearMisses.toLocaleString('en-US')} more to check.`, whatWasSkipped(skipped)].filter(Boolean).join(' ')}
+              says={
+                isLimited && trips.length > 0
+                  ? undefined
+                  : [nearMisses > 0 && `${nearMisses.toLocaleString('en-US')} more to check.`, whatWasSkipped(skipped)]
+                      .filter(Boolean)
+                      .join(' ')
+              }
             />
           ) : newest ? (
             <Words

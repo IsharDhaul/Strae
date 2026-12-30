@@ -60,7 +60,7 @@ export default function HomeAreaScreen() {
         title="Where else do you live?"
         message="Such as the city you study in. Going between the two isn’t a trip."
         done={done}
-        footer={<Button kind="text" label="Only one home" onPress={() => setIsAddingSecond(false)} />}>
+        footer={<Button kind="text" label="Only one home" onPress={() => { setNote(null); setIsAddingSecond(false); }} />}>
         <CitySearch
           onPick={(next) => {
             if (isNearAny([city], next)) {

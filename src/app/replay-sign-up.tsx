@@ -20,6 +20,7 @@ export default function ReplaySignUpScreen() {
   const { top, bottom } = useSafeAreaInsets();
   const [working, setWorking] = useState(false);
   const [isSure, setIsSure] = useState(false);
+  const [isSureOfPhotos, setIsSureOfPhotos] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   if (!__DEV__) return <Redirect href="/" />;
@@ -61,15 +62,24 @@ export default function ReplaySignUpScreen() {
           <Button label="Replay" disabled={working} onPress={() => void run(replay(account.id))} />
           <Button
             kind="secondary"
-            label="Remove trips found in photos, then replay"
+            label={isSureOfPhotos ? 'Yes, remove trips found in photos' : 'Remove trips found in photos, then replay'}
             disabled={working}
-            onPress={() =>
+            onPress={() => {
+              if (!isSureOfPhotos) {
+                setIsSureOfPhotos(true);
+                return;
+              }
               void run(async () => {
                 await undoPhotoImport();
                 await replay(account.id)();
-              })
-            }
+              });
+            }}
           />
+          {isSureOfPhotos && (
+            <Text type="footnote" color="ink2">
+              Trips you added by hand stay. This can’t be undone.
+            </Text>
+          )}
           <Button
             kind="secondary"
             label={isSure ? 'Yes, remove every past trip' : 'Remove my past trips, then replay'}

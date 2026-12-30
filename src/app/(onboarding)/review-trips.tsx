@@ -79,7 +79,7 @@ export default function ReviewTripsScreen() {
         ListHeaderComponent={
           <View style={styles.title}>
             <Text type="largeTitle" accessibilityRole="header">
-              {doubts > 0 ? `${howMany(kept.length, 'trip')} found` : howMany(kept.length, 'trip')}
+              {`${howMany(kept.length, 'trip')}${doubts > 0 ? ' found' : ''}`}
             </Text>
             <Text type="subhead" color="ink2" accessibilityLiveRegion="polite">
               {doubts > 0
