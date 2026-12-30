@@ -2,13 +2,13 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
 ## Ishar: frontend and design
 
-- **Doing now:** S8 (trip chat) and the rest of S2 (onboarding). F4 (the development build): Apple approved the developer account, and Strae runs on Ishar's iPhone. Ishaan's and Alex's iPhones are still to do
+- **Doing now:** S17 (real trips from photos, with more than one home) and S18 (a new look for the reveal). S8 (trip chat) waits for one database update. F4 (the development build): Apple approved the developer account, and Strae runs on Ishar's iPhone. Ishaan's and Alex's iPhones are still to do
 - **F1 so far:** the fonts, dock, Plus sheet, route folders and shared parts are built and checked in a browser. Strae now runs on Ishar's iPhone, but nobody has gone through F1's own parts there, so F1 is not done
 - **F4 so far:** Mapbox, the cloud build settings and a map test screen, opened with `strae://map-test`, are set up. Expo builds the app in the cloud and it runs on Ishar's iPhone. Mapbox works there too: the trip map (S7) shows. Setup steps are in the README
 - **Native packages:** eight were added for Phase 1, with their permission messages in `app.json`. S1 adds a ninth, `@shopify/react-native-skia`, which draws the globe. **All three of us need a new iPhone build once S1 merges**, because the globe can't run in an older one. **Ishaan and Alex:** run `npm install` after pulling
@@ -24,7 +24,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **S4 (Search) so far:** screens 3.1 to 3.4 are built, in `src/app/(tabs)/search/`, `src/app/place/`, `src/components/search/` and `src/components/place/`. The place page is also the page for a city and a country, and shared links to all three open it. Ishar tried Search on an iPhone against the real project, which is how the wrong order of results was found. The new order is checked by a script, and Ishar's checks of it on his iPhone all passed. "From …" shows once onboarding asks for home (S2), best months and country photos wait for C12, and the clips are samples until C6. Cities and countries are now found and put in order on the phone (`src/lib/cities/names.ts`), which S2's home step can use too. **Alex and Ishaan:** two contract changes went in with this piece. `search.ts` has a new function, `getPageSubject`, and search results can now include countries. New trip can now also start from a city
 - **App icon:** the æ mark in bone on Black is now the iPhone icon, in `assets/images/icon.png`. It shows on Ishar's iPhone in the newest build. The name under it is "Strae" again in the code, which shows after the next build. Android and the browser tab still have Expo's starter icons
 - **S3 (Home) so far:** Home 2.1 to 2.5 and 2.7 to 2.9 are built, in `src/app/(tabs)/home/` and `src/components/home/`, with the person's own globe in place of the sample trips. On Ishar's iPhone, with his own account and with the made-up states, his checks all passed. VoiceOver is not tried. In a development build, `strae://home?sample=trips`, `sample=first-day` and `sample=empty` show made-up states. A past trip shows your own photos and exact dates, matched on the phone by month and place, and a tapped `strae://invite/…` link now becomes the invite card. A real invite link is untested. An invite tapped before the app is installed is not kept. Not there yet: the screens its links open (Been, Cards, Friends, Profile, Settings, Notifications). **Alex:** `getHomeScroll` in `globe.ts` now returns five people among friends, not three
-- **Next:** fixing which photos count as a trip, and redesigning the reveal (S9)
+- **Next:** S13 (profile and friends) and S14 (settings)
 - **Blocked by:** nothing
 
 ## Ishaan: Instagram, clips and AI

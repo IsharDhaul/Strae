@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 29, 2026 · **Status:** in development
+**Last updated:** December 30, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -101,7 +101,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 15. **Never show where someone is now.** Friends see a trip only after it ends, unless they are in its group.
 16. **Store cities, never coordinates or routes.** A past trip keeps its month and number of days; its exact dates and photos stay on the phone, unless the user later picks photos for a trip book (R32). A trip planned in Strae keeps its dates. Never sell location data.
 17. **No names, emails, phone numbers or home addresses go to an AI model.** Ask permission before the first AI plan.
-20. **Home is never a place on the record.** It stays on the phone. Trips start and end at "Home", a word with no coordinates, and nothing within 50 miles of home is counted or shown.
+20. **Home is never a place on the record.** It stays on the phone. Trips start and end at "Home", a word with no coordinates, and nothing within 50 miles of home is counted or shown to anyone else. Someone can have two current homes, such as a home city and a college city, and past homes with rough dates. The same rule covers all of them: none of it, dates included, reaches the server (section 6.5).
 21. **Everything starts private.** Nobody else sees a globe or its counts until the owner turns that on. Friends then see cities, counts and scores, never dates or photos.
 22. **Photos are read on the phone.** The import reads each photo's date and place there. It never opens or uploads a photo.
 23. **Nobody can page through strangers.** No screen or endpoint lists people the user has no link to, apart from the Everyone board, which holds only people who chose to be on it.
@@ -224,7 +224,7 @@ The app opens on the globe, already turning. Nothing is asked until the person t
 1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26).
 2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
 3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
-4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20).
+4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20). A second current home, such as a college city, can be added. The photo import also asks about places the user seems to have lived.
 5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Under 18, nightlife is not one of them. Each answer lights the places it leads to.
 6. **Who with, and pace:** two short choices on one screen, both skippable.
 7. **Photo access:** a screen saying what you get and exactly what is read, with one button. The answer happens in the iOS alert.
@@ -287,18 +287,25 @@ Creators who sign in with their license email get the badge automatically; if th
 
 ### 6.5 Home, miles and location (R15, R29)
 
-- **The globe** is yours to turn. Every past route is a line. A plane flies the ones that were flights, one leg at a time, and a caption says which one. If it is known how someone traveled a leg, only "plane" counts as a flight. If it isn't known, 300 miles or more in a straight line does. Other legs keep their line, and the plane and the caption skip them. With no flights, the routes show and there is no plane. The same rule holds on the photo import and on the globe at the end of onboarding. It is only for the drawing (open question 9). Places been are lights, places wanted are rings, and home is a ring only the owner sees.
+- **The globe** is yours to turn. Every past route is a line. A plane flies the ones that were flights, one leg at a time, and a caption says which one. If it is known how someone traveled a leg, only "plane" counts as a flight. If it isn't known, 300 miles or more in a straight line does. Other legs keep their line, and the plane and the caption skip them. With no flights, the routes show and there is no plane. The same rule holds on the photo import and on the globe at the end of onboarding. It is only for the drawing (open question 9). Places been are lights, places wanted are rings, and each current home is a ring only the owner sees. A past home is marked as lived in, on the owner's own globe only. A past trip's route starts from where the user lived then.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
-- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. A journey counted automatically and also added as a trip counts once: the trip's miles are used. Friends see an automatically counted city 31 days after the app was last opened on that journey, because nothing says when someone has left. Under 18 the offer is not shown.
+- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Someone with two current homes has a main city for each, and a trip counts from the one they left from, if the phone can tell, or else the first. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. A journey counted automatically and also added as a trip counts once: the trip's miles are used. Friends see an automatically counted city 31 days after the app was last opened on that journey, because nothing says when someone has left. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
 - Miles count from the day the user joins. Older trips are on the globe but never add to miles. A trip added later says only its month, so it counts from the month after joining.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
 
 **Past trips (R33).** Two ways to add one, both in onboarding and later in Settings:
 
-- **From photos:** with permission, `expo-media-library` reads the date and place of each photo on the phone. Photos are never opened or uploaded. Group them into trips by gaps in time and distance from the home city, name each place from a city list stored in the app, then show each trip for the user to confirm. Only confirmed cities, the month and the number of days leave the phone. Photos, exact dates and home stay on it; a past trip's page shows the user's photos straight from their library. iOS lets people share only some photos, so it must work with a partial library too. Settings shows what was read and what was skipped, and can undo all of it.
+- **From photos:** with permission, `expo-media-library` reads the date and place of each photo on the phone. Photos are never opened or uploaded. Group them into trips by the rules below, name each place from a city list stored in the app, then show each trip for the user to confirm. Only confirmed cities, the month and the number of days leave the phone. Photos, exact dates and home stay on it; a past trip's page shows the user's photos straight from their library. iOS lets people share only some photos, so it must work with a partial library too. Settings shows what was read and what was skipped, and can undo all of it.
 - **By hand:** search for a city and add it in one tap.
+
+**Homes, and what counts as a trip (R33, rule 20)**
+
+- **Two current homes.** Traveling between them is not a trip. Nothing within 50 miles of either is counted, whenever the photo was taken.
+- **Past homes.** The import looks for months of regular photos in one place and asks, such as "Did you live in Singapore?" The user can confirm, change or remove each one, with rough dates. While they lived there, being within 50 miles of it is daily life and not a trip, and trips start from there. Going back after moving away can be a trip.
+- **A trip** needs at least one night away, and either another country or 150 miles or more from where the user lived then. Anywhere closer needs three nights. Near misses show in the review unticked, so the user can still add them. These are starting numbers, and tests with made-up photos may change them.
+- A past home is not added to the counts or the boards because someone lived there. A trip to it counts as usual.
 
 Past trips can be ranked and posted as a story card. They count for the globe, Been and the friends board only.
 
@@ -602,7 +609,7 @@ Section 11 covers how Strae shorts are made.
 
 ### R29 · Miles and location · *Phase 1, completed later*
 
-- City-to-city distance, starting and ending at the user's main city and never at home; the main city is worked out on the phone, can be changed by the user, and stays there; explained leg by leg on the miles sheet
+- City-to-city distance, starting and ending at the user's main city and never at home; someone with two current homes has a main city for each; the main city is worked out on the phone, can be changed by the user, and stays there; explained leg by leg on the miles sheet
 - Location is asked for only at the first tap on miles, and then checked while the app is open
 - Later: automatic background tracking, off by default, for users 18 or older, and turned on in Profile
 - Stores cities, never coordinates or routes
@@ -646,6 +653,7 @@ Section 11 covers how Strae shorts are made.
 
 - The app suggests trips from photo dates and places, read on the phone and only with permission
 - Or add a city by hand
+- It asks about places the user seems to have lived, now or before, and doesn't count daily life there as trips (section 6.5)
 - The user confirms each trip, and can rename, merge, split or remove one
 - Only confirmed cities, the month and the number of days leave the phone; photos and exact dates stay on it
 - Works with selected photos if the user doesn't allow the whole library
@@ -691,7 +699,7 @@ Section 11 covers how Strae shorts are made.
 - Who can see your globe and counts: Only you, Friends you approve, or Everyone. It starts on Only you
 - Friends see cities, counts and scores, never dates or photos
 - Everyone also puts the user on the Everyone board; it is not offered under 18
-- Home is an area, never a place: nothing within 50 miles of home is counted or shown
+- Home is an area, never a place: nothing within 50 miles of a current home is counted or shown. Second and past homes are never shown to anyone else
 - Trips are hidden from friends until they end, unless the friend is in the trip
 - One Privacy screen holds every one of these rules in plain words
 
@@ -715,7 +723,7 @@ Section 11 covers how Strae shorts are made.
 - Edit profile: name, username, home area and a photo from the system picker
 - Settings: privacy, photo import, notifications, travel style, offline trips, your data, account, about and credits, sign out
 - Phase 1 is dark only, in the Black scheme. Later: a redesigned light mode, and the Appearance setting (dark, light, or match the iPhone) with it
-- Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and home are not on our servers, so they are not in the copy
+- Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and homes, past ones too, are not on our servers, so they are not in the copy
 - About credits every photograph, map and image used
 - Text scales with the system setting; at the largest sizes rows grow and side-by-side buttons stack
 
@@ -1042,7 +1050,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
-| `users` | name, username, birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, what they travel for, travels with, budget, pace, who can see (only me, friends, everyone), taste vector | Age band drives under-18 rules. Home is not stored here: it stays on the phone (rule 20) |
+| `users` | name, username, birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, what they travel for, travels with, budget, pace, who can see (only me, friends, everyone), taste vector | Age band drives under-18 rules. No home, current or past, is stored here: they stay on the phone (rule 20) |
 | `clips` | source, creator, license record, status (pending, team-only, live, removed), destination, tags, embedding, quality score, refreshed_at | Only `live` clips can reach the feed |
 | `licenses` | creator, clip, type (upload, creator license, stock, own footage), terms version, accepted_at, proof method, status, revoked_at | Every live clip points to at least one; when a license ends, its clips come down on the agreed date |
 | `strae_shorts` | clip, shot list, fact sources, stock clip IDs and authors, voice ID, music track ID, reviewer, approved_at | Proof of rights and facts for every team-made short |
@@ -1392,6 +1400,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
 | 2026-12-29 | Strae shorts: the city label needs a proof for the first shot and more than half of the clips, not for every clip. Clips with no proof are listed for a person to check (section 11) |
 | 2026-12-29 | Strae shorts: footage is searched before the script is written, clips of other places are skipped, and a label shows the city when every clip is proven to be of it (section 11) |
 | 2026-12-29 | Strae shorts: the music matches one of four moods, picked by Claude or set by a person (section 11) |
