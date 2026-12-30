@@ -42,7 +42,17 @@ export async function getUploads(): Promise<Upload[]> {
  * taken out of the file before it leaves the phone (R18).
  */
 export async function uploadVideo(video: LocalVideo, onProgress: (share: number) => void): Promise<Upload> {
-  return readUpload(await sendVideo(video, onProgress));
+  const id = await sendVideo(video, onProgress);
+  // Not read back from the server: if that failed, a video that has arrived would be sent again.
+  return {
+    id,
+    status: 'uploading',
+    statusReason: null,
+    caption: '',
+    poster: null,
+    createdAt: new Date().toISOString(),
+    clipId: null,
+  };
 }
 
 /** Strae's guesses at where it was filmed. There are none in Phase 1: the uploader picks. */
@@ -63,7 +73,7 @@ export async function postUpload(uploadId: string, details: UploadDetails): Prom
       confirms_ownership: details.confirmsOwnership,
     }),
   );
-  return readUpload(uploadId);
+  return toUpload(await ask(supabase.from('clips').select(UPLOAD).eq('id', uploadId).single()));
 }
 
 /** Takes it down everywhere, at any stage. */
@@ -75,10 +85,6 @@ export async function deleteUpload(uploadId: string): Promise<void> {
 /** A signed creator accepting the license, which turns on the Creator badge (C7). */
 export async function signCreatorLicense(version: string): Promise<void> {
   throw new DataError('failed', 'Signing the creator license is not built yet');
-}
-
-async function readUpload(uploadId: string): Promise<Upload> {
-  return toUpload(await ask(supabase.from('clips').select(UPLOAD).eq('id', uploadId).single()));
 }
 
 function toUpload(row: UploadRow, picture?: string): Upload {
