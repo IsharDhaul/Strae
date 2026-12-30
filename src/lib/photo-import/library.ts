@@ -6,7 +6,7 @@
 import { addListener, presentPermissionsPicker, requestPermissionsAsync } from 'expo-media-library';
 import { getAssetsAsync, MediaType, SortBy } from 'expo-media-library/legacy';
 
-import type { Photo } from './trips';
+import type { Photo } from './photo';
 
 const PAGE = 500;
 

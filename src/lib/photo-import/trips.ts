@@ -1,17 +1,15 @@
 // Turns photos into trips, on the phone. Only a photo's date and place are used, and the exact days
 // stay in memory here: `toSend` is all that may leave the phone (PRD rules 16 and 20).
 //
-// Photos arrive oldest first. A trip is a run of photos taken away from home. It ends at the first
-// photo taken near home again, or when nothing was photographed for a few days.
+// A run is photos taken away from every home they had then. It ends at the first photo near one of
+// them, or when nothing was photographed for a few days. A run far enough, or long enough, is a trip.
+// One that only just misses is kept as a near miss, unticked, and a day out nearby is daily life.
 
-import { findCity, milesBetween, type City } from '../cities';
+import { milesBetween, type City } from '../cities';
 import { daysOf } from '../dates';
-import { MILES_AROUND_HOME } from '../home';
+import { homesAt, homeThen, MILES_AROUND_HOME, type Homes } from '../homes';
 import type { Day, NewPastTrip } from '../shapes';
-
-type Point = { latitude: number; longitude: number };
-
-export type Photo = { id: string; takenAt: number; place: Point | null };
+import { DAY_MS, dayThere, isFromTheFuture, type NameCity, type Photo } from './photo';
 
 type TripDay = {
   day: Day;
@@ -22,49 +20,63 @@ type TripDay = {
   cover: string;
 };
 
+/** `no-night`: far away, but photos on one day only. `close`: a night or two, not far from home. */
+export type NearMiss = 'no-night' | 'close';
+
 export type FoundTrip = {
   id: string;
+  /** The home it started from. Never sent anywhere */
+  from: City;
   /** Only days with photos, in order */
   days: TripDay[];
   /** Ticked in the review. Only these are kept */
   isOn: boolean;
+  /** Why it starts unticked, or null for a trip */
+  nearMiss: NearMiss | null;
   /** No photo from home sits between this trip and the one before, so they may be one trip */
   followsGap: boolean;
 };
 
 export type Stop = { city: City; days: number };
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 /** This long without a photo ends a trip. */
 const GAP_MS = 3 * DAY_MS;
 /** Trips further apart than this are never offered as one. */
 const MERGE_WITHIN_DAYS = 7;
 const LAYOVER_PHOTOS = 5;
+/** Another country, or this far from the home it started from, needs only one night. */
+const FAR_MILES = 150;
+const NIGHTS = { far: 1, close: 3 };
+/** A home seen in photos this recently is where the trip started. Older than that, the dates decide. */
+const SEEN_WITHIN_MS = 14 * DAY_MS;
 /** The database takes no more than this. */
 const LIMITS = { stops: 60, name: 80 };
 
-/** Feed it photos oldest first. `add` answers with a trip each time one ends. */
-export function makeTripFinder(home: City) {
+export type Found = {
+  /** Oldest first, near misses too */
+  trips: FoundTrip[];
+  skipped: { nearHome: number; withoutPlace: number };
+};
+
+/** `photos` are oldest first. */
+export function findTrips(photos: Photo[], homes: Homes, nameCity: NameCity): Found {
+  const trips: FoundTrip[] = [];
   const skipped = { nearHome: 0, withoutPlace: 0 };
-  const known = new Map<string, City | null>();
   let open = new Map<Day, Map<number, { city: City | null; photos: number; cover: string }>>();
   let last = 0;
   let followsGap = false;
-  let found = 0;
+  let seen: { home: City; at: number } | null = null;
+  let startedFrom: City = homes.main;
 
-  // Photos bunch up in the same few streets, so most are named without a search.
-  const cityAt = ({ latitude, longitude }: Point) => {
-    const key = `${latitude.toFixed(2)},${longitude.toFixed(2)}`;
-    let city = known.get(key);
-    if (city === undefined) {
-      city = findCity(latitude, longitude);
-      known.set(key, city);
-    }
-    return city;
+  const homesIn = new Map<string, City[]>();
+  const homesOn = (day: Day) => {
+    const month = day.slice(0, 7);
+    const known = homesIn.get(month) ?? homesAt(homes, month);
+    homesIn.set(month, known);
+    return known;
   };
 
-  const close = (): FoundTrip | null => {
+  const close = () => {
     const days = [...open].map(([day, cities]): TripDay => {
       const inOrder = [...cities.values()].sort((a, b) => b.photos - a.photos);
       const main = inOrder.find(({ city }) => city !== null) ?? inOrder[0];
@@ -76,55 +88,78 @@ export function makeTripFinder(home: City) {
       };
     });
     open = new Map();
-    if (!days.some(({ city }) => city !== null)) return null;
+    if (!days.some(({ city }) => city !== null)) return;
     // Next door time zones can put two photos in the wrong order.
     days.sort((a, b) => a.day.localeCompare(b.day));
-    found += 1;
-    return { id: `found-${found}`, days, isOn: true, followsGap };
+    const verdict = judge(days, startedFrom);
+    if (verdict === 'daily-life') return;
+    trips.push({
+      id: `found-${trips.length + 1}`,
+      from: startedFrom,
+      days,
+      isOn: verdict === 'trip',
+      nearMiss: verdict === 'trip' ? null : verdict,
+      followsGap,
+    });
   };
 
-  return {
-    skipped,
-    add({ id, takenAt, place }: Photo): FoundTrip | null {
-      if (!place) {
-        skipped.withoutPlace += 1;
-        return null;
-      }
-      // A camera with the wrong date would put a trip in the future, which the server refuses.
-      if (takenAt > Date.now() + HOUR_MS) return null;
-      if (milesBetween(place, home) <= MILES_AROUND_HOME) {
-        skipped.nearHome += 1;
-        const done = close();
-        followsGap = false;
-        return done;
-      }
-      const city = cityAt(place);
-      // Just outside the circle, but named after a city inside it.
-      if (city && milesBetween(city, home) <= MILES_AROUND_HOME) {
-        skipped.nearHome += 1;
-        return null;
-      }
-      let done: FoundTrip | null = null;
-      if (open.size > 0 && takenAt - last > GAP_MS) {
-        done = close();
-        followsGap = true;
-      }
-      last = takenAt;
-      const day = dayThere(takenAt, place.longitude);
-      const cities = open.get(day) ?? new Map<number, { city: City | null; photos: number; cover: string }>();
-      const spot = cities.get(city?.id ?? 0) ?? { city, photos: 0, cover: id };
-      spot.photos += 1;
-      cities.set(city?.id ?? 0, spot);
-      open.set(day, cities);
-      return done;
-    },
-    finish: close,
-  };
+  for (const photo of photos) {
+    const { id, takenAt, place } = photo;
+    if (!place) {
+      skipped.withoutPlace += 1;
+      continue;
+    }
+    if (isFromTheFuture(photo)) continue;
+    const day = dayThere(takenAt, place.longitude);
+    const then = homesOn(day);
+    const at = then.find((home) => milesBetween(place, home) <= MILES_AROUND_HOME);
+    if (at) {
+      skipped.nearHome += 1;
+      close();
+      followsGap = false;
+      seen = { home: at, at: takenAt };
+      continue;
+    }
+    const city = nameCity(place);
+    // Just outside the circle, but named after a city inside it.
+    if (city && then.some((home) => milesBetween(city, home) <= MILES_AROUND_HOME)) {
+      skipped.nearHome += 1;
+      continue;
+    }
+    if (open.size > 0 && takenAt - last > GAP_MS) {
+      close();
+      followsGap = true;
+    }
+    if (open.size === 0) {
+      const isRecent = seen !== null && takenAt - seen.at <= SEEN_WITHIN_MS;
+      const home = seen?.home;
+      startedFrom = isRecent && home && then.includes(home) ? home : homeThen(homes, day.slice(0, 7));
+    }
+    last = takenAt;
+    const cities = open.get(day) ?? new Map<number, { city: City | null; photos: number; cover: string }>();
+    const spot = cities.get(city?.id ?? 0) ?? { city, photos: 0, cover: id };
+    spot.photos += 1;
+    cities.set(city?.id ?? 0, spot);
+    open.set(day, cities);
+  }
+  close();
+  return { trips, skipped };
 }
 
-/** The day it was where the photo was taken, not on this phone. The sun is close enough for a day. */
-function dayThere(takenAt: number, longitude: number): Day {
-  return new Date(takenAt + Math.round(longitude / 15) * HOUR_MS).toISOString().slice(0, 10);
+/** `days` are in order. Photos on two different days are a night away. */
+function judge(days: TripDay[], from: City): 'trip' | NearMiss | 'daily-life' {
+  const nights = daysOf(days[0].day, days[days.length - 1].day).length - 1;
+  const isFar = days.some(
+    ({ city }) => city && (city.countryCode !== from.countryCode || milesBetween(city, from) >= FAR_MILES),
+  );
+  if (nights >= (isFar ? NIGHTS.far : NIGHTS.close)) return 'trip';
+  if (isFar) return 'no-night';
+  return nights > 0 ? 'close' : 'daily-life';
+}
+
+/** How far its farthest city is from the home it started from. */
+export function milesAway(trip: FoundTrip): number {
+  return Math.round(Math.max(...stopsOf(trip).map(({ city }) => milesBetween(city, trip.from))));
 }
 
 /** Its cities in the order they were reached. A day with no photos counts for the city before it. */
@@ -164,11 +199,15 @@ export function countsOf(trips: FoundTrip[]) {
   };
 }
 
-export type Doubt = { kind: 'layover'; photos: number } | { kind: 'one-trip'; with: FoundTrip; daysApart: number };
+export type Doubt =
+  | { kind: 'near-miss'; why: NearMiss; isLayover: boolean }
+  | { kind: 'one-trip'; with: FoundTrip; daysApart: number };
 
 /** Why a trip may need a look, or null. `trips` are oldest first. */
 export function doubtAbout(trip: FoundTrip, trips: FoundTrip[]): Doubt | null {
-  if (trip.days.length === 1 && photosOf(trip) <= LAYOVER_PHOTOS) return { kind: 'layover', photos: photosOf(trip) };
+  if (trip.nearMiss && !trip.isOn) {
+    return { kind: 'near-miss', why: trip.nearMiss, isLayover: trip.nearMiss === 'no-night' && photosOf(trip) <= LAYOVER_PHOTOS };
+  }
   const before = trips[trips.indexOf(trip) - 1];
   if (!before || !trip.followsGap) return null;
   const daysApart = daysOf(lastDay(before), firstDay(trip)).length - 1;
@@ -182,7 +221,7 @@ export function merge(trips: FoundTrip[], before: FoundTrip, after: FoundTrip): 
     const same = days.get(day.day);
     days.set(day.day, same ? { ...(day.photos > same.photos ? day : same), photos: day.photos + same.photos } : day);
   }
-  const joined = { ...before, days: [...days.values()], isOn: true };
+  const joined = { ...before, days: [...days.values()], isOn: true, nearMiss: null };
   return trips.flatMap((trip) => (trip === before ? [joined] : trip === after ? [] : [trip]));
 }
 
