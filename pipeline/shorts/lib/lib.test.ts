@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { promisify } from 'node:util';
 
 import type { Place } from '../../places/clean.ts';
 import { MAX_PLACES } from '../config.ts';
 import { LimitReached, printable, ServiceError, ShortsError } from './errors.ts';
-import { readJson, saveJson } from './files.ts';
+import { fileExists, readJson, saveJson, withLock } from './files.ts';
 import { choosePlaces, readPlaces, type SavedPlaces } from './places.ts';
 import { Tries } from './retry.ts';
 import { readCap } from './settings.ts';
@@ -118,4 +120,26 @@ test('saved places are found by city or by area ID, and never outside their fold
   assert.equal(readPlaces(folder, 'Another name', 'sample-lisbon').area.id, 'sample-lisbon');
   assert.throws(() => readPlaces(folder, 'Another name', null), /npm run places/);
   for (const areaId of ['missing', '../sample-lisbon']) assert.throws(() => readPlaces(folder, 'Lisbon', areaId), /npm run places/);
+});
+
+test('two runs can save the same file at the same time', async () => {
+  const folder = newFolder();
+  const file = join(folder, 'shared.json');
+  const code = `const { saveJson } = await import(${JSON.stringify(new URL('./files.ts', import.meta.url).href)});
+    for (let i = 0; i < 2000; i += 1) saveJson(process.argv[1], [i]);`;
+  const save = () => promisify(execFile)(process.execPath, ['--input-type=module', '-e', code, file]);
+  await Promise.all([save(), save()]);
+  assert.deepEqual(readJson(file), [1999]);
+  assert.deepEqual(readdirSync(folder), ['shared.json']);
+});
+
+test('a lock is given back after an error, and one left behind says what to do', async () => {
+  const file = join(newFolder(), 'shared.json');
+  await assert.rejects(withLock(file, () => { throw new Error('broken'); }), /broken/);
+  assert.equal(await withLock(file, () => 'ok'), 'ok');
+
+  writeFileSync(`${file}.lock`, '');
+  await assert.rejects(withLock(file, () => 'never', 50), (error: Error) => error instanceof ShortsError && error.message.includes(`${file}.lock`));
+  // It may belong to another run, so it is never taken away.
+  assert.ok(fileExists(`${file}.lock`));
 });
