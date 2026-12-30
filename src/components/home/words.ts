@@ -27,10 +27,11 @@ export function stayLine(days: number | null, month: Month | null): string | nul
 }
 
 /** "Venice in 51 days" */
-export function nextTripTitle({ destination, startsOn, phase }: TripSummary): string {
+export function nextTripTitle({ destination, startsOn, endsOn, phase }: TripSummary): string {
   if (startsOn === null) return destination.name;
+  const left = countdownTo(startsOn, endsOn ?? undefined);
+  if (left === 'Ended') return `${destination.name}, ended`;
   if (phase === 'under-way') return `${destination.name} now`;
-  const left = countdownTo(startsOn);
   if (left === 'Today') return `${destination.name} today`;
   return left === 'Now' ? `${destination.name} now` : `${destination.name} in ${left}`;
 }
