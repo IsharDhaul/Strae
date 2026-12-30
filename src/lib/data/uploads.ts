@@ -1,14 +1,40 @@
-// Posting a clip, and the user's own uploads. Sample data until C3 makes it real. The sample
-// never sends a file anywhere, and an upload stays in review because a person has to approve it.
+// Posting a clip, and the user's own uploads. The video goes first and its details follow. The server
+// sends the clip to review once it has both, and a person has to approve it.
 
-import type { LocalVideo, Upload, UploadDetails, UploadSuggestions } from '../shapes';
-import { lisbon, senhoraDoMonte } from '../sample/places';
-import { state } from '../sample/state';
-import { found, newId, respond } from '../sample/tools';
+import { ask, myId } from '../request';
+import { DataError, type LocalVideo, type Upload, type UploadDetails, type UploadSuggestions } from '../shapes';
+import { supabase } from '../supabase';
+import { getClipPictures } from '../video';
+import { sendVideo } from '../video/send';
+
+const UPLOAD = 'id, status, status_reason, caption, created_at';
+/** As many as one request for pictures takes. */
+const MAX_PICTURES = 100;
+
+type UploadRow = {
+  id: string;
+  status: Upload['status'] | 'team-only';
+  status_reason: string | null;
+  caption: string;
+  created_at: string;
+};
 
 /** The user's own, newest first, with where each one stands. */
 export async function getUploads(): Promise<Upload[]> {
-  return respond(state.uploads);
+  // Everyone can read live clips, so this has to say whose.
+  const rows = await ask(
+    supabase.from('clips').select(UPLOAD).eq('uploader_id', await myId()).order('created_at', { ascending: false }),
+  );
+  // A clip has no picture until its video has arrived.
+  const withPictures = rows.filter((row) => row.status !== 'uploading').slice(0, MAX_PICTURES);
+  const pictures =
+    withPictures.length === 0
+      ? {}
+      : await getClipPictures(withPictures.map((row) => row.id)).catch((error: unknown): Record<string, string> => {
+          console.warn('Upload pictures did not load:', error instanceof DataError ? error.reason : 'unknown');
+          return {};
+        });
+  return rows.map((row) => toUpload(row, pictures[row.id]));
 }
 
 /**
@@ -16,46 +42,54 @@ export async function getUploads(): Promise<Upload[]> {
  * taken out of the file before it leaves the phone (R18).
  */
 export async function uploadVideo(video: LocalVideo, onProgress: (share: number) => void): Promise<Upload> {
-  const upload: Upload = {
-    id: newId('upload'),
-    status: 'uploading',
-    statusReason: null,
-    caption: '',
-    poster: null,
-    createdAt: new Date().toISOString(),
-    clipId: null,
-  };
-  state.uploads = [upload, ...state.uploads];
-  for (const share of [0.25, 0.5, 0.75, 1]) {
-    await respond(undefined);
-    onProgress(share);
-  }
-  return respond(saveUpload({ ...found(state.uploads.find((old) => old.id === upload.id)), status: 'processing' }));
+  return readUpload(await sendVideo(video, onProgress));
 }
 
-/** Strae's guesses at where it was filmed. The uploader confirms or changes them. */
+/** Strae's guesses at where it was filmed. There are none in Phase 1: the uploader picks. */
 export async function getUploadSuggestions(uploadId: string): Promise<UploadSuggestions> {
-  return respond({ city: lisbon, places: [{ place: senhoraDoMonte, atSecond: 0 }] });
+  return { city: null, places: [] };
 }
 
-/** Sends the clip to the review queue. */
+/** Sends the clip to the review queue, once its video is ready. Safe to call again after a lost answer. */
 export async function postUpload(uploadId: string, details: UploadDetails): Promise<Upload> {
-  const upload = found(state.uploads.find((old) => old.id === uploadId));
-  return respond(saveUpload({ ...upload, caption: details.caption, status: 'in-review' }));
+  await ask(
+    supabase.rpc('post_upload', {
+      clip_id: uploadId,
+      caption: details.caption,
+      city_id: details.cityId,
+      places: details.places.map(({ placeId, atSecond }) => ({ place_id: placeId, at_second: atSecond })),
+      // The generated type leaves out that this one may be null.
+      cover_second: details.coverSecond as number,
+      confirms_ownership: details.confirmsOwnership,
+    }),
+  );
+  return readUpload(uploadId);
 }
 
 /** Takes it down everywhere, at any stage. */
 export async function deleteUpload(uploadId: string): Promise<void> {
-  state.uploads = state.uploads.filter((upload) => upload.id !== uploadId);
-  return respond(undefined);
+  // Waits for part 5 of C3, because the video file has to be deleted too.
+  throw new DataError('failed', 'Deleting a clip is not built yet');
 }
 
 /** A signed creator accepting the license, which turns on the Creator badge (C7). */
 export async function signCreatorLicense(version: string): Promise<void> {
-  return respond(undefined);
+  throw new DataError('failed', 'Signing the creator license is not built yet');
 }
 
-function saveUpload(upload: Upload): Upload {
-  state.uploads = state.uploads.map((old) => (old.id === upload.id ? upload : old));
-  return upload;
+async function readUpload(uploadId: string): Promise<Upload> {
+  return toUpload(await ask(supabase.from('clips').select(UPLOAD).eq('id', uploadId).single()));
+}
+
+function toUpload(row: UploadRow, picture?: string): Upload {
+  return {
+    id: row.id,
+    // Only the team can see it, so for its uploader it is still being checked.
+    status: row.status === 'team-only' ? 'in-review' : row.status,
+    statusReason: row.status_reason,
+    caption: row.caption,
+    poster: picture ? { url: picture, credit: null } : null,
+    createdAt: row.created_at,
+    clipId: row.status === 'live' ? row.id : null,
+  };
 }

@@ -17,7 +17,6 @@ import type {
   StoryCard,
   Timestamp,
   Trip,
-  Upload,
   Vote,
   WantToGo,
 } from '../shapes';
@@ -32,7 +31,6 @@ type SampleState = {
   /** Null when signed out. */
   account: Account | null;
   clips: Clip[];
-  uploads: Upload[];
   pastTrips: PastTrip[];
   cards: StoryCard[];
   mainCity: MainCity;
@@ -56,17 +54,6 @@ type SampleState = {
 export const state: SampleState = {
   account: sampleAccount,
   clips: sampleClips,
-  uploads: [
-    {
-      id: 'sample-upload-1',
-      status: 'in-review',
-      statusReason: null,
-      caption: 'Sample: tram 28 from the back seat',
-      poster: null,
-      createdAt: hoursFromNow(-5),
-      clipId: null,
-    },
-  ],
   pastTrips: samplePastTrips,
   cards: sampleCards,
   mainCity: sampleMainCity,

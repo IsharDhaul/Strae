@@ -1,5 +1,5 @@
 // Sends clips one after another. It lives outside the screens, so posting carries on wherever the
-// user goes next. src/lib/data/uploads.ts is still sample data, so nothing leaves the phone yet.
+// user goes next. If iOS closes the app, the clips that were left have to be posted again.
 
 import { useSyncExternalStore } from 'react';
 
