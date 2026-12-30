@@ -64,7 +64,7 @@ async function planFor(context: StageContext): Promise<{ pieces: Piece[]; endCar
   const { folder, request, log, runFfmpeg: run = runFfmpeg } = context;
   const { shots, cityLabel } = readJson<FootageCheckResult>(join(folder, 'footage-check.json'));
   const scriptFile = join(folder, 'script.json');
-  const { style, notCity = null, mood } = readJson<ScriptResult>(scriptFile);
+  const { style, notCity = null, hook, mood } = readJson<ScriptResult>(scriptFile);
   if (!style) {
     const { frames, ...plan } = planOf(shots.map(({ seconds }) => seconds));
     return { ...plan, pieces: frames.map((count, of) => ({ of, from: footage.startSeconds, frames: count })) };
@@ -85,10 +85,17 @@ async function planFor(context: StageContext): Promise<{ pieces: Piece[]; endCar
   if (timeline.drop !== null) {
     log(times.hasDrop ? `Music: starts ${times.start.toFixed(1)} s into ${track.title}, so that its drop comes with picture ${timeline.drop + 1}.` : `Music: ${track.title} has no clear drop, so the cuts only follow its hits. A track that gets louder at once would suit this style better.`);
   }
-  const words = wordsOver(timeline, { style, notCity, city: cityLabel?.text ?? request.city }, shots.map(({ screenText }) => screenText));
+  const words = wordsOver(timeline, { style, notCity, hook, city: cityLabel?.text ?? request.city }, shots.map(({ screenText }) => screenText));
   const { frames, totalSeconds } = framesOf(times, total);
+  const pieces: Piece[] = [];
+  for (const [i, { shot, from, isContinued }] of timeline.pictures.entries()) {
+    const before = pieces.at(-1);
+    // Goes on at the very next frame, wherever the music moved the change of words.
+    const start = isContinued && before ? before.from + before.frames / video.fps : startIn(style, from, frames[i]);
+    pieces.push({ of: shot, from: start, frames: frames[i], text: words[i] });
+  }
   return {
-    pieces: timeline.pictures.map(({ shot, from }, i) => ({ of: shot, from: startIn(style, from, frames[i]), frames: frames[i], text: words[i] })),
+    pieces,
     endCardFrames: 0,
     totalSeconds,
     music: { file: track.file, start: times.start, hasDrop: times.hasDrop },

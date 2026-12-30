@@ -20,7 +20,7 @@ import { shade, smallWordmark } from '../template/layout.ts';
 import type { CutResult } from './cut.ts';
 import { QUESTIONS, STILL_GOOD_QUESTIONS, type FootageCheckResult } from './footage-check.ts';
 import type { RenderResult } from './render.ts';
-import { quickClipProblems, type ScriptResult } from './script.ts';
+import { hookProblems, quickClipProblems, type ScriptResult } from './script.ts';
 import type { Stage } from './stage.ts';
 
 /** `problems` is empty for a check that passed. `found` is what was measured. */
@@ -40,13 +40,13 @@ export const finalCheckStage: Stage = {
     // An old result must not stay behind if this look fails or stops halfway.
     for (const old of ['final-check.json', HELD_BACK]) rmSync(join(context.folder, old), { force: true });
     const { folder, request, log, runFfmpeg: run = runFfmpeg, runFfprobe: probe = runFfprobe } = context;
-    const { shotList, places, mood, style, notCity = null } = readJson<ScriptResult>(join(folder, 'script.json'));
+    const { shotList, places, mood, style, notCity = null, hook } = readJson<ScriptResult>(join(folder, 'script.json'));
     const footage = readFootageCheck(join(folder, 'footage-check.json'));
     const cut = readJson<CutResult>(join(folder, 'cut.json'));
     const render = readJson<RenderResult>(join(folder, 'render.json'));
     const file = join(folder, render.file);
     if (!fileExists(file)) throw new ShortsError('The finished video is missing. Delete render.json from its folder and resume it.');
-    const wording = style ? { style, notCity, city: footage.cityLabel?.text ?? request.city } : undefined;
+    const wording = style ? { style, notCity, hook, city: footage.cityLabel?.text ?? request.city } : undefined;
     const segments = cut.shots.map((shot) => join(folder, shot.file));
     const shotFrames = cut.shots.reduce((sum, { frames }) => sum + frames, 0);
     const saved = readPlaces(context.placesFolder, request.city, request.areaId);
@@ -349,6 +349,7 @@ export function factsCheck(shotList: ShotList, { shots }: FootageCheckResult, pl
     // It is the one place we name without an ID, so it has to come from our own list.
     wording?.style === 'switch' && !lookalikesFor(wording.city).includes(wording.notCity ?? '') && `"${wording.notCity}" is not on our list of places a city can be taken for`,
     ...quickClipProblems({ ...shotList, segments }, places, wording?.style),
+    ...hookProblems(wording?.hook ?? null, wording?.style, places, shotList.city),
   ]);
 }
 

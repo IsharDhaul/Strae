@@ -192,7 +192,7 @@ test('each style is cut from the checked parts, with its words, and follows the 
     const sound = "aevalsrc='if(lt(t,12),0.05,0.5)*if(lt(mod(t,0.5),0.05),sin(2*PI*900*t),0.2*sin(2*PI*200*t))':d=40";
     await runFfmpeg(['-f', 'lavfi', '-i', sound, '-c:a', 'pcm_s16le', '-f', 'wav', join(music, track.file)]);
     saveJson(join(folder, 'request.json'), { id: ID, format: 'quick', topic: 'Tower', city: 'New York', areaId: null });
-    saveJson(join(folder, 'script.json'), { style, notCity: style === 'switch' ? 'Tokyo' : null, mood: 'epic' });
+    saveJson(join(folder, 'script.json'), { style, notCity: style === 'switch' ? 'Tokyo' : null, hook: 'Views, ranked', mood: 'epic' });
     const lines = Array.from({ length: count }, (_, i) => (style === 'switch' ? null : `Line ${i + 1}`));
     saveJson(join(folder, 'footage-check.json'), {
       shots: lines.map((screenText, i) => ({ seconds: styles[style].seconds, screenText, clip: { source: 'pixabay', credit: { id: String(i) } }, file: join('raw', `${i}.mp4`) })),
@@ -224,12 +224,17 @@ test('each style is cut from the checked parts, with its words, and follows the 
       assert.ok(start >= footage.startSeconds && end <= footage.startSeconds + styles[style].seconds + 0.001, `${style} shows a part of picture ${i + 1} that was not checked`);
       assert.equal(result.shots[i].clip, `pixabay-${result.shots[i].of}`);
     });
-    const drop = { switch: 6, drop: 1 }[style as string];
+    if (style === 'ranking' || style === 'pick') {
+      // The first and the last clip go on without a jump while the words change.
+      const startOf = (args: string[]) => Number(args[args.indexOf('-ss') + 1]);
+      for (const i of [1, cuts.length - 1]) assert.ok(Math.abs(startOf(cuts[i - 1]) + result.shots[i - 1].frames / video.fps - startOf(cuts[i])) < 0.002, `${style} jumps at picture ${i + 1}`);
+    }
+    const drop = { switch: 6, drop: 1, ranking: count }[style as string];
     if (drop) {
       const seconds = result.shots.slice(0, drop).reduce((sum, { frames }) => sum + frames, 0) / video.fps;
       assert.equal(result.music?.hasDrop, true);
       assert.ok(Math.abs(result.music!.start + seconds - 12) < 0.06, `${style}: the drop is at ${result.music!.start + seconds}`);
     }
-    assert.equal(result.shots.at(-1)!.text, style === 'switch' ? 'New York' : `Line ${count}`);
+    assert.equal(result.shots.at(-1)!.text, { switch: 'New York', ranking: 'Wrong order?', pick: 'Now ask your group chat' }[style as string] ?? `Line ${count}`);
   }
 });

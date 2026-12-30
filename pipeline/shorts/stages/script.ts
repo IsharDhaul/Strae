@@ -18,7 +18,7 @@ import { homeOf } from '../lib/other-place.ts';
 import { choosePlaces, hasOurLetters, namesPlace, readPlaces, sightsOf, type PlaceChoice, type SavedPlaces } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { readSetting } from '../lib/settings.ts';
-import { chooseStyle, lookalikesFor, markStyle, type Style } from '../lib/styles.ts';
+import { chooseStyle, lookalikesFor, markStyle, rankingSize, type Style } from '../lib/styles.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
 import { scriptCorrection, scriptRequest, scriptRules } from '../prompts/script.ts';
 import { ShotList } from '../schema.ts';
@@ -37,6 +37,7 @@ const Draft = z.object({
   title: z.string(),
   mood: z.enum(MOODS),
   notCity: z.string().nullable().default(null),
+  hook: z.string().nullable().default(null),
   segments: z.array(
     z.object({
       screenText: z.string().nullable(),
@@ -52,8 +53,8 @@ const Draft = z.object({
   ),
 });
 
-/** `mood` picks the music. `clips` is what Claude chose from. `notCity` is only for the switch. Older shorts have none of these. */
-export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[]; style?: Style; notCity?: string | null };
+/** `mood` picks the music. `clips` is what Claude chose from. `notCity` is only for the switch, and `hook` for the ranking and the pick. Older shorts have none of these. */
+export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[]; style?: Style; notCity?: string | null; hook?: string | null };
 
 export const scriptStage: Stage = {
   name: 'script',
@@ -64,20 +65,20 @@ export const scriptStage: Stage = {
     const saved = readPlaces(context.placesFolder, request.city, request.areaId);
     const places = choosePlaces(saved, request.topic, request.city);
     const tries = new Tries(log, context.retryWaitMs);
-    const { clips, style } = await findClips(context, tries, saved);
+    const { clips, style, count } = await findClips(context, tries, saved);
     log(`Style: ${style}${request.style ? ', set by you' : ', the one used longest ago that this city has clips for'}.`);
     const offered = places.filter(({ name }) => clips.some(({ about }) => namesPlace(about, name)));
-    const ask = scriptRequest(request, style, offered, moods, clips);
+    const ask = scriptRequest(request, style, offered, moods, clips, count);
 
     let message = ask;
     for (let attempt = 1; ; attempt += 1) {
       const answer = await tries.call(() => askClaude(context, style, message));
       saveJson(join(folder, `script-answer-${attempt}.json`), answer);
-      const { shotList, mood, notCity, problems, text } = readAnswer(answer, request, style, places, moods, clips);
+      const { shotList, mood, notCity, hook, problems, text } = readAnswer(answer, request, style, places, moods, clips, count);
       if (shotList && mood) {
         log(`Mood: ${mood}${request.mood ? ', set by you' : ', chosen by Claude'}.`);
         markStyle(request, style, context.workFolder);
-        return { shotList, places, mood, clips, style, notCity };
+        return { shotList, places, mood, clips, style, notCity, hook };
       }
       const list = `\n- ${problems.join('\n- ')}`;
       if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
@@ -88,7 +89,7 @@ export const scriptStage: Stage = {
   },
 };
 
-async function findClips(context: StageContext, tries: Tries, { area }: SavedPlaces): Promise<{ clips: FoundClip[]; style: Style }> {
+async function findClips(context: StageContext, tries: Tries, { area }: SavedPlaces): Promise<{ clips: FoundClip[]; style: Style; count: number | null }> {
   const { request, workFolder, env, fetch, now, log } = context;
   const home = homeOf(area, request.city);
   const search = { env, fetch, now, cacheFolder: join(workFolder, 'searches') };
@@ -97,9 +98,11 @@ async function findClips(context: StageContext, tries: Tries, { area }: SavedPla
   const used = recentlyUsed(join(workFolder, 'used-clips.json'), request, now);
   const clips = listClips(found, request.topic, home, sightsOf(area), used);
   const ofCity = clips.filter(isOfCity(home, sightsOf(area)));
-  const style = chooseStyle(request, (seconds) => ofCity.filter((clip) => clip.seconds >= seconds + footage.spareSeconds).length, workFolder);
+  const longEnough = (seconds: number) => ofCity.filter((clip) => clip.seconds >= seconds + footage.spareSeconds).length;
+  const style = chooseStyle(request, longEnough, workFolder);
+  const count = style === 'ranking' ? rankingSize(request.count, longEnough(styles.ranking.seconds), request.city) : null;
   log(`Found ${clips.length} clips for Claude to choose from.`);
-  return { clips, style };
+  return { clips, style, count };
 }
 
 async function askClaude({ env, fetch, spending }: StageContext, style: Style, content: string): Promise<Anthropic.Message> {
@@ -148,7 +151,8 @@ export function readAnswer(
   places: PlaceChoice[],
   moods: Mood[],
   clips: FoundClip[],
-): { shotList: ShotList | null; mood?: Mood; notCity?: string | null; problems: string[]; text: string } {
+  count: number | null = null,
+): { shotList: ShotList | null; mood?: Mood; notCity?: string | null; hook?: string | null; problems: string[]; text: string } {
   const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
   if (answer.stop_reason === 'refusal') throw new TopicDropped('Claude refused to write about this topic.');
   // With any other stop reason the JSON can be cut short.
@@ -173,16 +177,18 @@ export function readAnswer(
   if (!parsed.success) return { shotList: null, problems: issuesOf(parsed.error), text };
   // A person's choice always wins, so it isn't checked.
   const mood = request.mood ?? draft.data.mood;
-  const { notCity } = draft.data;
+  const { notCity, hook } = draft.data;
   const problems = [
     ...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)),
     ...quickClipProblems(parsed.data, places, style),
     ...styleProblems(parsed.data, style, notCity),
+    ...(count !== null && parsed.data.segments.length !== count ? [`There are ${parsed.data.segments.length} shots, and this ranking has ${count}`] : []),
+    ...hookProblems(hook, style, places, request.city),
     ...fallbackProblems(parsed.data, places, style),
     ...undeclaredPlaces(draft.data, request.city, places),
     ...clipProblems(parsed.data, places, clips, styles[style].seconds),
   ];
-  return { shotList: problems.length === 0 ? parsed.data : null, mood, notCity, problems, text };
+  return { shotList: problems.length === 0 ? parsed.data : null, mood, notCity, hook, problems, text };
 }
 
 function moodRules(mood: Mood, offered: Mood[], { city, segments }: ShotList, places: PlaceChoice[]): string[] {
@@ -221,7 +227,9 @@ export function styleProblems({ city, segments }: ShotList, style: Style, notCit
   const has = segments.map(({ screenText }) => Boolean(screenText?.trim()));
   const [first, last] = [has[0], has.at(-1)];
   const middle = has.slice(1, -1);
-  const firstWords = segments.flatMap(({ screenText }) => normalizeName(screenText ?? '').split(' ')[0] || []);
+  const isSecond = (i: number) => i % 2 === 1;
+  const startsWithOr = segments.map(({ screenText }) => /^or /i.test(screenText ?? ''));
+  const firstWords = segments.filter((_, i) => style !== 'pick' || !isSecond(i)).flatMap(({ screenText }) => normalizeName(screenText ?? '').split(' ')[0] || []);
   return [
     (segments.length < min || segments.length > max) && `There are ${segments.length} shots. This style has ${min} to ${max}`,
     style === 'switch' && has.includes(true) && 'Our code writes the words of this style, so every screenText has to be null',
@@ -229,10 +237,22 @@ export function styleProblems({ city, segments }: ShotList, style: Style, notCit
     style !== 'switch' && notCity !== null && 'notCity has to be null in this style',
     style === 'drop' && !(first && last) && 'The first and the last shot need words',
     style === 'drop' && middle.includes(true) && 'Only the first and the last shot have words',
-    style === 'day' && has.includes(false) && 'Every shot needs words',
+    style === 'pick' && startsWithOr.some((starts, i) => starts !== isSecond(i)) && 'The second line of each pair starts with "Or", and no other line does',
+    ['day', 'ranking', 'pick'].includes(style) && has.includes(false) && 'Every shot needs words',
     style === 'reveal' && !last && 'The last shot needs words',
     new Set(firstWords).size < firstWords.length && 'Two lines start with the same word',
   ].filter((problem) => problem !== false);
+}
+
+/** The opening line of the ranking and the pick. It is held to the same rules as the words of a shot that names no place. */
+export function hookProblems(hook: string | null, style: Style | undefined, places: PlaceChoice[], city: string): string[] {
+  if (style !== 'ranking' && style !== 'pick') return hook ? ['hook has to be null in this style'] : [];
+  if (!hook?.trim()) return ['This style needs a hook'];
+  // Without the word, a list could look like a fact instead of an opinion.
+  const isOpinion = style !== 'ranking' || /\brank(ed|ing)\b/i.test(hook);
+  const shot = { voice: null, screenText: hook, query: city, backupQuery: city, mustShow: city, placeId: null, sourceUrl: null };
+  const problems = quickClipProblems({ id: 'hook', format: 'quick', city, title: '', segments: [shot] }, places, style);
+  return [...problems.map((problem) => problem.replace('Shot 1: screenText', 'The hook').replace('Shot 1: ', 'The hook: ')), ...(isOpinion ? [] : ['The hook of a ranking has to say "ranked" or "ranking"'])];
 }
 
 /** Whether the clips Claude was shown can fill its shots. `seconds` is how much of each clip is used. */

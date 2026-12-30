@@ -16,6 +16,8 @@ export type ShortRequest = {
   mood?: Mood | null;
   /** The style a person set with --style. Missing in older shorts. */
   style?: Style | null;
+  /** How many things to rank, set with --count. Only for the ranking. */
+  count?: number | null;
 };
 
 export type StageContext = {

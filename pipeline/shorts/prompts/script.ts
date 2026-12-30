@@ -32,6 +32,19 @@ const STYLE_RULES: Record<Style, string> = {
 - Write ${revealMin} to ${revealMax} shots, from the closest to the widest.
 - The first can have no words. The last shot has a line that lands, short and sure, such as "There" or "Worth the climb".
 - The lines in between make people wait for the end, such as "Back up a little".`,
+  ranking: `The style is "the ranking". It counts down to number one, which comes as the music drops. People watch to see if they agree.
+- Shot 1 is last place, and the last shot is number one. Our code writes the numbers, so never write one.
+- "hook" opens the video and says what is ranked and by what, playfully, so that it is clearly an opinion. It has the word "ranked" or "ranking", such as "Views, ranked by goosebumps".
+- Every shot has a line of at most four words that names what is ranked: a kind of view, such as "Rooftops at dusk", or a sight from the list of places.
+- Everything ranked is the same kind of thing, and each looks different from the others. First look at what the clips show, and then choose what to rank. Never rank something no clip shows, such as food.
+- Rank kinds of views more often than sights, because a sight that can't be confirmed is left out.
+- Shot 1 is strong enough to stop people scrolling. Number two is the one people will say should have won. Number one is the most impressive picture.`,
+  pick: `The style is "this or that". It asks three quick questions, each with two pictures, and people answer in their head or send it to a friend.
+- Write ${styles.pick.shots.max} shots: three pairs. Shots 1 and 2 are a pair, then 3 and 4, then 5 and 6.
+- "hook" opens the video and sets the game, such as "Pick one, no skipping".
+- The first line of a pair is one choice, such as "Up on a rooftop". The second starts with "Or" and is the other, such as "Or down by the water?". At most five words each.
+- Both choices are something to do or a kind of place, and both have to look good. A hard choice is a good one.
+- The two pictures of a pair look as different as they can: high and low, day and night, busy and calm. First look at what the clips show, and then choose the pairs.`,
 };
 
 export const scriptRules = (style: Style) => `You write shot lists for quick clips: silent travel videos of 8 to 15 seconds, made from stock footage with music and a few words on screen. They are for travelers aged 16 to 30. Each one makes someone want to go there, so that they like it or add it to a trip.
@@ -56,7 +69,7 @@ Text on screen ("screenText")
 - The examples above show the tone. Never reuse them.
 - State no facts: no numbers, dates, prices, opening hours, distances, history, records or rankings, and no claims such as free, quiet, empty, best or oldest.
 - Never claim that someone was there, don't say what a person in the footage thinks, don't recommend a business, and never ask for a like.
-- Start each line with a different word.
+- Start each line with a different word, except for "Or" in this or that.
 
 Naming places
 - You get a list of places from our database that the clips' texts name. Some are obscure or oddly named. Use one only if it is a famous sight that fits the topic, and use none if you are not sure.
@@ -70,15 +83,15 @@ Naming places
 Music
 - "mood" picks the music. Choose one of the moods you are offered, by the feel of your shots.
 - Calm suits temples, sunrises and skylines at night. Dreamy suits skylines at night and sunsets. Upbeat suits beaches, islands, markets, food and street life. Epic suits beaches, islands, mountains and drone shots.
-- Where two fit, the feel decides: a lively beach is upbeat, and a sweeping drone shot of an island is epic. The switch and the drop need music with energy.
+- Where two fit, the feel decides: a lively beach is upbeat, and a sweeping drone shot of an island is epic. The switch, the drop, the ranking and this or that need music with energy.
 - A beach or an island is never calm or dreamy.
 
-"title" is a short label for our own list, in sentence case, with no numbers. "notCity" is null in every style but the switch.`;
+"title" is a short label for our own list, in sentence case, with no numbers. "notCity" is null in every style but the switch, and "hook" in every style but the ranking and this or that. The hook follows the same rules as a line, and names no place.`;
 
-export function scriptRequest({ topic, city, mood }: Pick<ShortRequest, 'topic' | 'city' | 'mood'>, style: Style, places: PlaceChoice[], moods: Mood[], clips: FoundClip[]): string {
+export function scriptRequest({ topic, city, mood }: Pick<ShortRequest, 'topic' | 'city' | 'mood'>, style: Style, places: PlaceChoice[], moods: Mood[], clips: FoundClip[], count: number | null = null): string {
   return `Topic: ${topic}
 City: ${city}
-${mood ? `Mood: ${mood}. A person chose it, so it wins over the rules about music. Keep to the topic` : `Moods you can choose: ${moods.join(', ')}`}${style === 'switch' ? `\nPlaces for "notCity": ${lookalikesFor(city).join(', ')}` : ''}
+${mood ? `Mood: ${mood}. A person chose it, so it wins over the rules about music. Keep to the topic` : `Moods you can choose: ${moods.join(', ')}`}${style === 'switch' ? `\nPlaces for "notCity": ${lookalikesFor(city).join(', ')}` : ''}${count === null ? '' : `\nThings to rank, one shot each: ${count}`}
 
 Places you can name:
 ${places.length > 0 ? places.map(({ id, name }) => `${id} | ${name}`).join('\n') : 'None. Name no place.'}

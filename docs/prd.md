@@ -850,6 +850,8 @@ Every quick clip makes someone want to go to one city, so that they like it or a
 | The switch | Pictures people take for somewhere else, faster and faster, then the city's name as the music drops, then about one picture a second | "This is not Bali", "This is…", then the city. Our code writes them | 6–9, each up to twice |
 | The drop | One quiet picture, then the music drops and the city comes at you, about one picture a second | On the first and the last picture only | 5–8, those in the middle twice |
 | One day | A day in the city from first light to night, like a tiny itinerary | On every picture, each something to do there | 3–6 |
+| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | An opening line that says it is ranked, "3. Rooftops", then "Wrong order?" at the end | 3–5 |
+| This or that | Three quick questions of two pictures each | An opening line, "Up above the towers", "Or down by the water?", then "Now ask your group chat" | 6, or 4 if a pair is left out |
 | The slow reveal | Starts too close to tell where it is, and every picture is wider | On the last picture, and on others if they help | 2–4 |
 
 - **Which style:** the one used longest ago, among those the city has enough clips for. A person can set it with `--style`.
@@ -857,6 +859,7 @@ Every quick clip makes someone want to go to one city, so that they like it or a
 - **One clip can fill two pictures,** at two moments that are at least two seconds apart, with others in between. The footage check looks at the whole part both come from.
 - **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They joke, invite, hint or tease, and never describe the picture.
 - **"This is not Bali"** is the one place a short names without an ID from our `places` table. Claude picks it from a fixed list in our code. The switch is only made if the city itself has the proof the city label needs.
+- **A ranking is our opinion, never a fact.** Its opening line has to have the word "ranked" or "ranking", and "best" and other claims stay banned. Nothing about money may decide an order. Claude ranks what the footage shows, mostly kinds of views. A sight that can't be confirmed is left out, and the numbers count what is left. A person can set how many with `--count`. Without it, the city's footage decides.
 - **Planned:** two styles with a voice, the complaint and the friend. A person reads the lines, and an AI voice is the backup.
 
 Shorts made before styles have 1 to 3 shots and the old end card, and still pass the checks that fit them.
@@ -1006,6 +1009,7 @@ cd pipeline
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --mood calm   # set the music's mood
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --style drop   # set the style
+npm run shorts -- --format quick --topic "views of the city" --city "<city>" --style ranking --count 4   # rank 3 to 5 things
 npm run shorts -- --resume <short-id>     # carry on from the stage that failed
 npm run shorts -- --nightly               # pick topics and fill the queue
 npm test                                  # uses fixtures, needs no keys

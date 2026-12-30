@@ -58,6 +58,8 @@ Every short has one style, which sets its pictures, its words and its pace. They
 |---|---|---|
 | `switch` | "This is not Bali", "This is…", then the city's name as the music drops, and fast pictures of it | 9 |
 | `drop` | One quiet picture, then the music drops and the pictures come fast | 7 |
+| `ranking` | "Views, ranked by goosebumps", then a countdown to number one, which comes as the music drops, and "Wrong order?" | One more than it ranks: 4 to 6 |
+| `pick` | This or that: three pairs, such as "Up above the towers" and "Or down by the water?", then "Now ask your group chat" | 7 |
 | `day` | A day in the city, from first light to night | 5 |
 | `reveal` | Starts very close, and every picture is wider | 3 |
 
@@ -67,6 +69,14 @@ Every short has one style, which sets its pictures, its words and its pace. They
 npm run shorts -- --format quick --topic "City skyline" --city "New York" --area sample-manhattan --style switch
 ```
 
+**To choose how many things are ranked,** add `--count` with 3, 4 or 5. Without it, the builder ranks as many as the city has clips for:
+
+```sh
+npm run shorts -- --format quick --topic "Views" --city "New York" --area sample-manhattan --style ranking --count 4
+```
+
+- Good topics for a ranking are broad, such as "Views" or "Bridges", because each thing needs its own clip. Claude ranks mostly kinds of views. A sight it names has to be confirmed by the frames, or it is left out and the countdown gets shorter. With fewer than 3 left, the topic is dropped.
+- In `pick`, a pair goes as a whole. If one picture has no clip, the other is left out too, and one pair can be lost.
 - If the city has too few clips for a style you set, the run stops before Claude is paid, and says which styles would fit.
 - What was used is in `shorts/work/used-styles.json`. The numbers are in `config.ts`, and `lib/styles.ts` says which clip is on screen when.
 - The fast styles use a lot of clips, and each clip can't be used again for that city for 30 days. A switch also takes about 16 of our 400 daily Gemini calls, and more when clips fail.
@@ -110,7 +120,7 @@ A short made before this rule keeps its video. If it could have a label now, the
 **The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. The cut refuses a video that would not last 8 to 15 seconds.
 
 - The style sets how long each picture lasts. The cut then listens to the track and moves each cut onto a hit in the music, by at most a fifth of a second (`lib/beats.ts`).
-- The switch and the drop start the track so that it gets loud with the right picture. The run says where in the track it starts, or that the track has no clear drop.
+- The switch, the drop and the ranking start the track so that it gets loud with the right picture. The run says where in the track it starts, or that the track has no clear drop.
 - A fast style shows a clip twice, at two moments at least two seconds apart.
 - A short from before styles has no style in its `script.json`. It keeps its old lengths, its end card and its old look when you resume it.
 
@@ -144,7 +154,7 @@ It only works when you start a short, not with `--resume`.
 
 **To add a track:**
 
-1. Find one on [Pixabay's music page](https://pixabay.com/music/). Choose one without singing. For the switch and the drop, it should start quiet and get loud at once, somewhere from 4 to 80 seconds in. The other styles use the first 8 to 13 seconds.
+1. Find one on [Pixabay's music page](https://pixabay.com/music/). Choose one without singing. For the switch, the drop and the ranking, it should start quiet and get loud at once, somewhere from 4 to 75 seconds in, or from 11 for a ranking. The other styles use the first 8 to 13 seconds.
 2. Download it into `shorts/music/`. Git ignores that folder, so each of us downloads the files, from the links in `music.json`.
 3. Add it to `shorts/music.json`. Copy another entry and change `file` (the exact file name), `title`, `artist`, `url` (the track's page) and `mood`.
 4. Set `inContentId` to `true` if the page says "Content ID Registered", or if you aren't sure. YouTube or Instagram may claim a video with such a track. Our own app has no such check.
