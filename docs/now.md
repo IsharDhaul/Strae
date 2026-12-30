@@ -43,9 +43,9 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Ishar, also in `posting.ts` before testers can post:** two things are left. Signing out now drops the waiting clips, and stops the one being sent
   - Let the queue go on past a clip that can never post, such as a deleted video. Now it blocks every clip behind it until Strae is closed
   - The clips after the current one wait until Strae is open again, although the screen says "Carry on, this keeps going"
-- **Leaving Strae while a clip is trimmed:** the trim now gets extra time from iOS, about half a minute in the simulator, so a short one finishes and its upload begins. A longer one pauses and goes on when the person comes back. If iOS stops it instead, the clip fails, its temporary file is deleted and "Try again" works. A real iPhone may behave differently, so check it there
+- **Leaving Strae while a clip is trimmed:** the trim now gets extra time from iOS, about half a minute in the simulator, so a short one finishes and its upload begins. A longer one pauses and goes on when the person comes back. A trim that breaks halfway fails cleanly: its temporary file is deleted and "Try again" works. That was tested by breaking the video file, because the simulator never stopped a trim for good. A real iPhone may, so check it there
 - **Part 5 of C3 must clean up:**
-  - Abandoned clips: ones left in `uploading` or `processing` without details, for example because iOS closed the app or an upload failed
+  - Abandoned clips: ones left in `uploading` or `processing` without details, for example because iOS closed the app, an upload failed or the person signed out while it was sending
   - Their files at Mux. Clips rejected for their length have a file there too, and a file can arrive after its upload seemed to fail
   - `deleteUpload`, which only fails with a message for now. It has to delete the clip and its file
 - **C4 must:** refuse to approve a clip whose license says `sample-1`. The upload terms aren't published yet (B12), so that is the version people accept today. **Alex:** once they are, those people have to accept the real ones
