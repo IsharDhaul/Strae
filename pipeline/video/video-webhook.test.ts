@@ -192,6 +192,23 @@ test('a clip removed while its message is being handled stays removed', async ()
   assert.equal(reads, 2);
 });
 
+test('a clip deleted while its message is being handled does not come back', async () => {
+  let clip: Row | null = row('uploading');
+  let changes = 0;
+  const clips: Clips = {
+    find: async () => clip,
+    change: async () => {
+      // Its uploader deletes it between the read and the save, so there is no row left to change.
+      clip = null;
+      changes += 1;
+      return false;
+    },
+  };
+  assert.equal(await send(ready, clips), 200);
+  assert.equal(clip, null);
+  assert.equal(changes, 1);
+});
+
 test('a video that is not in our database gets a 200 and changes nothing', async () => {
   const clips = table(row('uploading'));
   const other = { ...ready, data: { ...ready.data, upload_id: 'someone-elses' } };
