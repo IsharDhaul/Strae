@@ -35,6 +35,17 @@ On the real project a new table is closed to our own server code too, but a priv
 
 Every migration up to `20261226190000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
 
+## Switching on clips
+
+None of this is done yet. In this order:
+
+1. **Migrations.** Add `20261230000000_uploads.sql` and `20261231000000_delete_uploads.sql`. Look first with `npm run db -- db push --remote --dry-run`: it should name only migrations the real project doesn't have. Both only add things.
+2. **Secrets.** In Supabase, under Edge Functions, Secrets, add `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY` and `MUX_PRIVATE_KEY`. All have to come from the same Mux environment. None of them goes in this repo or in a chat.
+3. **Functions.** `npm run db -- functions deploy video-webhook create-upload play-clip delete-upload`. Name them, or it deploys every function we have. Never add `--no-verify-jwt`: `config.jsonc` takes the login check off `video-webhook` alone. Afterwards, check in the dashboard that the other three still verify it.
+4. **The webhook.** In Mux, in that same environment, add a webhook to `https://<project>.supabase.co/functions/v1/video-webhook`. Put the signing secret Mux then shows in Supabase as `MUX_WEBHOOK_SECRET`. It is not the one `mux webhooks listen` prints. Until it is there, `video-webhook` answers with an error.
+5. **Who may post.** In the `config` table, add a row with the key `uploader_ids` and a list of user IDs as its value: `["<user ID>"]`. Until it is there, nobody can post.
+6. **First test.** On a real iPhone, post a clip from an account on the list. Its row in `clips` should go to `in-review` within a minute or two. Open `strae://clip-test?id=<clip ID>` in a development build and watch it. Then, with `.env` pointing at the real project, run `npm run clean -- --real` in `pipeline/`. It only lists, and shouldn't list that clip.
+
 ## Switching on phone sign-in
 
 `functions/send-code/` texts the code, once our limits allow it. In this order:

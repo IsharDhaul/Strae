@@ -28,6 +28,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | `place_signals` | Similarity numbers and quality per place | Server | Server |
 | `travel_times` | Saved travel times between two places | Server | Server |
 | `clips` | Caption, city, status, video ID, like count | Anyone signed in, once live. The uploader always | Server |
+| `files_to_delete` | Video files at Mux whose clip was deleted, until they are gone. No names or user IDs | Server | The database adds to it when a clip is deleted. Our server takes rows off |
 | `clip_signals` | Tags, similarity numbers and quality per clip | Server | Server |
 | `clip_places` | Places in a clip and the second each appears | Anyone who can see the clip | Server |
 | `clip_place_flags` | "This isn't that place" | The person who flagged it | The person who flagged it |
@@ -95,6 +96,8 @@ A confirmed phone number is copied to `users` by itself, whenever it is added, c
 
 ## Posting a clip
 
+- **`delete_upload`** is for the `delete-upload` function only. It deletes someone's own clip. One with an open report, or one we removed, gets `clips.deleted_at` instead and is hidden, even from its uploader.
+- **`clear_old_clips`** is for `npm run clean` in `pipeline/` only. It deletes uploads abandoned for 24 hours, and hidden clips after 30 days once no report on them is open.
 - **`check_uploader`** and **`start_upload`** are for `create-upload` only. They check that someone is an adult on the private list, has accepted the upload terms and has fewer than 40 unfinished uploads from the last hour, and then save the clip. The list is in `config` under `uploader_ids`, and the limit can be changed there under `unfinished_uploads`.
 - **`post_upload`** saves a clip's caption, city, places, cover, ownership tick and upload license together, once, and only for its uploader. `confirmed_ownership_at` says that a clip's details are in.
 - **`duration_seconds`** is what the phone says until Mux sends the real length.
@@ -156,7 +159,7 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - **`export_my_data`** is Settings, download a copy. It returns everything we hold about the person asking. Other people appear only by username. A test fails when a new table about people is added, until someone decides whether the copy needs it.
 - **`private.report_queue`** is every open report, oldest first, with what it is about and how many strikes that person has. The app can't reach it. We read it in the Supabase dashboard.
 - **`private.handle_report`** closes a report, and every other one about the same thing. It can take a clip down and give a strike or a warning. The person sees what we wrote as the reason.
-- **Not built:** ending upload rights after repeat strikes, which needs a number from us and the upload code (C3), and deleting an account, which has to remove clip files (C3).
+- **Not built:** ending upload rights after repeat strikes, which needs a number from us and the upload code (C3), and deleting an account (B9). Clip files are taken care of: deleting the clips' rows puts them on `files_to_delete`.
 
 ## Search
 

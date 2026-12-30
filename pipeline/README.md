@@ -215,10 +215,28 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
   mux webhooks events replay --count 10 --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
   ```
 
-  If it wasn't running, the message is gone. Delete the clip's row (its ID is the first line the command prints) and send the short again. The first video stays in Mux until you delete it on Mux's website.
+  If it wasn't running, the message is gone. Delete the clip's row (its ID is the first line the command prints) and send the short again. `npm run clean -- --delete` then deletes the first video.
 - **Real project:** don't delete anything. Mux tries a message again for a while if `video-webhook` answered with an error, so check that function's logs first.
 
 **If a clip was rejected or removed,** its short can't be sent again, even if you render it again. Make a new short.
+
+## Cleaning up clips
+
+```sh
+npm run clean               # only lists what it would delete
+npm run clean -- --delete   # deletes it
+```
+
+It uses the same `.env` settings as `npm run send`, and needs `--real` for the real project. It is safe to run again, and nothing runs it by itself yet. It deletes:
+
+- uploads from a person that have no details after 24 hours
+- clips their uploader deleted while they were reported, or after we removed them, once 30 days have passed and no report is open
+- the video of a clip that `video-webhook` rejected for its length. The clip and its reason stay
+- the videos of every deleted clip. The database lists them in `files_to_delete`, however the clip was deleted
+
+A file stays on the list when Mux fails, and for up to an hour when its upload link was still open, because a video could still arrive. Clips a person rejected or removed are left alone. So is any video at Mux that our database doesn't know, because private copies and the real project can share one Mux account. For the same reason, `npm run db -- db reset` forgets your private copy's videos: delete those clips and run this first.
+
+## Files in `shorts/`
 
 | File or folder in `shorts/` | What it is |
 |---|---|

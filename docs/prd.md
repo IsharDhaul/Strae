@@ -363,6 +363,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
 - **Pipeline:** uploader trims the clip, picks the places and marks the second each appears → phone saves the trimmed part as a new file without its location or other personal details, and sends nothing if any are left → the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host, then the details → webhook saves the finished video on the clip and marks it `processing` → the clip moves to `in-review` once both its video and its details are in, whichever comes first → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
+- **Deleting a clip:** the uploader can delete their clip at any stage. It leaves the app at once, and its video is then deleted at the video host. A clip with an open report, or one we removed, is hidden from everyone in the app, its uploader included. We keep it and its video until every report on it is closed and 30 days have passed since the uploader deleted it. Until then, it is still listed in the copy of their data. The app never promises that a video is erased right away. The license record always stays, as proof.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
 ### 6.8 Labels
@@ -1125,6 +1126,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `create-upload` | Checks the person may post and the clip's claimed length, saves the clip, then returns a one-time upload link |
 | `video-webhook` | Checks the message is from Mux, then saves the finished video on its clip. Rejects an upload outside 5 to 90 seconds. Sends a clip whose details are already in to review |
 | `post_upload` | Saves a clip's caption, city, places, cover, ownership tick and license, and sends it to review if its video is ready. A database function, like `complete_signup` |
+| `delete-upload` | Deletes the person's own clip, then its video. Hides a clip that was reported or removed instead (section 6.7). Someone else's clip and one that doesn't exist get the same answer |
 | `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
@@ -1402,6 +1404,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |
 | 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |
 | 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
 | 2026-12-29 | Strae shorts: the city label needs a proof for the first shot and more than half of the clips, not for every clip. Clips with no proof are listed for a person to check (section 11) |
