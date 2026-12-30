@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askToPlan } from '@/components/reveal/ask-planning';
 import { Avatars } from '@/components/trips/avatars';
 import { IconButton } from '@/components/trips/icon-button';
 import { MonthGrid } from '@/components/trips/month-grid';
@@ -151,6 +152,11 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
     setWorking(kind);
     setProblem(null);
     try {
+      // The first plan asks what may be shared (4.15). "Not now" leaves the form as it was.
+      if (kind === 'build' && !(await askToPlan())) {
+        setWorking(null);
+        return;
+      }
       const { city, dates, startsFrom, startedFrom, draft } = filled;
       const from = startsFrom.kind === 'home' ? startsFrom : { kind: 'city' as const, cityId: startsFrom.city.id };
       const trip = draft

@@ -60,6 +60,10 @@ const lisbonPlan: Plan = {
       fromStop: 'Porto-Campanhã',
       toStop: 'Lisboa-Santa Apolónia',
       stopCount: 5,
+      passes: [
+        { name: 'Coimbra', latitude: 40.2085, longitude: -8.4393 },
+        { name: 'Entroncamento', latitude: 39.4622, longitude: -8.4735 },
+      ],
       distanceMeters: 336000,
       routeLine: sampleLine([
         [41.1487, -8.5856],
@@ -73,6 +77,7 @@ const lisbonPlan: Plan = {
       // Inside one city, so only its stops tell the two ends apart.
       id: 'sample-leg-boat',
       mode: 'boat',
+      title: 'Down the Tagus',
       from: { kind: 'city', city: lisbon },
       to: { kind: 'city', city: lisbon },
       day: dayFromNow(18),
