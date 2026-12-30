@@ -70,7 +70,14 @@ export function LivedStep({ homes, found, onDone }: LivedStepProps) {
       done={0.94}
       canGoBack={false}
       problem={problem}
-      footer={<Button label="Continue" working={working} onPress={() => void finish()} />}>
+      footer={
+        <>
+          <Button label="Continue" working={working} onPress={() => void finish()} />
+          {places.length < MOST_OTHER_HOMES && (
+            <Button kind="text" label={places.length === 0 ? 'Add a place' : 'Add another place'} onPress={() => edit(null)} />
+          )}
+        </>
+      }>
       <RowList style={styles.places}>
         {places.map((place) => {
           const when = whenLived(place);
@@ -103,14 +110,6 @@ export function LivedStep({ homes, found, onDone }: LivedStepProps) {
           );
         })}
       </RowList>
-      {places.length < MOST_OTHER_HOMES && (
-        <Button
-          kind="text"
-          label={places.length === 0 ? 'Add a place' : 'Add another place'}
-          onPress={() => edit(null)}
-          style={styles.add}
-        />
-      )}
       <LivedSheet
         // A fresh form for each place, and for each new one.
         key={open?.key ?? `new-${places.length}`}
@@ -147,7 +146,7 @@ function firstAnswers(homes: Homes, found: LivedPlace[]): Asked[] {
 
 function questionFor(places: Asked[]): string {
   if (places.length === 0) return 'Where else have you lived?';
-  if (places.length > 1) return 'Did you live in these places?';
+  if (places.length > 1) return 'Are these places you’ve lived?';
   const [{ city, to }] = places;
   return to === null ? `Do you live in ${city.name} too?` : `Did you live in ${city.name}?`;
 }
@@ -177,9 +176,5 @@ const styles = StyleSheet.create({
   },
   off: {
     opacity: 0.5,
-  },
-  add: {
-    alignSelf: 'flex-start',
-    marginTop: space.s8,
   },
 });
