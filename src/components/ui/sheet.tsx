@@ -36,6 +36,8 @@ export type SheetProps = {
   header?: ReactNode;
   /** Lets a photograph reach the edges. The content brings its own padding */
   flush?: boolean;
+  /** Leaves the screen behind undimmed, for a sheet about something that has to stay in view */
+  clear?: boolean;
   children: ReactNode;
 };
 
@@ -78,6 +80,7 @@ function SheetSurface({
   edgeToEdge = false,
   header,
   flush = false,
+  clear = false,
   children,
 }: SheetProps & { onClosed: () => void }) {
   const reducedMotion = useReducedMotion();
@@ -157,7 +160,7 @@ function SheetSurface({
 
   return (
     <View style={styles.root}>
-      <Animated.View style={[styles.scrim, scrimStyle]}>
+      <Animated.View style={[styles.scrim, clear && styles.clearScrim, scrimStyle]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close"
@@ -205,6 +208,9 @@ const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.scrim,
+  },
+  clearScrim: {
+    backgroundColor: 'transparent',
   },
   place: {
     position: 'absolute',

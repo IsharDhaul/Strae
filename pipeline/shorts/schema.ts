@@ -17,6 +17,8 @@ const Segment = z.object({
   placeId: z.string().nullable(),
   /** Set when a fact is stated. */
   sourceUrl: z.url().nullable(),
+  /** Clips Claude saw before writing that can fill this shot, best first. Missing in older shorts. */
+  clips: z.array(z.string()).optional(),
 });
 
 export const ShotList = z

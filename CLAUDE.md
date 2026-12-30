@@ -48,7 +48,8 @@ Chosen, but not installed or connected yet:
 - Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites
 - Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
 - Places: our own table, built from Foursquare and Overture open data. Hours come from OpenStreetMap, in its own table, then venues' own websites. No Google Places API
-- Feed ranking: embeddings (AI similarity scores) from day one
+- Feed ranking: embeddings (AI similarity scores) from day one, made with Gemini Embedding 2 at 768 values
+- OSRM: works out walking and driving times in a job of our own. The app never calls it
 
 Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from uploads by users and signed creators. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
 

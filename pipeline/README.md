@@ -6,7 +6,7 @@ Getting clips in, tagging them, scoring them by taste, and importing places. It 
 cd pipeline
 npm install
 npm run typecheck
-npm test             # needs no keys and no internet
+npm test             # needs no keys and no internet. Skips the tests on real video if FFmpeg or Remotion's browser is missing
 ```
 
 ## Places
@@ -36,19 +36,213 @@ Overture has no opening hours and no prices.
 
 ## Shorts
 
-The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). So far `shorts/` has its two starting pieces, and nothing here makes a video yet:
+The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)). It turns a topic into a finished quick clip: seeing what footage there is, the script, picking footage, checking it, cutting it, rendering the video, and a final check of the finished file. A person still has to watch every video before it is used.
 
-- **`schema.ts`, the shot list format.** A shot list is the file that says what each shot shows and says. Claude writes it, and the builder checks it before downloading anything.
-- **`fixtures/`, saved answers for tests.** A test reads these files instead of calling a paid service, so it needs no key.
+```sh
+npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
+npm run shorts -- --format quick --topic "Brooklyn Bridge at sunrise" --city "New York" --area sample-manhattan
+npm run shorts -- --resume <short-id>                     # carry on from the stage that failed
+```
+
+`--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city. `--style` sets the [style](#styles), and `--mood` the [music](#music).
+
+It needs FFmpeg (`brew install ffmpeg`), the music files in `shorts/music/`, and `ANTHROPIC_API_KEY`, `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo. The last is the most one short may cost, in US dollars. Before each paid call the builder adds that call's highest possible cost to what the short has already used, and stops if the total would pass the cap.
+
+Each short gets a folder in `shorts/work/`, which git ignores. Every stage saves its answer there as `<stage>.json`, and what was spent is in `spend.json`. A stage gets at most two retries.
+
+### Styles
+
+Every short has one style, which sets its pictures, its words and its pace. They take turns: a new short gets the one used longest ago, among those the city has enough clips for.
+
+| Style | How it goes | Clips that must name the city |
+|---|---|---|
+| `switch` | "This is not Bali", "This is…", then the city's name as the music drops, and fast pictures of it | 9 |
+| `drop` | One quiet picture, then the music drops and the pictures come fast | 7 |
+| `day` | A day in the city, from first light to night | 5 |
+| `reveal` | Starts very close, and every picture is wider | 3 |
+
+**To set it yourself,** add `--style`. It only works when you start a short, not with `--resume`:
+
+```sh
+npm run shorts -- --format quick --topic "City skyline" --city "New York" --area sample-manhattan --style switch
+```
+
+- If the city has too few clips for a style you set, the run stops before Claude is paid, and says which styles would fit.
+- What was used is in `shorts/work/used-styles.json`. The numbers are in `config.ts`, and `lib/styles.ts` says which clip is on screen when.
+- The fast styles use a lot of clips, and each clip can't be used again for that city for 30 days. A switch also takes about 16 of our 400 daily Gemini calls, and more when clips fail.
+- "This is not …" can only name a place from `LOOKALIKES` in `config.ts`. The switch is dropped if the city itself can't be proven.
+
+### Stages
+
+**Footage comes first.** Before Claude is paid, the builder searches Pixabay for the city with the topic, the city alone, and the city with its country. Claude gets at most 25 usable clips, each cut to 60 words of its title, tags and description, and writes shots those clips can fill. That text is written by strangers, so Claude is told to read it as information and never as instructions.
+
+- Clips that name the city and fit the topic come first, then others of the city, then ones that fit the topic and name no place. "Fit" means at least half of the topic's words.
+- **If fewer than 3 clips name the city and fit the topic,** the topic is dropped before Claude is paid. The message says what Pixabay does have for that city, so you can pick a better topic. The number is `clipList.minClips` in `config.ts`.
+- That is the least for any topic. Each style then needs its own number of clips that name the city, from 3 to 9.
+- Claude says which 1 to 3 clips can fill each shot. A shot can only ask for speed, a time of day, lights or a type of boat if the text of one of those clips has it, and can only name a place that one of them names.
+
+**Footage** comes from Pixabay, which is free. For each shot the builder keeps up to six clips in order, Claude's own choices first, and downloads only the first, into `raw/`. The footage check then looks at the clip and moves down the list if it is wrong. How clips are picked:
+
+- Real footage only, at least 1080 × 1920, and at least a second longer than its shot. Clips Pixabay marks as AI-made are left out. So are clips marked "no AI training", while our Gemini key is on the free plan.
+- At least half the words of the search, and at least two, have to be in the clip's title, tags or description, because Pixabay's results are loose. The city's name doesn't count. Clips that name the place come first, then the city, then tall ones. Accents make no difference. Claude's own choices skip this rule. If Claude chose three, those are the three Gemini looks at, and the searches are only used when one can't be.
+- Clips whose text names another country, or another city of at least 100,000 people, are skipped, unless it also names our city. This costs nothing, so it happens before Gemini is asked. The lists are the app's own, in `src/lib/cities/`, and `lib/other-place.ts` holds the names that are also ordinary words.
+- A search is kept in `shorts/work/searches/` for 24 hours, which is Pixabay's rule. Clips used for the same city in the last 30 days are skipped. To use them again, delete `shorts/work/used-clips.json`.
+
+**The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a logo, a child or a clear face in it. A clip that passes gets a second look, at twelve close-ups, only for logos: small, dark or cut-off signs don't show in the whole frames. If a clip fails, the next one is tried, up to three per shot.
+
+- The logo rule is strict on purpose: [Pixabay's terms](https://pixabay.com/service/terms/) forbid commercial use of a clip with a logo in it, and make no exception for a small or blurry one. So evening clips of busy streets often fail, and so can a far-off lit sign. It looks at three moments, so a sign that shows only between them can be missed.
+- Among Claude's own choices for a shot, clips whose text names the place, and then the city, are looked at first. If a clip passes but nothing proves it is of the city, the builder also looks at the ones left whose text names the city, and uses one if it fits just as well. It is still at most three clips per shot, but a shot can now take up to four more Gemini calls.
+- If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
+- If a shot has no clip left, it is left out and the video goes on with the others. The topic is dropped if too few shots are left for the style, or no words are left. The switch gets its words from our code, so it needs none. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
+- **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
+
+**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if the first shot in the video has a proof, and more than half of all the clips do. So three clips need the first and one more, and two clips need both. The switch says the city in large letters instead, and needs the same proof. Either of these is a proof:
+
+- **Seen:** Gemini recognizes the city from the picture, and names a landmark. "Could be this city" is not enough.
+- **Text:** the clip's Pixabay text names the city or one of the area's landmarks. It doesn't count if the text also names another city or country. Outside English-speaking countries, small towns of the same country cancel it too. In English-speaking ones too many towns are called Sunset or Bridge, so only cities of at least 100,000 people and the names of states do. A city whose name is also an ordinary word, such as Nice, has to stand alone between commas.
+
+`footage-check.json` says how each clip passed, under `cityLabel`. This never makes the footage check easier: a clip that Gemini says could not be the city is still rejected, whatever its text says.
+
+**Check these by eye.** Every run that reaches the final check ends with a list of the clips that have no proof, with their Pixabay links. A labeled video can have one, and it could be of another city, so look at each before you use the video. The list is also in `final-check.json` or `held-back.json`, under `lookAt`.
+
+A short made before this rule keeps its video. If it could have a label now, the run says so, and how to make it again.
+
+**The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. The cut refuses a video that would not last 8 to 15 seconds.
+
+- The style sets how long each picture lasts. The cut then listens to the track and moves each cut onto a hit in the music, by at most a fifth of a second (`lib/beats.ts`).
+- The switch and the drop start the track so that it gets loud with the right picture. The run says where in the track it starts, or that the track has no clear drop.
+- A fast style shows a clip twice, at two moments at least two seconds apart.
+- A short from before styles has no style in its `script.json`. It keeps its old lengths, its end card and its old look when you resume it.
+
+**The render** puts the words over the pictures, adds the small wordmark and the music, and saves `<short-id>.mp4` in the short's folder. It takes a minute or more.
+
+- [Remotion](https://www.remotion.dev/docs) draws it, in its own copy of Chrome. The first render downloads that, about 475 MB. Remotion is free for a company of up to three people. Freelancers who work on this count too, so check [its license](https://www.remotion.dev/docs/license) before a fourth person joins.
+- `template/layout.ts` says where words can go. The app covers the top and bottom of the video, so check it again if the Reels screen changes.
+
+### Music
+
+Every short has a mood, and its music has the same one.
+
+| Mood | Suits |
+|---|---|
+| `calm` | Temples, sunrises, skylines at night |
+| `dreamy` | Skylines at night, sunsets |
+| `upbeat` | Beaches, islands, markets, food, street life |
+| `epic` | Beaches, islands, mountains, drone shots |
+
+**How the mood is picked.** Before anything is paid for, the builder looks for words such as "beach" or "sunset" in your topic, and keeps the moods that suit them. If it finds none, all four stay. Claude then picks one of those while it writes the script, by the feel of the shots: a lively beach is upbeat, and a sweeping drone shot of an island is epic. A beach or an island is never calm or dreamy. That also goes for a topic with "island" or "beach" in a name, so set the mood yourself for those.
+
+**To set it yourself,** add `--mood`. Yours always wins, even for a calm beach:
+
+```sh
+npm run shorts -- --format quick --topic "Manhattan skyline at night" --city "New York" --area sample-manhattan --mood dreamy
+```
+
+It only works when you start a short, not with `--resume`.
+
+**How the track is picked.** It has the short's mood, and isn't the one the last short got, unless there is no other. The choice is kept in `shorts/work/used-tracks.json`, so drawing the same short again keeps its track.
+
+**To add a track:**
+
+1. Find one on [Pixabay's music page](https://pixabay.com/music/). Choose one without singing. For the switch and the drop, it should start quiet and get loud at once, somewhere from 4 to 80 seconds in. The other styles use the first 8 to 13 seconds.
+2. Download it into `shorts/music/`. Git ignores that folder, so each of us downloads the files, from the links in `music.json`.
+3. Add it to `shorts/music.json`. Copy another entry and change `file` (the exact file name), `title`, `artist`, `url` (the track's page) and `mood`.
+4. Set `inContentId` to `true` if the page says "Content ID Registered", or if you aren't sure. YouTube or Instagram may claim a video with such a track. Our own app has no such check.
+5. Set `isAiMade` to `true` if the page says "AI generated".
+6. Run `npm test`. It finds most mistakes, such as a file name that doesn't match your download.
+
+**If a run stops because a mood has no track,** nothing has been paid for yet. The message names the moods that would do.
+
+- If it lists files, they are in `music.json` but not on your computer. Download one of them into `shorts/music/`.
+- If it lists none, add a track with that mood, as above.
+- Then carry on with `--resume <short-id>`. Or start again with another `--mood`.
+
+
+**The final check** looks at the finished file and its records, and prints PASS or FAIL for each check. If one fails, the short is held back, with every reason in `held-back.json`. There is no way to skip a check. Only a short with a `final-check.json` and no `not-for-publishing.json` may be used. This check runs again each time you use `--resume`, because a short can be blocked later.
+
+| Check | What has to be true |
+|---|---|
+| Shape and length | 1080 × 1920, 30 frames a second, 8 to 15 seconds, not HDR, with sound |
+| File size | At most 100 MB |
+| Loudness | -14 LUFS, give or take 1 |
+| Black, frozen or blank picture | None in the shots. The old end card is still and nearly black on purpose, so it is left out |
+| Same shots as were cut | The top of the picture looks like the cut shots, and the rest is no darker than the shade behind the words makes it |
+| Records match the video | The clips and words in the video are the ones in the footage check's record, in the order the style sets |
+| Wordmark | Something is drawn where the small wordmark goes in the last frame. Older shorts have "End card" instead: the wordmark is there, with nothing above it |
+| Shots of the script | Each is in the video, in order, or was left out for a reason |
+| Footage was checked | Every clip passed the footage check, with the questions as they are now, or older ones that were just as strict. This reads the saved result and doesn't ask Gemini again |
+| No clip used twice | Every shot of the script has its own clip. A style can still show a clip at two moments |
+| Named places | Each is in our places, and the frames confirmed it |
+| City label | The city in the video is the one on record, and the first shot and more than half of the clips still have a proof. Shorts from before the label have none |
+| No facts stated | No numbers, claims or voice, and no place named without its ID. What the switch says it is not has to be on our own list |
+| Licenses | Every clip and the music has its author, link and license |
+| Music fits the mood | The track's mood in `music.json` is the short's mood |
+| Not blocked by a person | There is no `not-for-publishing.json` in the short's folder |
+
+- To block a short yourself, put `not-for-publishing.json` in its folder, with `{ "reason": "…" }`. Then use `--resume`, which takes its pass away.
+- If the footage questions have changed since a short was made, delete `footage-check.json`, `cut.json` and `render.json` from its folder and use `--resume`. That checks the clips again and can pick other ones.
+
+### Sending a short to Mux
+
+Once you have watched a short and like it, this sends it to Mux, our video host. Its clip then waits for review. This command never makes a clip live.
+
+```sh
+npm run send -- <short-id>
+```
+
+It needs `EXPO_PUBLIC_SUPABASE_URL` (for the private database that is `http://127.0.0.1:54321`), `SUPABASE_SECRET_KEY`, `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET` in `.env`, and the city list in the database (`npm run load -- --cities-only`). It takes only a short with a `final-check.json` and no `not-for-publishing.json`.
+
+`video-webhook` has to be running **before** you send, because it saves the finished video on the clip. For the private database, keep these open in two other terminals, both from the top of the repo:
+
+```sh
+npm run db -- functions serve --env-file .env
+mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
+```
+
+`video-webhook` also needs `MUX_WEBHOOK_SECRET` in `.env`. For the private database, that is the secret `mux webhooks listen` shows when it starts. With another one, every message is refused.
+
+- The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
+- The clip has no caption. The reviewer writes it.
+- If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
+
+**Don't use `--real` yet.** It sends to the real project, and has to wait until `video-webhook` is deployed there and added in Mux. Before that, Mux has nobody to tell that the video is ready, and the clip stays `uploading` for good.
+
+**If a clip is stuck,** the command says that Mux has the video ready but its message has not reached the database. Running it again won't fix that.
+
+- **Private database:** first start the two commands above. If `mux webhooks listen` was already running when you sent the short, it kept the message. Play the last ones again, and then run the send command once more:
+
+  ```sh
+  mux webhooks events replay --count 10 --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
+  ```
+
+  If it wasn't running, the message is gone. Delete the clip's row (its ID is the first line the command prints) and send the short again. The first video stays in Mux until you delete it on Mux's website.
+- **Real project:** don't delete anything. Mux tries a message again for a while if `video-webhook` answered with an error, so check that function's logs first.
+
+**If a clip was rejected or removed,** its short can't be sent again, even if you render it again. Make a new short.
+
+| File or folder in `shorts/` | What it is |
+|---|---|
+| `run.ts` | Runs the stages in order |
+| `send.ts` | Sends a finished short to Mux |
+| `config.ts` | Every model name, price and limit |
+| `schema.ts` | The shot list format: the file that says what each shot shows and says |
+| `stages/` | One file per stage |
+| `sources/` | One file per footage source. All Pixabay code is in `pixabay.ts` |
+| `prompts/` | The instructions given to Claude and Gemini |
+| `template/` | What the video looks like, drawn by Remotion |
+| `music.json` | The music tracks, their moods and their licenses |
+| `lib/` | Shared parts: the list of clips, the styles, listening to music, noticing other places, the city label, spending, retries, errors, choosing places, Gemini and FFmpeg |
+| `fixtures/` | Saved answers. Tests read these instead of calling a paid service, so they need no key |
 
 | File in `shorts/fixtures/` | Stands in for |
 |---|---|
-| `places.json` | Our places table, until it exists. Four real Lisbon places, in the shape `npm run places` saves |
+| `places.json` | Our places table. Four real Lisbon places and one in New York, in the shape `npm run places` saves |
 | `claude-quick.json`, `claude-list.json` | Claude writing a shot list |
-| `pexels-search.json` | A footage search. The first clip is too short to use |
-| `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip |
+| `pixabay-search.json` | A footage search. One tall clip and one wide clip of the right place, one of another place, one that is not sharp enough, and one marked as AI-made |
+| `gemini-check-pass.json`, `gemini-check-fail.json` | Gemini looking at frames of a clip. The pass confirms a sight, and the fail is street traffic with an advert in it |
+| `gemini-logos-pass.json`, `gemini-logos-fail.json` | Gemini looking for logos in the close-ups. The pass is a skyline, and the fail is a street with small signs |
 | `inworld-voice.json` | The voice reading `claude-list.json`, with the time of every word. The sound itself is silence |
 
-**The answers are written by hand from each service's documentation, not recorded.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal. The questions in the two Gemini files come from the PRD and may change with the prompt.
+**`claude-quick.json` and the four Gemini files are real answers (added by hand: the `mood`, `clips` and `backupQuery` in `claude-quick.json`, and `recognizesCity` and `cityClue` in the two `gemini-check` files), and `pixabay-search.json` holds real results from several searches, with the authors' names and IDs replaced. The others are written by hand from each service's documentation.** We had no keys when we made them. Whoever builds a stage replaces its file with a real answer, first taking out keys and anything personal.
 
 `placeId` in these files is a place's `overtureId`. Once the places table exists, it is the table's own ID.

@@ -192,7 +192,7 @@ The two search indexes take about 43 MB with every city and place we have now.
 3. Blocking someone changes nothing in a trip you share: you both still see each other's messages there. It works everywhere else. **Alex chose this.**
 4. Anyone signed in can see the name and photo of a person with a live clip.
 5. A trip has both dates or neither.
-6. Similarity numbers have 768 values. **Ishaan:** this has to match the model you pick for tagging.
+6. Settled: similarity numbers have 768 values, from Gemini Embedding 2.
 
 ## From Ishar's check against the mock
 

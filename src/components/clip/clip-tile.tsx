@@ -16,7 +16,9 @@ import type { Clip } from '@/lib/shapes';
 export function ClipStill({ clip }: { clip: Clip }) {
   return (
     <Image
-      source={clip.poster?.url ?? videoFor(clip.videoId)?.still}
+      source={clip.poster ? { uri: clip.poster.url, cacheKey: clip.id } : videoFor(clip.videoId)?.still}
+      // Pictures of clips are private, and the default would save them on the phone.
+      cachePolicy="memory"
       contentFit="cover"
       style={StyleSheet.absoluteFill}
     />

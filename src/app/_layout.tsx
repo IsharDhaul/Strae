@@ -87,6 +87,7 @@ function Screens({ isIn }: { isIn: boolean }) {
         <Stack.Screen name="been/index" />
         <Stack.Screen name="cards/index" />
         <Stack.Screen name="city/[city]" />
+        <Stack.Screen name="clip-test" />
         <Stack.Screen name="country/[country]" />
         <Stack.Screen name="creator/[creator]" />
         <Stack.Screen name="creator/[creator]/clips" />

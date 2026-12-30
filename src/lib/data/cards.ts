@@ -1,6 +1,7 @@
 // Story cards already made, and the trips one can be made for. The image itself is made and kept
 // on the phone.
 
+import { stillAheadFrom } from '../dates';
 import { ask, myId } from '../request';
 import type { CardNumber, CardStyle, CardTrips, StoryCard } from '../shapes';
 import { supabase } from '../supabase';
@@ -9,10 +10,9 @@ import { getPastTrips } from './globe';
 const CARD = 'id, past_trip_id, style, shows, shows_starting_city, made_at, trip:past_trips(name)';
 
 export async function getCardTrips(): Promise<CardTrips> {
-  const today = new Date().toISOString().slice(0, 10);
   const [ready, upcoming] = await Promise.all([
     getPastTrips(),
-    ask(supabase.from('trips').select('id, name, ends_on').gte('ends_on', today).order('ends_on')),
+    ask(supabase.from('trips').select('id, name, ends_on').gte('ends_on', stillAheadFrom()).order('ends_on')),
   ]);
   return {
     ready,

@@ -36,8 +36,9 @@ export default function TabsLayout() {
   const segments: string[] = useSegments();
   const openVotes = useOpenVotes();
   const selected = dockTabs.find((tab) => tab.name === segments[1])?.name ?? 'home';
-  // An open trip is a map with its own sheet at the bottom, so the dock steps aside.
-  const onTrip = segments[2] === '[trip]';
+  // An open trip is a map with its own sheet at the bottom, and a past trip is a page of its own
+  // (mock 2.5), so the dock steps aside for both.
+  const onTrip = segments[2] === '[trip]' || segments[2] === '[pastTrip]';
 
   const openPlus = () => {
     setPlusOpen(true);

@@ -1,0 +1,10 @@
+{
+  "data": {
+    "url": "https://example.com/sample-upload-link",
+    "timeout": 3600,
+    "status": "waiting",
+    "new_asset_settings": { "video_quality": "basic", "playback_policies": ["signed"] },
+    "id": "sample-upload",
+    "cors_origin": "*"
+  }
+}
