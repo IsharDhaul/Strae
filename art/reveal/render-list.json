@@ -1,0 +1,5 @@
+{
+  "note": "Four frames of the block train, to prove the render route.",
+  "jobs": 4,
+  "renders": [{ "shot": "train", "frames": "16,22,28,34", "width": 590, "height": 1000, "samples": 48 }]
+}
