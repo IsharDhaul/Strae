@@ -87,8 +87,11 @@ export async function deleteUpload(uploadId: string): Promise<void> {
   try {
     await askFunction('delete-upload', { clipId: uploadId }, DELETE_WAIT_MS);
   } catch (error) {
-    // Already deleted, so there is nothing left to do.
     if (!(error instanceof DataError && error.reason === 'not-found')) throw error;
+    // Usually it is already deleted, and there is nothing left to do. But a function that isn't deployed
+    // answers "not found" too, so a clip the person can still see has not been deleted.
+    const left = await ask(supabase.from('clips').select('id').eq('id', uploadId).eq('uploader_id', await myId()));
+    if (left.length > 0) throw error;
   }
 }
 
