@@ -218,6 +218,22 @@ test('a city label that was not saved, or has no proof', () => {
   passes(cityLabelCheck({ ...good, shots: [{ ...first, clip: { ...first.clip, about: 'Brooklyn Bridge' } }, good.shots[1]] }, { ...render, cityLabel: 'New York' }, home, ['Brooklyn Bridge']));
 });
 
+test('the slow reveal has its label on the last shot, which needs the proof', () => {
+  const { footage: plain, render } = records();
+  const home = homeOf(SAMPLE_AREA, 'New York');
+  const short = (...proven: boolean[]) => {
+    const shots = proven.map((is, i) => ({ ...plain.shots[1], shot: i + 1, clip: { ...plain.shots[1].clip, about: is ? 'Skyline. New York' : 'Skyline' } }));
+    const footage = { ...plain, shots, checks: [] };
+    return { ...footage, cityLabel: cityLabelFor(footage, home, [], true) };
+  };
+  const good = short(false, true, true);
+  assert.deepEqual([good.cityLabel.text, good.cityLabel.onLast], ['New York', true]);
+  passes(cityLabelCheck(good, { ...render, cityLabel: 'New York' }, home, []));
+  const bad = short(true, true, false);
+  assert.match(bad.cityLabel.reason, /nothing proves that the last shot/);
+  fails(cityLabelCheck({ ...bad, cityLabel: { ...bad.cityLabel, text: 'New York' } }, { ...render, cityLabel: 'New York' }, home, []), /last shot/);
+});
+
 test('three clips need a proof for the first and one more, and those without one are listed to look at', () => {
   const { footage: plain, render } = records();
   const home = homeOf(SAMPLE_AREA, 'New York');
@@ -405,6 +421,18 @@ test('a short from before shots could be left out still passes', async () => {
   const { run, folder, passed } = setUp();
   const { leftOut: _, shots, ...older } = records().footage;
   saveJson(join(folder, 'footage-check.json'), { ...older, shots: shots.map(({ shot: _number, ...rest }) => rest) });
+  await run();
+  assert.equal(passed(), true);
+});
+
+test('a finished short still passes when its area is unchecked, or a place of it was taken out since', async () => {
+  const { run, folder, passed } = setUp();
+  await run();
+  assert.equal(passed(), true);
+
+  const checked = join(folder, '..', 'places', 'checked');
+  mkdirSync(checked);
+  saveJson(join(checked, 'sample.json'), { area: SAMPLE_AREA, places: [] });
   await run();
   assert.equal(passed(), true);
 });

@@ -19,7 +19,7 @@ npm run places -- --areas places/fixtures/areas.json
 
 An area is a box on the map plus a few landmarks, spelled the way Overture spells them. If a landmark is missing from the result, that area is not saved.
 
-`npm run sights` then checks the famous sights against Wikidata, which is free and needs no key. Overture often lists a famous sight several times, some of them in the wrong part of the city. The result goes in `places/work/checked/`, with a list of everything it changed. The original files stay as they were. It also applies `places/wrong-copies.json`, a list of wrong copies found by reading the names, such as "Old Tower at Night" on the wrong side of town. That file names our launch cities, so git ignores it.
+`npm run sights` then checks the famous sights against Wikidata, which is free and needs no key. Overture often lists a famous sight several times, some of them in the wrong part of the city. The result goes in `places/work/checked/`, with a list of everything it changed. The original files stay as they were. An area where Wikidata has no famous sights is saved unchanged by that check, with a warning, and the next area is checked. If Wikidata fails or doesn't answer, the run stops. Run it again after every `npm run places`. It also applies `places/wrong-copies.json`, a list of wrong copies found by reading the names, such as "Old Tower at Night" on the wrong side of town. That file names our launch cities, so git ignores it.
 
 `npm run load` puts the city list and the checked places into the database. It is safe to run again: it updates what is there and never deletes. It needs `EXPO_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the `.env` file at the top of the repo.
 
@@ -40,9 +40,12 @@ The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
+npm run sights                                            # after that, because shorts only name checked places
 npm run shorts -- --format quick --topic "Brooklyn Bridge at sunrise" --city "New York" --area sample-manhattan
 npm run shorts -- --resume <short-id>                     # carry on from the stage that failed
 ```
+
+A new short picks its places from `places/work/checked/`. If its area has no checked file, or one from an older `npm run places`, it stops before Claude is paid and says to run `npm run sights`. A short that already has its script keeps its places.
 
 `--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city. `--style` sets the [style](#styles), and `--mood` the [music](#music).
 
@@ -58,10 +61,12 @@ Every short has one style, which sets its pictures, its words and its pace. They
 |---|---|---|
 | `switch` | "This is not Bali", "This is…", then the city's name as the music drops, and fast pictures of it | 9 |
 | `drop` | One quiet picture, then the music drops and the pictures come fast | 7 |
-| `ranking` | "Views, ranked by goosebumps", then a countdown to number one, which comes as the music drops, and "Wrong order?" | One more than it ranks: 4 to 6 |
-| `pick` | This or that: three pairs, such as "Up above the towers" and "Or down by the water?", then "Now ask your group chat" | 7 |
+| `ranking` | "Views, ranked", then a countdown to number one, which comes as the music drops, and "What's your number 1?" | One more than it ranks: 4 to 6 |
+| `pick` | This or that: three pairs, such as "Rooftop" and "Or street level?", then "Send your answers" | 7 |
 | `day` | A day in the city, from first light to night | 5 |
-| `reveal` | Starts very close, and every picture is wider | 3 |
+| `reveal` | Starts very close, and every picture is wider. The city's name comes on the last one | 3 |
+
+**The words are plain on purpose.** Claude is told to write the way someone captions their own video for friends: no jokes, no teasing and no feelings about the view.
 
 **To set it yourself,** add `--style`. It only works when you start a short, not with `--resume`:
 
@@ -100,13 +105,13 @@ npm run shorts -- --format quick --topic "Views" --city "New York" --area sample
 
 **The footage check** crops three frames of each clip the way the video will be cropped, and asks Gemini about them. A clip is rejected if it doesn't show what the shot needs, couldn't be the city, looks AI-made, or has a prominent logo, a child or a clear face in it. If a clip fails, the next one is tried, up to three per shot.
 
-- Small signs in the background are allowed, such as those in a wide shot of a busy square. A logo, advert or storefront rejects the clip if it is the main subject, fills about a quarter of a frame or more, or is shown close up. **This carries a license risk:** [Pixabay's terms](https://pixabay.com/service/terms/) don't allow content that shows "any trademarks, logos or brands" to be used "for commercial purposes in relation to goods and services", and they list no exception for small ones. We don't know yet if that covers a short in our app. The check looks at three moments, so a logo that shows only between them can be missed.
+- Small signs in the background are allowed, such as those in a wide shot of a busy square. A logo, advert or storefront rejects the clip if it is the main subject, fills about a quarter of a frame or more, or is shown close up. **This carries a license risk:** [Pixabay's terms](https://pixabay.com/service/terms/) don't allow content that shows "any trademarks, logos or brands" to be used "for commercial purposes in relation to goods and services", and they list no exception for small ones. We don't know yet if that covers a short in our app. All three of us chose to accept that (`docs/decisions.md`, 2026-12-31). The check looks at three moments, so a logo that shows only between them can be missed.
 - Among Claude's own choices for a shot, clips whose text names the place, and then the city, are looked at first. If a clip passes but nothing proves it is of the city, the builder also looks at the ones left whose text names the city, and uses one if it fits just as well. It is still at most three clips per shot, but a shot can now take up to two more Gemini calls.
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, it is left out and the video goes on with the others. The topic is dropped if too few shots are left for the style, or no words are left. The switch gets its words from our code, so it needs none. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Shorts in two copies can run at the same time, because each waits for its turn. In one copy, run one at a time, because two at once can pick the same clips or music. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
-**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if the first shot in the video has a proof, and more than half of all the clips do. So three clips need the first and one more, and two clips need both. The switch says the city in large letters instead, and needs the same proof. Either of these is a proof:
+**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. In the slow reveal it is on the last shot instead, so that it doesn't give the city away. It shows only if the shot it is on has a proof, and more than half of all the clips do. So three clips need that one and one more, and two clips need both. The switch says the city in large letters instead, and needs the same proof. Either of these is a proof:
 
 - **Seen:** Gemini recognizes the city from the picture, and names a landmark. "Could be this city" is not enough.
 - **Text:** the clip's Pixabay text names the city or one of the area's landmarks. It doesn't count if the text also names another city or country. Outside English-speaking countries, small towns of the same country cancel it too. In English-speaking ones too many towns are called Sunset or Bridge, so only cities of at least 100,000 people and the names of states do. A city whose name is also an ordinary word, such as Nice, has to stand alone between commas.
@@ -183,7 +188,7 @@ It only works when you start a short, not with `--resume`.
 | Footage was checked | Every clip passed the footage check, with the questions as they are now, or older ones that were just as strict. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot of the script has its own clip. A style can still show a clip at two moments |
 | Named places | Each is in our places, and the frames confirmed it |
-| City label | The city in the video is the one on record, and the first shot and more than half of the clips still have a proof. Shorts from before the label have none |
+| City label | The city in the video is the one on record, and the shot it is on and more than half of the clips still have a proof. Shorts from before the label have none |
 | No facts stated | No numbers, claims or voice, and no place named without its ID. What the switch says it is not has to be on our own list |
 | Licenses | Every clip and the music has its author, link and license |
 | Music fits the mood | The track's mood in `music.json` is the short's mood |
@@ -213,6 +218,10 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 
 - The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
 - The clip has no caption. The reviewer writes it.
+- The places the short names are saved with the clip, each with the second its first picture starts. Only places the footage check confirmed count, so a place that is only in the script is left out.
+- If the database doesn't have one of those places, the command stops before anything is sent and says which `npm run load` command adds it. That needs the checked places, so run `npm run sights` first if you haven't. If it is still missing after that, it is not in the checked places, because it was a wrong copy or a newer `npm run places` dropped it. Make a new short.
+- Each piece of footage is saved with `checkByEye`, which is true when the final check lists it under `lookAt`. Only the reviewer needs it, and the app never gets it.
+- A short you sent before places and `checkByEye` were saved is still the same short. Send it again while its clip is in review to add them. Once the clip is live, rejected or removed, the command changes nothing. Don't make its cut again before that: the seconds come from `cut.json`, and the command can't tell that Mux has the older cut.
 - If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
 
 **Don't use `--real` yet.** It sends to the real project, and has to wait until `video-webhook` is deployed there and added in Mux. Before that, Mux has nobody to tell that the video is ready, and the clip stays `uploading` for good.
@@ -242,9 +251,10 @@ It uses the same `.env` settings as `npm run send`, and needs `--real` for the r
 - uploads from a person that have no details after 24 hours
 - clips their uploader deleted while they were reported, or after we removed them, once 30 days have passed and no report is open
 - the video of a clip that `video-webhook` rejected for its length. The clip and its reason stay
+- the video of a short that a person rejected, once the review has set `reviewed_at`. The clip, its reason and its license stay
 - the videos of every deleted clip. The database lists them in `files_to_delete`, however the clip was deleted
 
-A file stays on the list when Mux fails, and for up to an hour when its upload link was still open, because a video could still arrive. Clips a person rejected or removed are left alone. So is any video at Mux that our database doesn't know, because private copies and the real project can share one Mux account. For the same reason, `npm run db -- db reset` forgets your private copy's videos: delete those clips and run this first.
+A file stays on the list when Mux fails, and for up to an hour when its upload link was still open, because a video could still arrive. Uploads from people that a person rejected are left alone, and so are removed clips. So is any video at Mux that our database doesn't know, because private copies and the real project can share one Mux account. For the same reason, `npm run db -- db reset` forgets your private copy's videos: delete those clips and run this first.
 
 ## Files in `shorts/`
 

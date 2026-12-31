@@ -27,7 +27,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | `places` | Our places: kind, location, neighborhood, a short description, hours and cost where known, and its Mapbox ID once someone has looked it up | Anyone signed in. Nightlife is hidden under 18 | Server |
 | `place_signals` | Similarity numbers and quality per place | Server | Server |
 | `travel_times` | Saved travel times between two places | Server | Server |
-| `clips` | Caption, city, status, video ID, like count | Anyone signed in, once live. The uploader always | Server |
+| `clips` | Caption, city, status, video ID, like count, and who reviewed it | Anyone signed in, once live. The uploader always. Never who reviewed it | Server |
 | `files_to_delete` | Video files at Mux whose clip was deleted, until they are gone. No names or user IDs | Server | The database adds to it when a clip is deleted. Our server takes rows off |
 | `clip_signals` | Tags, similarity numbers and quality per clip | Server | Server |
 | `clip_places` | Places in a clip and the second each appears | Anyone who can see the clip | Server |
@@ -98,6 +98,8 @@ A confirmed phone number is copied to `users` by itself, whenever it is added, c
 
 - **`delete_upload`** is for the `delete-upload` function only. It deletes someone's own clip. One with an open report, or one we removed, gets `clips.deleted_at` instead and is hidden, even from its uploader.
 - **`clear_old_clips`** is for `npm run clean` in `pipeline/` only. It deletes uploads abandoned for 24 hours, and hidden clips after 30 days once no report on them is open.
+- **`is_reviewer`**, **`get_review_queue`**, **`approve_clip`**, **`reject_clip`** and **`take_down_clip`** are for the `review-clip` function only, and each checks the reviewer again. Reviewers are in `config` under `reviewer_ids`, a list of user IDs like `uploader_ids`. They need an account and have to be 18 or older. No list means nobody.
+- **A new column on `clips` is hidden from the app until a migration grants it:** `grant select (new_column) on clips to authenticated`. The app has a fixed list of columns there, because `reviewed_by` would tell people who approved a clip. For the same reason `select('*')` on `clips` fails in the app, also when it only counts. Name a column, such as `id`.
 - **`check_uploader`** and **`start_upload`** are for `create-upload` only. They check that someone is an adult on the private list, has accepted the upload terms and has fewer than 40 unfinished uploads from the last hour, and then save the clip. The list is in `config` under `uploader_ids`, and the limit can be changed there under `unfinished_uploads`.
 - **`post_upload`** saves a clip's caption, city, places, cover, ownership tick and upload license together, once, and only for its uploader. `confirmed_ownership_at` says that a clip's details are in.
 - **`duration_seconds`** is what the phone says until Mux sends the real length.
@@ -160,7 +162,7 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - **`export_my_data`** is Settings, download a copy. It returns everything we hold about the person asking. Other people appear only by username. A test fails when a new table about people is added, until someone decides whether the copy needs it.
 - **`private.report_queue`** is every open report, oldest first, with what it is about and how many strikes that person has. The app can't reach it. We read it in the Supabase dashboard.
 - **`private.handle_report`** closes a report, and every other one about the same thing. It can take a clip down and give a strike or a warning. The person sees what we wrote as the reason.
-- **Not built:** ending upload rights after repeat strikes, which needs a number from us and the upload code (C3), and deleting an account (B9). Clip files are taken care of: deleting the clips' rows puts them on `files_to_delete`.
+- **Not built:** ending upload rights after repeat strikes, which needs a number from us, and deleting an account (B9). Clip files are taken care of: deleting the clips' rows puts them on `files_to_delete`.
 
 ## Search
 

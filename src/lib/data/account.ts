@@ -184,7 +184,7 @@ export async function getDataSummary(): Promise<DataSummary> {
     askCount(supabase.from('rankings').select('*', { count: 'exact', head: true })),
     askCount(supabase.from('interactions').select('*', { count: 'exact', head: true }).not('liked_at', 'is', null)),
     // Everyone can read live clips, so this one has to say whose.
-    askCount(supabase.from('clips').select('*', { count: 'exact', head: true }).eq('uploader_id', id)),
+    askCount(supabase.from('clips').select('id', { count: 'exact', head: true }).eq('uploader_id', id)),
     askCount(supabase.from('friendships').select('*', { count: 'exact', head: true }).eq('status', 'accepted')),
   ]);
   return { pastTrips, cities: counts[0]?.cities ?? 0, trips, rankings, likes, clips, friends };

@@ -52,7 +52,7 @@ insert into licenses (clip_id, kind, user_id, terms_version, proof_method)
 update clips set status = 'live';
 insert into clip_places (clip_id, place_id) select pg_temp.place(n), pg_temp.place(n) from generate_series(1, 3) as n;
 insert into strae_shorts (clip_id, shot_list, facts, footage, voice_id, music_credit) values
-  (pg_temp.place(4), '["secret shot"]', '["secret fact"]', '[{"id": "9", "author": "A Filmer", "url": "https://example.com/9", "note": "secret note"}]', 'voice', 'A Song');
+  (pg_temp.place(4), '["secret shot"]', '["secret fact"]', '[{"id": "9", "author": "A Filmer", "url": "https://example.com/9", "note": "secret note", "checkByEye": true}]', 'voice', 'A Song');
 insert into follows (user_id, creator_id) values (pg_temp.person(1), pg_temp.person(5)), (pg_temp.person(7), pg_temp.person(5));
 
 -- ---------- Search inside one city ----------

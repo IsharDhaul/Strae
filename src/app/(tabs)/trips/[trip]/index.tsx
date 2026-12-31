@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChatCircle } from 'phosphor-react-native/src/icons/ChatCircle';
 import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,7 +44,7 @@ type OpenSheet = { kind: 'people' } | { kind: 'stop' | 'move'; stop: Stop; day: 
 export default function TripScreen() {
   // `reveal` plays the reveal over the plan (R38). Only a sample trip has a plan to reveal until
   // the planner exists (C8): strae://trips/sample?reveal=1.
-  const { trip: tripId, reveal } = useLocalSearchParams<{ trip: string; reveal?: string }>();
+  const { trip: tripId, reveal, asked } = useLocalSearchParams<{ trip: string; reveal?: string; asked?: string }>();
   const { top } = useSafeAreaInsets();
   const { toast, showToast } = useToast();
   const { source, trip: loaded, myId, error, saved, reload } = useTrip(tripId);
@@ -70,6 +70,15 @@ export default function TripScreen() {
     transform: [{ translateY: isRevealing ? sheetBelow.get() * tops.screen : 0 }],
   }));
   const leaving = useLeaveTrip({ tripId, trip: loaded, myId, source, showToast });
+
+  // Someone pressed "Build the plan", and nothing can build one until the planner exists (C8). The
+  // trip is there with no plan, so it says why, once.
+  const hasNoPlan = loaded !== null && loaded.plan === null;
+  useEffect(() => {
+    if (asked !== 'plan' || !hasNoPlan) return;
+    showToast({ text: 'Strae can’t build plans yet. Add places here for now.' });
+    router.setParams({ asked: undefined });
+  }, [asked, hasNoPlan, showToast]);
 
   const days = trip?.plan?.days ?? [];
 

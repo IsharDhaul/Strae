@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -44,6 +44,8 @@ const HITS = [
   hit(3, 'Skyline at dawn', 'New York, bridge, sunrise, dawn, water'),
 ];
 
+const WRONG_COPY = { overtureId: 'wrong-copy', name: 'Brooklyn Bridge', kind: 'sight', confidence: 1 };
+
 type Sent = { headers: Headers; body: Anthropic.MessageCreateParamsNonStreaming };
 
 /** A run in its own folder, with a stand-in for Claude that gives these answers in order. */
@@ -54,8 +56,12 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}, hits: 
   const musicFolder = join(root, 'music');
   for (const folder of [placesFolder, musicFolder]) mkdirSync(folder);
   for (const { file } of readTracks()) writeFileSync(join(musicFolder, file), 'music');
-  const { places } = readJson<{ places: object[] }>(join(fixtures, 'places.json'));
-  saveJson(join(placesFolder, 'sample.json'), { area: SAMPLE_AREA, places });
+  const { release, places } = readJson<{ release: string; places: object[] }>(join(fixtures, 'places.json'));
+  // "npm run sights" took the wrong copy out, so it is only in the unchecked file, where it is the most trusted.
+  saveJson(join(placesFolder, 'sample.json'), { release, area: SAMPLE_AREA, places: [...places, WRONG_COPY] });
+  mkdirSync(join(placesFolder, 'checked'));
+  const checkedFile = join(placesFolder, 'checked', 'sample.json');
+  saveJson(checkedFile, { release, area: SAMPLE_AREA, places });
   const searched: string[] = [];
   const sent: Sent[] = [];
   const lines: string[] = [];
@@ -81,7 +87,7 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}, hits: 
     }) as typeof fetch,
   };
   const saved = <T>(id: string, name: string) => readJson<T>(join(workFolder, id, `${name}.json`));
-  return { setup, sent, lines, saved, workFolder, searched };
+  return { setup, sent, lines, saved, workFolder, searched, checkedFile };
 }
 
 const args = ['--format', 'quick', '--topic', 'Brooklyn Bridge at sunrise', '--city', 'New York', '--area', 'sample', '--style', 'reveal'];
@@ -144,6 +150,21 @@ test('busy answers and bad answers together never make more than three calls', a
   await assert.rejects(runShort(args, setup), /no tries are left/);
   assert.equal(sent.length, 3);
   assert.equal(lines.filter((line) => line.includes('error 529')).length, 2);
+});
+
+test('Claude is offered no wrong copy, and is not paid until the places are checked', async () => {
+  const { setup, sent, checkedFile } = setUp([good]);
+  const checked = readFileSync(checkedFile);
+  rmSync(checkedFile);
+  await assert.rejects(runShort(args, setup), /npm run sights/);
+  assert.equal(sent.length, 0);
+
+  writeFileSync(checkedFile, checked);
+  await runShort(['--resume', 'brooklyn-bridge-at-sunrise-20261228'], setup);
+  assert.equal(sent.length, 1);
+  const message = String(sent[0].body.messages[0].content);
+  assert.ok(message.includes(`${bridge.id} | ${bridge.name}`));
+  assert.ok(!message.includes(WRONG_COPY.overtureId));
 });
 
 test('--resume starts at the stage that failed, and skips finished ones', async () => {
@@ -396,41 +417,69 @@ test('a shot list whose mustShow names the place goes back', async () => {
   assert.match(String(sent[1].body.messages[0].content), /Describe the kind of view instead/);
 });
 
-/** Example scripts. Each line is the words, what the clip shows, and the text a Pixabay clip of it could have. */
-const EXAMPLES: { style: Style; hook: string; lines: [words: string, shows: string, about: string][] }[] = [
+/** Example scripts, as plain as they should be. Each line is the words, what the clip shows, and the text a Pixabay clip of it could have. */
+const EXAMPLES: { style: Style; hook: string | null; lines: [words: string | null, shows: string, about: string][] }[] = [
   {
-    style: 'ranking', hook: 'Views, ranked by goosebumps',
+    style: 'ranking', hook: 'Views, ranked',
     lines: [
-      ['Streets full of taxis', 'A street with yellow taxis', 'New York, street, taxi, traffic'],
-      ['Park paths in autumn', 'A path under autumn trees', 'Park in autumn. New York, trees, path'],
-      ['Boats under the skyline', 'Boats on a river in front of towers', 'New York, river, boats, skyline'],
-      ['Skylines after dark', 'Lit towers at night', 'Manhattan at night. New York, lights, skyline'],
+      ['Taxis at night', 'A street with yellow taxis', 'New York, street, taxi, night'],
+      ['Path in the park', 'A path under trees', 'Park in autumn. New York, trees, path'],
+      ['The skyline from the water', 'A skyline seen from a river', 'New York, river, boats, skyline'],
+      ['The street from a rooftop', 'A street seen from a roof', 'New York, rooftop, street'],
       ['Brooklyn Bridge', 'A stone bridge over a river', 'Brooklyn Bridge from above. New York'],
     ],
   },
   {
-    style: 'ranking', hook: 'Ways to see it, ranked',
+    style: 'ranking', hook: 'Beaches, ranked',
     lines: [
-      ['On foot', 'People far away crossing a street', 'New York, street, walking, crossing'],
-      ['From the water', 'A skyline seen from a river', 'New York, river, skyline, boat'],
-      ['Straight down', 'Towers seen from right above', 'Aerial drone. New York, skyscrapers'],
+      ['City beach', 'A beach in front of towers', 'New York, beach, city'],
+      ['Beach with palm trees', 'Palm trees on a beach', 'New York, beach, palm trees'],
+      ['Beach with nobody on it', 'A beach with no people', 'New York, beach, sand'],
     ],
   },
   {
-    style: 'pick', hook: 'Pick one, no skipping',
+    style: 'pick', hook: 'Which one?',
     lines: [
-      ['Up above the towers', 'Towers seen from above', 'Aerial drone. New York, skyscrapers'],
-      ['Or down by the water?', 'A river with a skyline', 'New York, river, skyline'],
-      ['Morning in the park', 'A park path in the morning', 'Park in the morning. New York, trees'],
-      ['Or lights after dark?', 'Lit towers at night', 'Manhattan at night. New York, lights'],
-      ['Walk the bridge', 'A walkway on a bridge', 'Bridge walkway. New York'],
-      ['Or get on a boat?', 'A boat on a river', 'New York, river, boat'],
+      ['Rooftop', 'Towers seen from a roof', 'New York, rooftop, skyscrapers'],
+      ['Or street level?', 'A street between towers', 'New York, street'],
+      ['Day', 'Towers under a blue sky', 'New York, skyline, blue sky'],
+      ['Or night?', 'Lit towers at night', 'Manhattan at night. New York, lights'],
+      ['Beach', 'A beach with waves', 'New York, beach, waves'],
+      ['Or pool?', 'A pool on a roof', 'New York, pool, rooftop'],
+    ],
+  },
+  {
+    style: 'day', hook: null,
+    lines: [
+      ['Morning walk', 'A path in a park', 'New York, park, morning'],
+      ['Lunch by the water', 'Tables next to a river', 'New York, river, restaurant'],
+      ['Sunset', 'A skyline under an orange sky', 'New York, skyline, sunset'],
+      ['One more stop', 'A street with shops', 'New York, street, night'],
+    ],
+  },
+  {
+    style: 'drop', hook: null,
+    lines: [
+      ['First morning here', 'Water next to a path', 'New York, river, morning'],
+      [null, 'A street with yellow taxis', 'New York, street, taxi'],
+      [null, 'Towers seen from above', 'New York, aerial, skyscrapers'],
+      [null, 'A boat on a river', 'New York, river, boat'],
+      [null, 'A path under trees', 'New York, park, trees'],
+      ['Add it to the list', 'A skyline over a river', 'New York, skyline, river'],
+    ],
+  },
+  {
+    style: 'reveal', hook: null,
+    lines: [
+      [null, 'A stone wall up close', 'New York, stone, bridge'],
+      ['Wait for it', 'A walkway on a bridge', 'New York, bridge, walkway'],
+      [null, 'A bridge over a river', 'New York, bridge, aerial'],
     ],
   },
 ];
 /** Reads an example as if Claude had written it. */
-const readExample = ({ style, hook, lines }: { style: Style; hook: string | null; lines: string[][] }, count: number | null = null) => {
-  const clips = lines.map(([, , about], i) => found(String(i), about));
+const readExample = ({ style, hook, lines }: { style: Style; hook: string | null; lines: (string | null)[][] }, count: number | null = null) => {
+  const clips = lines.map(([, , about], i) => found(String(i), about!));
   const segments = lines.map(([screenText, mustShow], i) => {
     const placeId = screenText === bridge.name ? bridge.id : null;
     return { screenText, mustShow, query: `New York view ${i}`, backupQuery: 'New York view', placeId, placesNamed: placeId ? [bridge.name] : [], clips: [i + 1] };
@@ -446,6 +495,7 @@ test('the example scripts pass every rule', () => {
 test('a ranking has the size that was set and says it is one, and a pair is a question', () => {
   const [ranking, , pick] = EXAMPLES;
   assert.match(readExample(ranking, 4), /5 shots, and this ranking has 4/);
+  assert.match(readExample({ ...ranking, lines: [ranking.lines[1], ...ranking.lines.slice(1)] }), /Two lines are the same/);
   assert.match(readExample({ ...ranking, hook: null }), /needs a hook/);
   assert.match(readExample({ ...ranking, hook: 'Views to see' }), /has to say "ranked"/);
   assert.match(readExample({ ...ranking, hook: 'The best views, ranked' }), /"best" in screenText|The hook.*fact/);

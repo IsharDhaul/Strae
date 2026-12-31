@@ -89,7 +89,7 @@ test('a ranking counts down what is left, with number one on the drop', () => {
   ]) {
     const timeline = timelineOf('ranking', lines.length);
     const words = wordsOver(timeline, { style: 'ranking', notCity: null, city: 'New York', hook: 'Views, ranked' }, lines);
-    assert.deepEqual(words, ['Views, ranked', ...expected, 'Wrong order?']);
+    assert.deepEqual(words, ['Views, ranked', ...expected, "What's your number 1?"]);
     assert.equal(words[timeline.drop!], expected.at(-1));
     assert.equal(words.length, timeline.pictures.length);
   }

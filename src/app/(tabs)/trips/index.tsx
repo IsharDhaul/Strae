@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Calendar } from '@/components/trips/calendar';
 import { IconButton } from '@/components/trips/icon-button';
-import { NewTripSheet, startKinds, type Start } from '@/components/trips/new-trip-sheet';
+import { NewTripSheet, startKinds, tripAfterBuild, type Start } from '@/components/trips/new-trip-sheet';
 import { PhotoFill, Shade } from '@/components/trips/photo';
 import { nextTrip, rowPadding, titleCollapse, titleTop, tripThumbnail, wantCard } from '@/components/trips/sizes';
 import { NextTrip, TripLine, TripRow } from '@/components/trips/trip-rows';
@@ -160,7 +160,7 @@ export default function TripsScreen() {
         onSaved={(tripId, opensTrip) => {
           closeNewTrip();
           void reload();
-          if (opensTrip) openTrip(tripId);
+          if (opensTrip) router.push(tripAfterBuild(tripId));
         }}
       />
     </View>
@@ -226,13 +226,14 @@ function WhereYouHaveBeen({ past, counts }: { past: PastTrip[]; counts: GlobeCou
       </View>
       <RowList>
         {past.map((trip) => (
-          // A past trip's page (2.5) belongs to Home and has no route yet, so these can't be pressed.
+          // A past trip's page (2.5) lives under Home, where its globe is.
           <TripLine
             key={trip.id}
             photo={trip.stops[0]?.city.photo ?? null}
             title={trip.name}
             subtitle={pastLine(trip.month, trip.days)}
             hasChevron
+            onPress={() => router.push({ pathname: '/home/[pastTrip]', params: { pastTrip: trip.id } })}
           />
         ))}
       </RowList>

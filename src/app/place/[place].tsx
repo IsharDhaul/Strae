@@ -17,7 +17,7 @@ import { PlaceClips } from '@/components/place/place-clips';
 import { LoadingFacts, PlaceFacts } from '@/components/place/place-facts';
 import { kindOfId, nameOf, photoOf, recall, whereOf } from '@/components/place/subject';
 import { placeHero, saveWidth } from '@/components/search/sizes';
-import { NewTripSheet, type Start } from '@/components/trips/new-trip-sheet';
+import { NewTripSheet, tripAfterBuild, type Start } from '@/components/trips/new-trip-sheet';
 import { PhotoFill, Shade } from '@/components/trips/photo';
 import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
@@ -239,7 +239,7 @@ function PlaceView({ what }: { what: PageSubject }) {
         onSaved={(tripId, opensTrip) => {
           afterNewTrip.current = () => {
             router.navigate('/trips');
-            if (opensTrip) router.push({ pathname: '/trips/[trip]', params: { trip: tripId } });
+            if (opensTrip) router.push(tripAfterBuild(tripId));
           };
           setNewTrip(null);
         }}

@@ -2,7 +2,7 @@
 // copied from DESIGN.md. It has no imports, because both Node and the browser that draws the video read it.
 
 /** Everything the template needs to draw one short. Files are inside the folder Remotion serves. */
-export type VideoProps = { shots: { file: string; frames: number; text: string | null }[]; endCardFrames: number; /** Shown on the first shot. */ cityLabel: string | null;
+export type VideoProps = { shots: { file: string; frames: number; text: string | null }[]; endCardFrames: number; /** Shown on the first shot, or on the last. */ cityLabel: string | null; isLabelOnLast?: boolean;
   /** Words in the middle that are there at once, and a small wordmark over the end. Missing for shorts from before styles. */ isStyled?: boolean };
 
 export const COMPOSITION = 'quick-clip';

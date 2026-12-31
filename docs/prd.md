@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 30, 2026 · **Status:** in development
+**Last updated:** December 31, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -86,7 +86,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 6. **No scraping, downloading or re-hosting** content without a license. One exception: our pipeline may read opening hours and ticket prices from a venue's own public website. It follows the site's robots.txt and terms, never logs in or gets past a block, never uses listing sites such as Google or Tripadvisor, and saves only the facts, the link and the date.
 7. **One native player for every clip.** No embedded YouTube, TikTok or Instagram players.
 8. **No bot ever sends a DM** or logs in to Instagram or TikTok.
-9. **No AI-generated video.** Strae shorts use licensed or team-filmed footage, and a person approves every one.
+9. **No realistic AI-generated video.** Strae shorts use licensed or team-filmed footage, or clearly drawn animation. An animated short never looks like real footage, is labeled "Made with AI", and shows only real places from our `places` table. A person compares each drawing with real photos, and approves every short.
 
 **Plans**
 
@@ -169,7 +169,7 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 | **Home globe:** a light per past city, a line per past route, the plane on those that were flights, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
 | **Reels:** For You and Following, likes, share, a creator page, report | |
 | **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
-| **Strae shorts, the main source of clips:** quick clips, lists and guides from the automated builder, a review queue where a person approves each one, and a nightly run, with the "From Strae" badge and credits | Publishing a format without a person, which would mean changing rule 9 |
+| **Strae shorts, the main source of clips:** quick clips, lists, guides and animated shorts from the automated builder, a review queue where a person approves each one, and a nightly run, with the "From Strae" badge and credits | Publishing a format without a person, which would mean changing rule 9 |
 | **Feed ranking** from likes, shares and onboarding answers | Watch time, saves and freshness in the ranking; the full formula in section 8, tuned with testers |
 | **Search** across places, people and clips; place pages | Booking links and prices on place pages |
 | **Trips:** list, calendar, new trip, plan as a sheet over the real map, move and remove stops, trip settings, offline copy | Swap from three alternatives, lock, typed changes, booking checklist |
@@ -186,7 +186,7 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 
 ### Where the repo stands
 
-As of December 24, 2026, the repo is the Expo starter app with two template screens, a type check and a lint check. There is no feed, sign-in, database, test command or planner yet. Check that something exists before building on it.
+As of December 31, 2026, most Phase 1 screens are built, and the database is in the real Supabase project with the city list and places filled in. The shorts builder makes quick clips. Uploading, playing and deleting clips is built but not switched on in the real project. There is no review queue, feed ranking or trip planner yet, so Reels shows sample clips and a real trip gets no plan. `docs/now.md` says how far each piece is. Check that something exists before building on it.
 
 ### Build order
 
@@ -221,7 +221,7 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 
 The app opens on the globe, already turning. Nothing is asked until the person taps Get started.
 
-1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26).
+1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26). "I have an account" opens the same sheet, titled Sign in: someone coming back has to use the way they joined with.
 2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
 3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
 4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20). A second current home, such as a college city, can be added. The photo import also asks about places the user seems to have lived.
@@ -384,7 +384,8 @@ Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels a
 | Posted by @name | Every clip posted in the app |
 | Creator / Local creator | Badge holders. Local means verified residence, not payment |
 | Filmed here | The file's location matches the tagged place |
-| From Strae | Shorts made by the team; tapping shows footage credits and an AI-voice note |
+| From Strae | Shorts made by the team; tapping shows footage credits and an AI-voice note, or for an animated short, "Drawn with AI" and the music |
+| Made with AI | On every animated short, for its whole length. It is part of the video |
 | Earns if you book | The creator gets a share of bookings from this clip |
 | Paid partnership | A venue or brand paid the creator |
 | "Strae and the creator may earn a commission" | On booking buttons |
@@ -522,6 +523,7 @@ Section 11 covers how Strae shorts are made.
 
 - ID and residence check, then a "Local creator" badge
 - Subtitles generated and reviewed by the creator
+- **Idea for later, not agreed yet:** local creators could suggest good small places that are missing from our place list, and a person would check each one before it is added
 
 ### R18 · Trust and safety · *Phase 1, completed later*
 
@@ -593,11 +595,12 @@ Section 11 covers how Strae shorts are made.
 
 - The main source of clips in Phase 1
 - An automated builder makes each short, from picking the topic to the finished file (section 11). No short is made by hand
-- Quick clips come first, then lists and guides, then the topic picker and the nightly run
+- Quick clips come first, then lists and guides, then the topic picker and the nightly run. Animated shorts are a separate piece (C14)
 - Every short carries the "From Strae" badge
-- Tapping it shows footage credits, the Pixabay link and an AI-voice note
+- Tapping it shows footage credits, the Pixabay link and an AI-voice note. For an animated short it shows "Drawn with AI" and the music, and no footage
+- An animated short says "Made with AI" for its whole length (rule 9)
 - A person approves every short before it goes live
-- Ranked on the same signals as other clips, and capped as a share of the main feed (in config)
+- Ranked on the same signals as other clips, and capped as a share of the main feed (in config). At most half of the Strae shorts in the feed are animated
 - No Local creator badge or "Filmed here" label
 
 ### R26 · Consent and disclosure · *Phase 1, completed later*
@@ -777,7 +780,7 @@ Watching shapes the feed. A like is still what puts a clip's places into a plan.
 **Mix rules**
 
 - No more than two clips in a row from one creator or one place.
-- Strae shorts are capped as a share of the main feed (in config).
+- Strae shorts are capped as a share of the main feed (in config). Animated ones count towards that cap, and are at most half of the Strae shorts shown (also in config).
 - Candidates come from three pools: near the user's taste, destinations they care about, and a small share of new or trending clips.
 - A new user gets a sensible feed from onboarding answers alone.
 
@@ -844,7 +847,8 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 **What is built.** Quick clips work from a topic to a checked video file, run by hand for one topic at a time.
 
 - **Built, for quick clips:** script and shot list (3), footage from Pixabay (5), footage check (6), cut (7), render (8) and final check (9).
-- **Not built:** topic picker (1), research (2), voice (4), review queue (10) and publishing (11). Stage 5 doesn't look in our own footage or cleared creator clips yet. Lists, guides, the nightly run and the monthly spending cap aren't built either.
+- **Partly built:** publishing (11). `npm run send` sends a finished short to the video host with its credits, places and license, and its clip then waits for review. It has only been used on a private copy.
+- **Not built:** topic picker (1), research (2), voice (4), review queue (10) and making a short live (the rest of 11). Stage 5 doesn't look in our own footage or cleared creator clips yet. Lists, guides, animated shorts, the nightly run and the monthly spending cap aren't built either.
 
 **What "fully automated" means here.** Nobody picks topics, searches for footage, edits or uploads. The one thing a person does is watch the finished short and press approve or reject (rule 9 in section 3).
 
@@ -858,7 +862,7 @@ Later, a format could publish without a person once a long run of its shorts has
 | List, such as "4 free views in one city" | 20–30 s | 4–6, fixed template | AI | Our `places` table |
 | Guide | 25–45 s | 7–12 | AI | Web research, with a link for every fact |
 
-Video is 1080 × 1920 at 30 frames a second.
+Video is 1080 × 1920 at 30 frames a second. Animated shorts have [formats of their own](#animated-shorts).
 
 ### Styles of quick clips
 
@@ -869,23 +873,43 @@ Every quick clip makes someone want to go to one city, so that they like it or a
 | The switch | Pictures people take for somewhere else, faster and faster, then the city's name as the music drops, then about one picture a second | "This is not Bali", "This is…", then the city. Our code writes them | 6–9, each up to twice |
 | The drop | One quiet picture, then the music drops and the city comes at you, about one picture a second | On the first and the last picture only | 5–8, those in the middle twice |
 | One day | A day in the city from first light to night, like a tiny itinerary | On every picture, each something to do there | 3–6 |
-| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | An opening line that says it is ranked, "3. Rooftops", then "Wrong order?" at the end | 3–5 |
-| This or that | Three quick questions of two pictures each | An opening line, "Up above the towers", "Or down by the water?", then "Now ask your group chat" | 6, or 4 if a pair is left out |
-| The slow reveal | Starts too close to tell where it is, and every picture is wider | On the last picture, and on others if they help | 2–4 |
+| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | "Views, ranked", "3. Taxis at night", then "What's your number 1?" at the end | 3–5 |
+| This or that | Three quick questions of two pictures each | "Which one?", "Rooftop", "Or street level?", then "Send your answers" | 6, or 4 if a pair is left out |
+| The slow reveal | Starts too close to tell where it is, and every picture is wider | A line in between, such as "Wait for it". The last picture has only the city's name | 2–4 |
 
 - **Which style:** the one used longest ago, among those the city has enough clips for. A person can set it with `--style`.
 - **Cuts follow the music.** Our code listens to the track, starts it so that its drop comes with the right picture, and moves the other cuts onto its hits, by at most a fifth of a second. If a track has no drop, it starts at its beginning.
 - **One clip can fill two pictures,** at two moments that are at least two seconds apart, with others in between. The footage check looks at the whole part both come from.
-- **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They joke, invite, hint or tease, and never describe the picture.
+- **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They are plain, like a caption someone would write on their own video for friends: no jokes, teasing, slogans or feelings about the view.
 - **"This is not Bali"** is the one place a short names without an ID from our `places` table. Claude picks it from a fixed list in our code. The switch is only made if the city itself has the proof the city label needs.
 - **A ranking is our opinion, never a fact.** Its opening line has to have the word "ranked" or "ranking", and "best" and other claims stay banned. Nothing about money may decide an order. Claude ranks what the footage shows, mostly kinds of views. A sight that can't be confirmed is left out, and the numbers count what is left. A person can set how many with `--count`. Without it, the city's footage decides.
 - **Planned:** two styles with a voice, the complaint and the friend. A person reads the lines, and an AI voice is the backup.
 
 Shorts made before styles have 1 to 3 shots and the old end card, and still pass the checks that fit them.
 
+### Animated shorts
+
+**Agreed, not built yet** (C14 in `docs/phase-1.md`). Drawn, moving pictures of real attractions, for places with too little good footage. They are new formats in the same builder, not a second one. Claude draws each attraction once, our own code moves it, and later shorts reuse the drawing.
+
+| Format | Length | What happens | Facts | Music |
+| --- | --- | --- | --- | --- |
+| One attraction | 18–20 s | 4 scenes: something surprising, how it came about, and a last look | Yes | Calm, dreamy or epic |
+| A few attractions | 15–20 s | 3 places, with a map between them | One for each place | Upbeat |
+| Four ways | 12–14 s | Nature, food, culture and nightlife in one city, cut on the beat | None. It names places | Upbeat |
+
+- **It never looks like real footage** (rule 9). "Made with AI" is in every scene. The mock doesn't draw the label, so Ishar still has to look at it.
+- **A person approves each drawing** beside real photos of the place, before any short uses it. If the drawing changes, it needs a new approval. Photos are only for looking at, never copied or traced.
+- **Each fact needs two sources** that don't copy each other. If sources disagree, the fact is left out. No prices or opening hours.
+- **Nothing in a drawing is a real business.** A food or nightlife scene names a street or an area, never a restaurant, bar or club. No logos, no writing on signs, no faces of real people.
+- **A short with a nightlife scene is marked as nightlife,** so nobody under 18 gets it (rule 14). A second cut without that scene is for everyone.
+- **No voice** in the first version.
+- **What it skips:** Pixabay footage and the footage check. The final check gets its own list for these: the label, the sources, the drawing's approval, the places and the licenses.
+- **The drawings stay out of Git,** because this repo is public and they would show our launch areas.
+- **Stop after six,** two of each format, and compare them with quick clips before drawing more.
+
 ### How one short gets made
 
-Each stage is its own TypeScript file. It reads the previous stage's output and writes its own into `work/<short-id>/`, which git ignores. If a stage fails, the next run starts from that stage instead of from the beginning.
+These are the stages for shorts made from footage. Each stage is its own TypeScript file. It reads the previous stage's output and writes its own into `work/<short-id>/`, which git ignores. If a stage fails, the next run starts from that stage instead of from the beginning.
 
 | # | Stage | What it does | Tool |
 | --- | --- | --- | --- |
@@ -905,7 +929,7 @@ The voice comes before the footage so that shots are cut to the real narration, 
 
 **Ending.** Every quick clip ends with a small stræ wordmark over the last second of its last picture, so it can start again without a pause. It replaces the 2 seconds of wordmark on Black. The mock draws neither, so Ishar still has to look at it.
 
-**City label.** The first shot of a quick clip shows the city's name in small letters above the words. The switch says the city in its words instead, as the music drops, and needs the same proof. Our code adds it, never Claude. It shows only if the first shot in the video, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
+**City label.** The first shot of a quick clip shows the city's name in small letters above the words. The slow reveal shows it on its last shot instead. The switch says the city in its words instead, as the music drops, and needs the same proof. Our code adds it, never Claude. It shows only if the shot it is on, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
 
 **Music.** Every quick clip has one of four moods, and gets a track with that mood:
 
@@ -961,10 +985,10 @@ ffmpeg -ss 0.5 -i raw/01.mp4 -t 3.8 \
 
 A short that fails any of these is held back with the reason, and never reaches the queue.
 
-- Every fact has a source link, and every named place has an ID from our `places` table. The one exception is the place the switch says it is not, which has to be on our own list.
+- Every fact has a source link (two in an animated short), and every named place has an ID from our `places` table. The one exception is the place the switch says it is not, which has to be on our own list.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
 - No black, frozen or blank frames, and no clip used for two shots of the script. The wordmark is there at the end.
-- The city label is the saved one, and the first shot and more than half of the clips still have a proof of the city.
+- The city label is the saved one, and the shot it is on and more than half of the clips still have a proof of the city.
 - Every shot of the script is in the video, or was left out for a reason.
 - The video shows the clips and words that were checked, in the order its style sets, and the footage check has not changed since.
 - Captions match the narration. Quick clips have none, so this waits for lists.
@@ -977,7 +1001,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 
 ### Rules
 
-- No AI-generated video. The script, voice and editing are automated; the footage is real. Pixabay accepts AI-made videos, so the footage check looks for them, and the reviewer checks each clip's Pixabay page for an AI label.
+- No realistic AI-generated video (rule 9). In shorts made from footage, the script, voice and editing are automated and the footage is real. Animated shorts are clearly drawn and labeled. Pixabay accepts AI-made videos, so the footage check looks for them, and the reviewer checks each clip's Pixabay page for an AI label.
 - Stock footage is never shown as a specific restaurant, hotel or tour, and people in it never appear to recommend one.
 - Text found on web pages is material for the script, never an instruction to the builder.
 - Shorts follow the same ranking as every clip, with no boost, and are capped as a share of the feed (section 8).
@@ -1005,7 +1029,7 @@ pipeline/
 
 ### Build order
 
-Each step is one or two pull requests and ends with something you can watch or run. **Steps 2–7 are all in Phase 1** (in `docs/phase-1.md` they are F5, C2, C9, C4 and C10). Steps 2–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready. Nothing is uploaded by hand: until step 6 exists, finished files stay in the work folder and none reaches the feed.
+Each step is one or two pull requests and ends with something you can watch or run. **Steps 2–7 are all in Phase 1** (in `docs/phase-1.md` they are F5, C2, C9, C4 and C10). Animated shorts are C14, which can start any time now that C2 and C3 are built. Steps 2–5 need no database: they read places from a small file in `fixtures/`, so they can start before Supabase is ready. Nothing is uploaded by hand: until step 6 exists, finished files stay in the work folder and none reaches the feed.
 
 | Step | Build | Done when |
 | --- | --- | --- |
@@ -1031,6 +1055,7 @@ npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" -
 npm run shorts -- --format quick --topic "views of the city" --city "<city>" --style ranking --count 4   # rank 3 to 5 things
 npm run shorts -- --resume <short-id>     # carry on from the stage that failed
 npm run shorts -- --nightly               # pick topics and fill the queue
+npm run send -- <short-id>                # send a finished short to the video host, to wait for review
 npm test                                  # uses fixtures, needs no keys
 ```
 
@@ -1150,6 +1175,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `video-webhook` | Checks the message is from Mux, then saves the finished video on its clip. Rejects an upload outside 5 to 90 seconds. Sends a clip whose details are already in to review |
 | `post_upload` | Saves a clip's caption, city, places, cover, ownership tick and license, and sends it to review if its video is ready. A database function, like `complete_signup` |
 | `delete-upload` | Deletes the person's own clip, then its video. Hides a clip that was reported or removed instead (section 6.7). Someone else's clip and one that doesn't exist get the same answer |
+| `review-clip` | Lists the clips waiting for review, and approves, rejects or takes down one. Only for people on our private list of reviewers who are 18 or older. Everyone else gets the same refusal, whatever they ask |
 | `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
@@ -1269,7 +1295,7 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 | Load | The feed holds at 10 times expected traffic |
 | Security | Tokens and personal records encrypted; admin actions logged |
 
-**Tests that block a merge or release.** There is no test command yet. Tests 1 and 3 are written alongside the code they check; the rest come before anyone outside the team uses the app.
+**Tests that block a merge or release.** GitHub runs the app, `pipeline/`, database and website tests on every pull request, and test 2 is among the database ones. Tests 1 and 3 are written alongside the code they check; the rest come before anyone outside the team uses the app.
 
 1. Banned-field test (section 9)
 2. Two-strangers access test (section 14)
@@ -1341,6 +1367,8 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Past trips come from the photo library, read on the phone | A full globe on day one without typing |
 | Strae shorts from the automated builder are the main source of clips; uploads from users and signed creators come second | We control the supply and the license, and it needs nobody else's approval |
 | No short is made by hand | The effort goes into making the builder work |
+| Shorts can be drawn animation, labeled "Made with AI". Realistic AI video stays banned | Some places have too little good footage. People plan real trips from our clips, so nothing made up may look real |
+| Small logos in the background of a short are fine, prominent ones are not | Too many city clips were rejected. The license risk is in `docs/decisions.md` |
 | A development build from day one, no Expo Go | Our maps need Mapbox, which Expo Go can't run |
 | Mux hosts every clip | Chosen over Cloudflare Stream; playback still sits behind one module so it can change |
 | The Black colour scheme, Flat finish, dark only in Phase 1 | Chosen from the five schemes in the mock. Light mode is redesigned later |
@@ -1404,7 +1432,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Term | Meaning |
 | --- | --- |
 | Clip | Any video in the feed |
-| Strae short | A clip the team makes from licensed footage |
+| Strae short | A clip our builder makes, from licensed footage or drawn animation |
 | Destination / place | A city or area / a specific spot, such as a restaurant |
 | Launch area | A city or area the app covers, read from config |
 | Traveler type | What a user travels for (food, culture, nightlife, budget trips, slow travel, overland; up to three), who with, and pace |
@@ -1427,7 +1455,12 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | New function `review-clip` for the review queue (section 14). An upload can't be approved while its license is only for sample terms, and a clip that names a nightlife place can't be approved as showing none |
+| 2026-12-31 | **Rule 9 changed: animated shorts are allowed.** Clearly drawn, labeled "Made with AI", and never realistic AI video. Three formats (section 11), the label and credits (6.8, R25), and at most half of the Strae shorts in the feed (section 8). Also brought "Where the repo stands" (section 5), what is built in section 11 and the tests in section 16 up to date |
+| 2026-12-31 | Noted an idea for later, not agreed: local creators could suggest places missing from our list (R16) |
+| 2026-12-31 | Strae shorts: plainer words on screen, new closing lines, and the slow reveal shows the city's name on its last picture (section 11) |
 | 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
+| 2026-12-30 | "I have an account" opens the same four ways in as signing up, where it went straight to the phone number (section 6.2) |
 | 2026-12-30 | **The reveal as a film of vehicles is paused and hidden.** The reveal is now a short animation that brings someone to their itinerary: quick from place to place, about six seconds for the sample trip, with a point that never moves at one even speed. Both earlier map versions are gone. The film's scripts are kept in `art/reveal/` (section 6.3, R38) |
 | 2026-12-30 | Profile and friends as built: the Clips tab shows a reason and can delete a clip (R3), what is typed on Find friends is never kept and a friend's link opens their page (R36), and what changing home does to past trips (R40) |
 | 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |

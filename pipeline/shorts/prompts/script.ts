@@ -21,28 +21,28 @@ const STYLE_RULES: Record<Style, string> = {
 - Mix kinds of pictures: from above, from the street, water, buildings, details. Never two alike in a row.`,
   drop: `The style is "the drop". One quiet picture, then the music drops and the city comes at you, about one picture a second.
 - Write ${dropMin} to ${dropMax} shots. All but the first and the last are shown for under a second, so choose clips that are striking at a glance.
-- Shot 1 is quiet and close: water, a path, light on something, one small thing. It has a dry or inviting line, such as "Wear good shoes".
-- The last shot is the best view of all. Its line is an invitation or a dare, such as "Your turn".
+- Shot 1 is quiet and close: water, a path, light on something, one small thing. It has a plain line, such as "First morning here".
+- The last shot is the best view of all. Its line is plain too, such as "Add it to the list".
 - Every other "screenText" is null.
 - Mix kinds of pictures, and never put two alike in a row.`,
   day: `The style is "one day". It takes someone through a single day in the city, like a tiny itinerary, so that they want to live it.
 - Write ${dayMin} to ${dayMax} shots, in the order of a day: soft light first, bright light in the middle, evening or night last. Use what the texts of the clips say about the light. If they say nothing, use the order in which someone would do these things.
-- Every shot has a line, and each is something you would do there, such as "Up early for this", "Lunch goes here", "Walk it off" and "One last look".`,
+- Every shot has a line, and each is a plain note of what you would do then, such as "Morning walk", "Lunch by the water", "Sunset" and "One more stop".`,
   reveal: `The style is "the slow reveal". It starts so close that you can't tell where you are, and every shot is wider, until the big view.
 - Write ${revealMin} to ${revealMax} shots, from the closest to the widest.
-- The first can have no words. The last shot has a line that lands, short and sure, such as "There" or "Worth the climb".
-- The lines in between make people wait for the end, such as "Back up a little".`,
+- Set the "screenText" of the first and the last shot to null. The big view needs no words, and our code shows the name of the city on it.
+- One or two of the shots in between have a line of a few words, such as "Wait for it".`,
   ranking: `The style is "the ranking". It counts down to number one, which comes as the music drops. People watch to see if they agree.
 - Shot 1 is last place, and the last shot is number one. Our code writes the numbers, so never write one.
-- "hook" opens the video and says what is ranked and by what, playfully, so that it is clearly an opinion. It has the word "ranked" or "ranking", such as "Views, ranked by goosebumps".
-- Every shot has a line of at most four words that names what is ranked: a kind of view, such as "Rooftops at dusk", or a sight from the list of places.
+- "hook" opens the video and only says what is ranked, and ends with "ranked", such as "Views, ranked" or "Beaches, ranked". Never add what it is ranked by.
+- Every shot has a line of at most five words that plainly names what is ranked: a kind of view, such as "Taxis at night" or "Beach with palm trees", or a sight from the list of places, with its name alone.
 - Everything ranked is the same kind of thing, and each looks different from the others. First look at what the clips show, and then choose what to rank. Never rank something no clip shows, such as food.
 - Rank kinds of views more often than sights, because a sight that can't be confirmed is left out.
 - Shot 1 is strong enough to stop people scrolling. Number two is the one people will say should have won. Number one is the most impressive picture.`,
   pick: `The style is "this or that". It asks three quick questions, each with two pictures, and people answer in their head or send it to a friend.
 - Write ${styles.pick.shots.max} shots: three pairs. Shots 1 and 2 are a pair, then 3 and 4, then 5 and 6.
-- "hook" opens the video and sets the game, such as "Pick one, no skipping".
-- The first line of a pair is one choice, such as "Up on a rooftop". The second starts with "Or" and is the other, such as "Or down by the water?". At most five words each.
+- "hook" opens the video and is a plain question, such as "Which one?".
+- The first line of a pair is one choice, in one to three words, such as "Rooftop" or "Day". The second starts with "Or" and is the other, just as short, such as "Or street level?" or "Or night?".
 - Both choices are something to do or a kind of place, and both have to look good. A hard choice is a good one.
 - The two pictures of a pair look as different as they can: high and low, day and night, busy and calm. First look at what the clips show, and then choose the pairs.`,
 };
@@ -65,11 +65,14 @@ Shots
 
 Text on screen ("screenText")
 - At most ${styled.maxWords} words and ${quickClip.maxTextLength} characters, in sentence case. No exclamation marks, emoji, hashtags or quotation marks, and never "we".
-- Write what a friend would say out loud. The words joke, invite, hint or tease. They never describe what is already in the picture.
-- The examples above show the tone. Never reuse them.
+- Write the way someone captions their own video for friends: short, plain and ordinary. Naming what is in the picture is fine, and so is a line of one or two words. If the plain line feels boring, keep it. The pictures do the work.
+- Never try to be clever, cute, poetic or dramatic. No jokes, puns, wordplay or teasing, no feelings about the view such as goosebumps or swooning, no slogans, and nothing that gives a place a personality.
+- Use everyday words. If nobody would type it in a text to a friend, write it plainer.
+- The examples above show the tone. Use lines like them, but only where the clips fit.
+- Only name a time of day or its light, such as "Sunset", if the text of one of that shot's clips does.
 - State no facts: no numbers, dates, prices, opening hours, distances, history, records or rankings, and no claims such as free, quiet, empty, best or oldest.
 - Never claim that someone was there, don't say what a person in the footage thinks, don't recommend a business, and never ask for a like.
-- Start each line with a different word, except for "Or" in this or that.
+- Start each line with a different word, except in the ranking, and for "Or" in this or that. Never write the same line twice.
 
 Naming places
 - You get a list of places from our database that the clips' texts name. Some are obscure or oddly named. Use one only if it is a famous sight that fits the topic, and use none if you are not sure.

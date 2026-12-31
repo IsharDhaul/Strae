@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import type { Place } from '../../places/clean.ts';
 import { MAX_PLACES } from '../config.ts';
 import { LimitReached, printable, ServiceError, ShortsError } from './errors.ts';
 import { fileExists, readJson, saveJson, withLock } from './files.ts';
-import { choosePlaces, readPlaces, type SavedPlaces } from './places.ts';
+import { choosePlaces, readCheckedPlaces, readPlaces, type SavedPlaces } from './places.ts';
 import { Tries } from './retry.ts';
 import { readCap } from './settings.ts';
 import { Spending } from './spending.ts';
@@ -93,7 +93,7 @@ test('a sight listed twice is sent once, as its most trusted copy, and a busines
     place('Old Bridge', { overtureId: 'restaurant', confidence: 1, kind: 'food' }),
     place('Glide at Old Bridge Park Rink'),
   ];
-  const chosen = choosePlaces({ area: { ...saved.area, landmarks: [] }, places }, 'the old bridge', 'Lisbon');
+  const chosen = choosePlaces({ ...saved, area: { ...saved.area, landmarks: [] }, places }, 'the old bridge', 'Lisbon');
   assert.deepEqual(chosen, [{ id: 'right-spot', name: 'Old Bridge' }]);
 });
 
@@ -120,6 +120,23 @@ test('saved places are found by city or by area ID, and never outside their fold
   assert.equal(readPlaces(folder, 'Another name', 'sample-lisbon').area.id, 'sample-lisbon');
   assert.throws(() => readPlaces(folder, 'Another name', null), /npm run places/);
   for (const areaId of ['missing', '../sample-lisbon']) assert.throws(() => readPlaces(folder, 'Lisbon', areaId), /npm run places/);
+});
+
+test('a short picks from the checked places, and only from ones as new as the imported ones', () => {
+  const folder = newFolder();
+  const howTo = (name: RegExp) => (error: Error) => error instanceof ShortsError && name.test(error.message);
+  assert.throws(() => readCheckedPlaces(folder, 'Lisbon', null), howTo(/npm run places/));
+  saveJson(join(folder, 'sample-lisbon.json'), saved);
+  assert.throws(() => readCheckedPlaces(folder, 'Lisbon', null), howTo(/not checked yet.*npm run sights/));
+
+  mkdirSync(join(folder, 'checked'));
+  const checked = { ...saved, places: saved.places.slice(1) };
+  saveJson(join(folder, 'checked', 'sample-lisbon.json'), checked);
+  assert.deepEqual(readCheckedPlaces(folder, 'lisbon', null).places, checked.places);
+  assert.deepEqual(readCheckedPlaces(folder, 'Another name', 'sample-lisbon').places, checked.places);
+
+  saveJson(join(folder, 'sample-lisbon.json'), { ...saved, release: 'a-newer-release' });
+  assert.throws(() => readCheckedPlaces(folder, 'Lisbon', null), howTo(/older "npm run places".*npm run sights/));
 });
 
 test('two runs can save the same file at the same time', async () => {

@@ -10,7 +10,7 @@ import { MAX_PLACES } from '../config.ts';
 import { ShortsError } from './errors.ts';
 import { fileExists, readJson } from './files.ts';
 
-export type SavedPlaces = { area: Area; places: Place[] };
+export type SavedPlaces = { release: string; area: Area; places: Place[] };
 export type PlaceChoice = { id: string; name: string };
 
 // Stock footage must never be shown as a specific restaurant, shop or hotel (PRD section 11).
@@ -31,6 +31,21 @@ export function readPlaces(folder: string, city: string, areaId: string | null):
     if (normalizeName(saved.area.name) === normalizeName(city)) return saved;
   }
   throw new ShortsError(`No saved places for that city. ${howTo}`);
+}
+
+/**
+ * The saved places after "npm run sights", which are the ones the database gets. A short may only name
+ * these. The area is still found in the unchecked files, so one that was never imported says so.
+ */
+export function readCheckedPlaces(folder: string, city: string, areaId: string | null): SavedPlaces {
+  const saved = readPlaces(folder, city, areaId);
+  const file = join(folder, 'checked', `${saved.area.id}.json`);
+  if (!fileExists(file)) throw new ShortsError(`The places of ${saved.area.name} are not checked yet. Run "npm run sights".`);
+  const checked = readJson<SavedPlaces>(file);
+  if (checked.release !== saved.release) {
+    throw new ShortsError(`The checked places of ${saved.area.name} are from an older "npm run places". Run "npm run sights".`);
+  }
+  return checked;
 }
 
 /**

@@ -235,6 +235,6 @@ test('each style is cut from the checked parts, with its words, and follows the 
       assert.equal(result.music?.hasDrop, true);
       assert.ok(Math.abs(result.music!.start + seconds - 12) < 0.06, `${style}: the drop is at ${result.music!.start + seconds}`);
     }
-    assert.equal(result.shots.at(-1)!.text, { switch: 'New York', ranking: 'Wrong order?', pick: 'Now ask your group chat' }[style as string] ?? `Line ${count}`);
+    assert.equal(result.shots.at(-1)!.text, { switch: 'New York', ranking: "What's your number 1?", pick: 'Send your answers' }[style as string] ?? `Line ${count}`);
   }
 });
