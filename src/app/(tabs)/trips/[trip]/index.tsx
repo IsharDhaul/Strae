@@ -109,6 +109,7 @@ export default function TripScreen() {
   };
 
   const openChat = () => router.push({ pathname: '/trips/[trip]/chat', params: { trip: tripId } });
+  const addPlace = () => router.push({ pathname: '/trips/[trip]/chat', params: { trip: tripId, add: '1' } });
   const invite = () => void shareLink(source.createInvite(tripId), showToast);
 
   const saveOffline = async () => {
@@ -253,9 +254,9 @@ export default function TripScreen() {
           </View>
         )}
         {trip && day && (
-          <DayPlan day={day} onStop={(stop) => show({ kind: 'stop', stop, day: day.day })} onAddPlace={openChat} />
+          <DayPlan day={day} onStop={(stop) => show({ kind: 'stop', stop, day: day.day })} onAddPlace={addPlace} />
         )}
-        {trip && !day && <NoPlan trip={trip} onAddPlace={openChat} />}
+        {trip && !day && <NoPlan trip={trip} onAddPlace={addPlace} />}
       </PlanSheet>
       </Animated.View>
 

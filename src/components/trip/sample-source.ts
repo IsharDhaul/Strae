@@ -1,56 +1,18 @@
-// Sample trips, so every S7 screen can be opened without an account. They live in memory and start
-// again with the app. Only a development build has them: open strae://trips/sample.
+// Sample trips, so every S7 screen can be opened without an account. Only a development build has
+// them: open strae://trips/sample.
 
+import { openSampleRemoval, resetSampleChats } from '@/components/chat/sample-chat';
+import { changeSample, HIDDEN_PIN, hiddenStop, readSample, resetSamples } from '@/components/trip/sample-trips';
 import type { TripSource } from '@/components/trip/trip-source';
 import { fitsHours } from '@/components/trip/words';
-import { ana, me } from '@/lib/sample/people';
+import { me } from '@/lib/sample/people';
 import { hoursFromNow, respond } from '@/lib/sample/tools';
-import { sampleTripLikes, sampleTrips } from '@/lib/sample/trips';
+import { sampleTripLikes } from '@/lib/sample/trips';
 import { DataError, type PlanDay, type Stop, type Trip, type TripLikes } from '@/lib/shapes';
-
-const [lisbonTrip, aloneTrip] = sampleTrips;
-
-/** Where the pin of an 18+ stop goes. A real trip never sends this: PRD open question 17. */
-const HIDDEN_PIN: [number, number] = [-9.1262, 38.7118];
-
-/** The last stop of the first evening, as someone under 18 receives it. */
-const hiddenStop: Stop = {
-  id: 'sample-stop-18-plus',
-  place: null,
-  startsAt: '21:30',
-  endsAt: '23:00',
-  travel: null,
-  cost: null,
-  hoursNotConfirmed: false,
-  why: { text: '', clip: null, likedBy: [], vote: null },
-};
-
-function withHiddenStop(trip: Trip): Trip {
-  if (!trip.plan) return trip;
-  const days = trip.plan.days.map((day, index) => (index === 0 ? { ...day, stops: [...day.stops, hiddenStop] } : day));
-  return { ...trip, plan: { ...trip.plan, days } };
-}
-
-const makeTrips = (): Record<string, Trip> => ({
-  /** You own it, with three others on it. */
-  sample: lisbonTrip,
-  /** Ana owns it, you are under 18, and one stop is 18+. */
-  'sample-member': { ...withHiddenStop(lisbonTrip), ownerId: ana.id, contributorIds: [] },
-  /** Only you, and nothing set. */
-  'sample-alone': aloneTrip,
-  /** Has dates, and nobody has built the plan. */
-  'sample-no-plan': { ...lisbonTrip, phase: 'forming', plan: null },
-  /** Never loads. A copy is on the phone. */
-  'sample-offline': lisbonTrip,
-});
-
-let trips = makeTrips();
-
-export const isSample = (tripId: string) => __DEV__ && Object.hasOwn(trips, tripId);
 
 /** What `sample-offline` finds on the phone. */
 export const sampleSavedCopy = (tripId: string) =>
-  tripId === 'sample-offline' ? { savedAt: hoursFromNow(-1), trip: trips[tripId] } : null;
+  tripId === 'sample-offline' ? { savedAt: hoursFromNow(-1), trip: readSample(tripId) } : null;
 
 export const sampleSource: TripSource = {
   isSample: true,
@@ -58,9 +20,9 @@ export const sampleSource: TripSource = {
   async getTrip(tripId) {
     await respond(undefined);
     if (tripId === 'sample-offline') throw new DataError('offline');
-    return trips[tripId];
+    return readSample(tripId);
   },
-  getLikes: (tripId) => respond(trips[tripId].members.length > 1 ? sampleTripLikes : noLikes),
+  getLikes: (tripId) => respond(readSample(tripId).members.length > 1 ? sampleTripLikes : noLikes),
   hiddenPins: (tripId) => (tripId === 'sample-member' ? { [hiddenStop.id]: HIDDEN_PIN } : {}),
   updateTrip: (tripId, { startsFrom, dates, ...changes }) =>
     change(tripId, (trip) => ({
@@ -74,13 +36,16 @@ export const sampleSource: TripSource = {
     change(tripId, (trip) => ({ ...trip, mySettings: { ...trip.mySettings, ...settings } })),
   async leaveTrip() {
     // Back to how they were, so the way out can be tried again.
-    trips = makeTrips();
+    resetSamples();
+    resetSampleChats();
     return respond(undefined);
   },
   createInvite: () => respond({ url: 'strae://invite/sample', expiresAt: hoursFromNow(24 * 7) }),
   moveStop: (tripId, stopId, day, startsAt) => change(tripId, (trip) => moved(trip, stopId, day, startsAt)),
   async removeStop(tripId, stopId) {
-    if (trips[tripId].members.length > 1) return respond({ kind: 'vote', votes: [] });
+    if (readSample(tripId).members.length > 1) {
+      return respond({ kind: 'vote', votes: openSampleRemoval(tripId, stopId) });
+    }
     return { kind: 'done', trip: await change(tripId, (trip) => withDays(trip, (stops) => stops.filter(({ id }) => id !== stopId))) };
   },
 };
@@ -88,8 +53,7 @@ export const sampleSource: TripSource = {
 const noLikes: TripLikes = { places: [], members: [] };
 
 function change(tripId: string, edit: (trip: Trip) => Trip): Promise<Trip> {
-  trips = { ...trips, [tripId]: edit(trips[tripId]) };
-  return respond(trips[tripId]);
+  return respond(changeSample(tripId, edit));
 }
 
 function withDays(trip: Trip, edit: (stops: Stop[], day: PlanDay) => Stop[]): Trip {

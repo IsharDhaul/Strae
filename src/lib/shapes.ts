@@ -652,8 +652,8 @@ export type TripChanges = Partial<Pick<Trip, 'name' | 'budget' | 'straeMaySugges
 
 /** "From clips the group liked". Only people on the trip can see who liked what. */
 export type TripLikes = {
-  /** Most liked first. */
-  places: { place: Place; likedBy: Person[]; clips: ClipCredit[] }[];
+  /** Most liked first. An 18+ place is null for someone under 18, with nothing in `clips` (11.12). */
+  places: { place: PlaceOr18Plus; likedBy: Person[]; clips: ClipCredit[] }[];
   /** How many of the trip's clips each member liked. */
   members: { person: Person; likedClips: number }[];
 };
