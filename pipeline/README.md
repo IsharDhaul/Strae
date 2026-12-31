@@ -251,7 +251,7 @@ npm run review -- --real    # the real one
 
 Open the address it prints in Safari, and sign in with your email and the code, as in the app. Your user ID has to be in `config` under `reviewer_ids`. For the private database, `npm run db -- functions serve --env-file .env` has to be running, and the code arrives in the test inbox at `http://127.0.0.1:54324`.
 
-- **Waiting** has the clips to decide, oldest first. You can skip one and come back to it. What you filled in stays until you close or reload the page.
+- **Waiting** has the clips to decide, oldest first. You can skip one and come back to it. What you filled in stays until you reload the page or are signed out.
 - **Approve** turns on once the whole video has played and the answers are filled in. A part you skipped has to be played too.
 - **Live** has the clips people can see now, newest first, with Take down. Neither Reject nor Take down can be undone.
 - The live list uses the app's own rules, so clips by people you blocked, or who blocked you, are missing from it.

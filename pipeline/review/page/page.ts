@@ -153,6 +153,8 @@ function playVideo(id: string, draft: Draft, links: { video: string; picture: st
 
 video.onloadedmetadata = () => {
   if (playing && playing.draft.position > 0 && playing.draft.position < video.duration - 1) video.currentTime = playing.draft.position;
+  // Only now is the length known, and with it whether an earlier look was a whole one.
+  update();
 };
 video.ontimeupdate = video.onended = () => {
   keepWatched();
@@ -277,9 +279,19 @@ async function dropClip(id: string, words: string): Promise<void> {
   count = Math.max(0, count - 1);
   // Before loading more, so this never shows the clip again if that fails.
   if (at < clips.length) showClip();
-  else stopVideo();
+  else {
+    stopVideo();
+    get('right').replaceChildren('Loading…');
+  }
   say(words);
-  await go(at);
+  try {
+    await go(at);
+  } catch (error) {
+    // The decision itself went through, so that has to stay on the page.
+    if (!(error instanceof Refused) || !get('sign-in').hidden) throw error;
+    if (clips.length === 0) get('right').replaceChildren(button('Look again', () => void run(showQueue)));
+    words += ` The next clips could not be loaded: ${plainWords(codeOf(error))}`;
+  }
   say(words);
 }
 
@@ -380,8 +392,9 @@ function update(): void {
   get<HTMLButtonElement>('reject').disabled = isBusy;
   get<HTMLButtonElement>('skip').disabled = isBusy;
   get<HTMLButtonElement>('back').disabled = isBusy || at === 0;
-  if (playing && !playing.hasFailed && video.ended && !isWatched(draft.watched, seconds)) {
-    get('video-note').textContent = `You skipped a part. Play it from ${clock(firstHole(draft.watched))}.`;
+  if (playing && !playing.hasFailed && seconds > 0) {
+    const hasSkipped = video.ended && !isWatched(draft.watched, seconds);
+    get('video-note').textContent = hasSkipped ? `You skipped a part. Play it from ${clock(firstHole(draft.watched))}.` : '';
   }
 }
 
@@ -398,6 +411,8 @@ async function decide(id: string, request: object, done: string): Promise<void> 
     if (!isGone(codeOf(error))) throw error;
     done = plainWords(codeOf(error));
   }
+  // New links that are still on their way are for a clip that is decided now.
+  turn += 1;
   if (tab === 'queue') return dropClip(id, done);
   live = live.filter((clip) => clip.id !== id);
   if (playing?.id === id) stopVideo();

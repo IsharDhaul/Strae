@@ -91,8 +91,14 @@ if (import.meta.main) {
     const { backend, address } = await startServer(process.env, values.real);
     console.log(`Review page, on ${values.real ? 'the REAL database' : 'your private database'}: ${address}`);
     console.log('Open it in Safari. Press Control-C here to stop it, which also signs you out.');
+    // npm passes Control-C on, so it comes twice. The second one must not stop the sign-out halfway.
+    let isStopping = false;
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-      process.once(signal, () => void backend.signOut().finally(() => process.exit(0)));
+      process.on(signal, () => {
+        if (isStopping) return;
+        isStopping = true;
+        void backend.signOut().finally(() => process.exit(0));
+      });
     }
   } catch (error) {
     console.error(printable(error, process.env));
