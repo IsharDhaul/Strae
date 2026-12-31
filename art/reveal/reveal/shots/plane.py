@@ -23,7 +23,8 @@ def _clouds(scene):
             p = Vector((x / 950.0, y / 950.0, 0.3))
             billow = noise.fractal(p, 1.0, 2.1, 5, noise_basis="PERLIN_ORIGINAL")
             heap = abs(noise.noise(p * 0.35 + Vector((7.1, 3.3, 0)))) * 2.2
-            verts.append((x, y, 95.0 * billow + 150.0 * heap))
+            puff = abs(noise.noise(p * 3.1 + Vector((1.7, 9.2, 0))))
+            verts.append((x, y, 95.0 * billow + 150.0 * heap + 60.0 * puff))
     for j in range(count - 1):
         for i in range(count - 1):
             a = j * count + i
@@ -55,8 +56,8 @@ def build(width=590, height=1000, samples=48, view=None, **_):
     moon.data.energy, moon.data.color, moon.data.angle = 0.3, materials.COOL, math.radians(0.6)
     moon.rotation_euler = Vector((-0.55, -0.5, -0.36)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(moon)
-    # Haze lies on the cloud, so the horizon melts and the air round the aircraft stays clear.
-    weather.mist(scene, (-4200.0, -4200.0, -700.0), (4200.0, 4200.0, -330.0), density=0.0005)
+    # Haze lies in the cloud's hollows, so its tops stand out of it, the horizon melts and the air round the aircraft stays clear.
+    weather.mist(scene, (-4200.0, -4200.0, -700.0), (4200.0, 4200.0, -455.0), density=0.0004)
     common.lens(scene)
 
     craft = plane.build()

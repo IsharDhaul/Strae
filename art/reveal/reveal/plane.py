@@ -7,6 +7,7 @@ The nose tip is at the origin and the aircraft heads toward +x. Height zero is t
 import math
 import random
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -43,6 +44,14 @@ def _tube(name, start, end, inset, material, parent, step=0.5, points=64):
         r, zc = max(0.02, radius(s) - inset), centre(s)
         rings.append([(-s, r * math.cos(2 * math.pi * k / points), zc + r * math.sin(2 * math.pi * k / points)) for k in range(points)])
     return mesh.loft(name, rings, closed=True, caps=True, material=material, parent=parent)
+
+
+def _face_out(obj):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def _foil(count=13, thick=0.12):
@@ -95,7 +104,11 @@ def build(parent=None):
     mesh.solidify(skin, 0.05)
     mesh.round_edges(skin, 0.004, 2, 50)
     skin.parent = root
-    _tube("Panes", 1.2, 31.0, 0.04, glass, root)
+    # The glazing faces outward and has thickness. Facing inward it would mirror the sky at any slanting view
+    # and the lit cabin would only show from square on.
+    panes = _tube("Panes", 1.2, 31.0, 0.04, glass, root)
+    _face_out(panes)
+    mesh.solidify(panes, 0.012)
     _tube("Cabin", 5.6, 30.8, 0.22, cabin, root)
     _tube("Flight deck", 0.6, 5.4, 0.2, m.plain("Flight deck", (0.01, 0.01, 0.012), 0.6), root)
     for at in places:
