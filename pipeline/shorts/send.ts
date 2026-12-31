@@ -8,6 +8,7 @@
 //
 // The places and the "check by eye" marks came later. `strae_shorts` gets its marks last, so a row with
 // marks means the places are saved too, and one without them is an older short or a stopped run.
+// The words on screen came later still, so a row can have marks and no words.
 
 import { createHash } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
@@ -64,6 +65,8 @@ type ShortRow = {
   footage: (ShortCredits['footage'][number] & Pick<ClipCredit, 'id'> & { license: string; checkByEye?: boolean })[];
   music_track_id: string;
   music_credit: ShortCredits['music'];
+  /** For the reviewer, like `checkByEye`. Null on shorts sent before it was saved. */
+  shown_words: string[] | null;
 };
 type NamedPlace = { overtureId: string; name: string; atSecond: number };
 type ClipPlace = { clip_id: string; place_id: string; at_second: number; is_confirmed: true };
@@ -151,8 +154,9 @@ function readShort(workFolder: string, placesFolder: string, shortId: string) {
   if (!fileExists(join(folder, 'final-check.json'))) throw new ShortsError('This short has not passed the final check, so it can\'t be sent.');
 
   const request = readJson<ShortRequest>(join(folder, 'request.json'));
-  const { shotList, places: scriptPlaces } = readJson<ScriptResult>(join(folder, 'script.json'));
-  const { file, credits, track } = readJson<RenderResult>(join(folder, 'render.json'));
+  const { shotList, places: scriptPlaces, style } = readJson<ScriptResult>(join(folder, 'script.json'));
+  const render = readJson<RenderResult>(join(folder, 'render.json'));
+  const { file, credits, track } = render;
   if (!fileExists(join(folder, file))) throw new ShortsError('The finished video is missing from the folder of this short.');
   if (credits.hasAiVoice) throw new ShortsError('Shorts with a voice can\'t be sent yet.');
   const { area } = readPlaces(placesFolder, request.city, request.areaId);
@@ -168,8 +172,18 @@ function readShort(workFolder: string, placesFolder: string, shortId: string) {
   const [home, sights] = [homeOf(area, request.city), sightsOf(area)];
   const marked = footage.map((credit, i) => ({ ...credit, checkByEye: unprovenClips({ ...checked, shots: [checked.shots[i]] }, home, sights).length > 0 }));
   const nameOf = (id: string) => scriptPlaces.find((place) => place.id === id)?.name ?? id;
-  const row: ShortRow = { shot_list: shotList, footage: marked, music_track_id: track.file, music_credit: credits.music };
+  // The switch says the city in its own words, so it has no label.
+  const city = style === 'switch' ? null : (render.cityLabel ?? null);
+  const words = shownWords(render.shown, city, checked.cityLabel?.onLast);
+  const row: ShortRow = { shot_list: shotList, footage: marked, music_track_id: track.file, music_credit: credits.music, shown_words: words };
   return { file: join(folder, file), cityId: cityIdFor(request.city, area), areaId: area.id, places: namedPlaces(checked, readJson<CutResult>(join(folder, 'cut.json')), nameOf), row };
+}
+
+/** Every word on screen in order. The city is drawn above the words of the first shot, or of the last. */
+export function shownWords(shown: RenderResult['shown'], city: string | null, isCityOnLast = false): string[] {
+  const labeled = isCityOnLast ? shown.length - 1 : 0;
+  const all = shown.flatMap(({ text }, i) => (i === labeled ? [city, text] : [text])).flatMap((text) => text?.trim() || []);
+  return all.filter((text, i) => text !== all[i - 1]);
 }
 
 /** Each place once, with the second its first picture starts. The script can still have a place that the footage check could not confirm, so it is not asked. */
@@ -223,15 +237,15 @@ const hasMarks = ({ footage }: ShortRow) => footage.every(({ checkByEye }) => ch
 
 function stopIfOther(saved: ShortRow, row: ShortRow): void {
   // Without the marks, because older shorts have none and our lists of cities can change.
-  const plain = ({ footage, ...rest }: ShortRow) => ({ ...rest, footage: footage.map(({ checkByEye: _, ...credit }) => credit) });
-  if (isDeepStrictEqual(plain(saved), plain(row))) return;
+  const plain = ({ footage, shown_words: _, ...rest }: ShortRow) => ({ ...rest, footage: footage.map(({ checkByEye: __, ...credit }) => credit) });
+  const hasSameWords = saved.shown_words === null || isDeepStrictEqual(saved.shown_words, row.shown_words);
+  if (hasSameWords && isDeepStrictEqual(plain(saved), plain(row))) return;
   throw new ShortsError('A clip with other footage, words or music was already sent under this ID. The short was made again since, or two shorts share the ID.');
 }
 
 /** Adds what a stopped run or an older version of this command left out, and says if there was anything. Nothing else is changed. */
 async function saveRecords(database: Database, id: string, row: ShortRow, saved: ShortRow | null, places: ClipPlace[]): Promise<boolean> {
-  const isMissing = !saved || !hasMarks(saved);
-  if (isMissing) {
+  if (!saved || !hasMarks(saved)) {
     let there = new Set((await database.findClipPlaces(id)).map(({ place_id }) => place_id));
     if (!saved && there.size > 0) {
       // Left by a run that stopped before it sent anything. The short may have been made again since.
@@ -241,8 +255,10 @@ async function saveRecords(database: Database, id: string, row: ShortRow, saved:
     const missing = places.filter(({ place_id }) => !there.has(place_id));
     if (missing.length > 0) await database.add('clip_places', missing);
     // Last, because its marks say that the places are saved.
-    if (saved) await database.addMarks(id, row.footage);
+    if (saved) await database.addToShort(id, { footage: row.footage, shown_words: row.shown_words });
     else await database.add('strae_shorts', { clip_id: id, ...row });
+  } else if (saved.shown_words === null) {
+    await database.addToShort(id, { shown_words: row.shown_words });
   }
 
   const licenses = await database.findLicenses(id);
@@ -257,7 +273,7 @@ async function saveRecords(database: Database, id: string, row: ShortRow, saved:
   } else if (licenses.every(({ revoked_at }) => revoked_at !== null)) {
     throw new ShortsError('The license of this clip was ended, so it can\'t be sent.');
   }
-  return isMissing || licenses.length === 0;
+  return !saved || !hasMarks(saved) || saved.shown_words === null || licenses.length === 0;
 }
 
 function stopIfRefused({ status, status_reason }: Clip): void {
@@ -313,7 +329,7 @@ function openDatabase(env: NodeJS.ProcessEnv, isReal: boolean) {
       return (await rows('move the clip to review', 'PATCH', path, { status: 'in-review' })).length > 0;
     },
     async findShort(id: string): Promise<ShortRow | null> {
-      const found = await rows<ShortRow>('look for the footage list', 'GET', `strae_shorts?clip_id=eq.${id}&select=shot_list,footage,music_track_id,music_credit`);
+      const found = await rows<ShortRow>('look for the footage list', 'GET', `strae_shorts?clip_id=eq.${id}&select=shot_list,footage,music_track_id,music_credit,shown_words`);
       return found[0] ?? null;
     },
     findLicenses: (id: string) => rows<{ revoked_at: string | null }>('look for the license', 'GET', `licenses?clip_id=eq.${id}&select=revoked_at`),
@@ -323,8 +339,8 @@ function openDatabase(env: NodeJS.ProcessEnv, isReal: boolean) {
     async removeClipPlaces(id: string): Promise<void> {
       await rows('take off the places of a stopped run', 'DELETE', `clip_places?clip_id=eq.${id}&select=place_id`);
     },
-    async addMarks(id: string, footage: ShortRow['footage']): Promise<void> {
-      await rows('save what to check by eye', 'PATCH', `strae_shorts?clip_id=eq.${id}&select=clip_id`, { footage });
+    async addToShort(id: string, missing: Partial<Pick<ShortRow, 'footage' | 'shown_words'>>): Promise<void> {
+      await rows('save what the reviewer needs', 'PATCH', `strae_shorts?clip_id=eq.${id}&select=clip_id`, missing);
     },
     /** One row, or several that are saved together or not at all. */
     async add(table: 'strae_shorts' | 'licenses' | 'clip_places', row: object): Promise<void> {

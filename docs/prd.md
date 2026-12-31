@@ -186,7 +186,7 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 
 ### Where the repo stands
 
-As of December 31, 2026, most Phase 1 screens are built, and the database is in the real Supabase project with the city list and places filled in. The shorts builder makes quick clips. Uploading, playing and deleting clips is built but not switched on in the real project. There is no review queue, feed ranking or trip planner yet, so Reels shows sample clips and a real trip gets no plan. `docs/now.md` says how far each piece is. Check that something exists before building on it.
+As of December 31, 2026, most Phase 1 screens are built, and the database is in the real Supabase project with the city list and places filled in. The shorts builder makes quick clips. Uploading, playing, deleting and reviewing clips is built but not switched on in the real project. There is no feed ranking or trip planner yet, so Reels shows sample clips and a real trip gets no plan. `docs/now.md` says how far each piece is. Check that something exists before building on it.
 
 ### Build order
 
@@ -844,8 +844,8 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 **What is built.** Quick clips work from a topic to a checked video file, run by hand for one topic at a time.
 
 - **Built, for quick clips:** script and shot list (3), footage from Pixabay (5), footage check (6), cut (7), render (8) and final check (9).
-- **Partly built:** publishing (11). `npm run send` sends a finished short to the video host with its credits, places and license, and its clip then waits for review. It has only been used on a private copy.
-- **Not built:** topic picker (1), research (2), voice (4), review queue (10) and making a short live (the rest of 11). Stage 5 doesn't look in our own footage or cleared creator clips yet. Lists, guides, animated shorts, the nightly run and the monthly spending cap aren't built either.
+- **Built, but only used on a private copy:** the review queue (10) and publishing (11). `npm run send` sends a finished short to the video host with its credits, places, license and the words on screen, and its clip then waits for review. `npm run review` opens a page on a reviewer's own computer to approve or reject it. Deleting the working files is left for the nightly run (C10).
+- **Not built:** topic picker (1), research (2) and voice (4). Stage 5 doesn't look in our own footage or cleared creator clips yet. Lists, guides, animated shorts, the nightly run and the monthly spending cap aren't built either.
 
 **What "fully automated" means here.** Nobody picks topics, searches for footage, edits or uploads. The one thing a person does is watch the finished short and press approve or reject (rule 9 in section 3).
 
@@ -919,8 +919,8 @@ These are the stages for shorts made from footage. Each stage is its own TypeScr
 | 7 | Cut | Picks the track, finds its drop and its hits, and crops and trims each picture to them | FFmpeg, TypeScript |
 | 8 | Render | Adds the words, the city label, the music and the small wordmark, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
-| 10 | Review queue | Shows the short next to its script, sources and clip list. A person approves or rejects it, with a reason | Admin tool |
-| 11 | Publish | Sends the file through the same upload pipeline as any clip (section 6.7), with the "From Strae" badge. Saves the records, then deletes the working files | Video host, Supabase |
+| 10 | Review queue | Shows the short next to the words on screen, its places, sources and clip list. A person approves or rejects it, with a reason. Approve turns on only after the whole video has played | A page on the reviewer's own computer |
+| 11 | Publish | Sends the file through the same upload pipeline as any clip (section 6.7), with the "From Strae" badge. Saves the records. Deleting the working files comes with the nightly run (C10) | Video host, Supabase |
 
 The voice comes before the footage so that shots are cut to the real narration, not to a guess.
 
@@ -1452,6 +1452,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | The review queue is built as a page on the reviewer's own computer. It shows every word of a short's video, and Approve waits until the whole video has played. Deleting a short's working files moves from publishing to the nightly run (section 11) |
 | 2026-12-31 | New function `review-clip` for the review queue (section 14). An upload can't be approved while its license is only for sample terms, and a clip that names a nightlife place can't be approved as showing none |
 | 2026-12-31 | **Rule 9 changed: animated shorts are allowed.** Clearly drawn, labeled "Made with AI", and never realistic AI video. Three formats (section 11), the label and credits (6.8, R25), and at most half of the Strae shorts in the feed (section 8). Also brought "Where the repo stands" (section 5), what is built in section 11 and the tests in section 16 up to date |
 | 2026-12-31 | Noted an idea for later, not agreed: local creators could suggest places missing from our list (R16) |

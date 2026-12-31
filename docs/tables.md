@@ -33,7 +33,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | `clip_places` | Places in a clip and the second each appears | Anyone who can see the clip | Server |
 | `clip_place_flags` | "This isn't that place" | The person who flagged it | The person who flagged it |
 | `licenses` | The right to show each clip | Server | Server |
-| `strae_shorts` | Shot list, facts and footage credits for our shorts | Server | Server |
+| `strae_shorts` | Shot list, facts, footage credits and the words on screen (`shown_words`, for the reviewer) for our shorts | Server | Server |
 | `interactions` | One row per person per clip: like, share, watch, skip, not interested | You | You |
 | `search_misses` | Searches that found nothing, without who searched | Server | Server |
 

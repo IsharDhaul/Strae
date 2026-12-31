@@ -221,7 +221,8 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 - The places the short names are saved with the clip, each with the second its first picture starts. Only places the footage check confirmed count, so a place that is only in the script is left out.
 - If the database doesn't have one of those places, the command stops before anything is sent and says which `npm run load` command adds it. That needs the checked places, so run `npm run sights` first if you haven't. If it is still missing after that, it is not in the checked places, because it was a wrong copy or a newer `npm run places` dropped it. Make a new short.
 - Each piece of footage is saved with `checkByEye`, which is true when the final check lists it under `lookAt`. Only the reviewer needs it, and the app never gets it.
-- A short you sent before places and `checkByEye` were saved is still the same short. Send it again while its clip is in review to add them. Once the clip is live, rejected or removed, the command changes nothing. Don't make its cut again before that: the seconds come from `cut.json`, and the command can't tell that Mux has the older cut.
+- The words on screen are saved too, in order, with the city where the video shows it. They are for the reviewer.
+- A short you sent before places, `checkByEye` or the words were saved is still the same short. Send it again while its clip is in review to add them. Once the clip is live, rejected or removed, the command changes nothing. Don't make its cut again before that: the seconds come from `cut.json`, and the command can't tell that Mux has the older cut.
 - If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
 
 **Don't use `--real` yet.** It sends to the real project, and has to wait until `video-webhook` is deployed there and added in Mux. Before that, Mux has nobody to tell that the video is ready, and the clip stays `uploading` for good.
@@ -238,6 +239,32 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 - **Real project:** don't delete anything. Mux tries a message again for a while if `video-webhook` answered with an error, so check that function's logs first.
 
 **If a clip was rejected or removed,** its short can't be sent again, even if you render it again. Make a new short.
+
+## Reviewing clips
+
+Nothing goes live until a person approves it here.
+
+```sh
+npm run review              # clips in the private database
+npm run review -- --real    # the real one
+```
+
+Open the address it prints in Safari, and sign in with your email and the code, as in the app. Your user ID has to be in `config` under `reviewer_ids`. For the private database, `npm run db -- functions serve --env-file .env` has to be running, and the code arrives in the test inbox at `http://127.0.0.1:54324`.
+
+- **Waiting** has the clips to decide, oldest first. You can skip one and come back to it. What you filled in stays until you reload the page or are signed out.
+- **Approve** turns on once the whole video has played and the answers are filled in. A part you skipped has to be played too.
+- **Live** has the clips people can see now, newest first, with Take down. Neither Reject nor Take down can be undone.
+- The live list uses the app's own rules, so clips by people you blocked, or who blocked you, are missing from it.
+- The page runs on your Mac only, and other websites can't use it. But **anyone using your Mac can open it as you** while it runs. Press Control-C when you are done, which also signs you out. Your phone stays signed in.
+- Safari and a current Chrome play the videos. If your browser can't, the page says so.
+
+| File in `review/` | What it is |
+|---|---|
+| `server.ts` | Starts the page and answers it |
+| `guard.ts` | Refuses requests that don't come from the page |
+| `session.ts` | The sign-in, kept in memory only |
+| `backend.ts` | What the page can ask for |
+| `page/` | The page. Everything it decides is in `rules.ts` |
 
 ## Cleaning up clips
 
