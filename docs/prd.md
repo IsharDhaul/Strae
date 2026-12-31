@@ -1172,6 +1172,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `video-webhook` | Checks the message is from Mux, then saves the finished video on its clip. Rejects an upload outside 5 to 90 seconds. Sends a clip whose details are already in to review |
 | `post_upload` | Saves a clip's caption, city, places, cover, ownership tick and license, and sends it to review if its video is ready. A database function, like `complete_signup` |
 | `delete-upload` | Deletes the person's own clip, then its video. Hides a clip that was reported or removed instead (section 6.7). Someone else's clip and one that doesn't exist get the same answer |
+| `review-clip` | Lists the clips waiting for review, and approves, rejects or takes down one. Only for people on our private list of reviewers who are 18 or older. Everyone else gets the same refusal, whatever they ask |
 | `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
@@ -1451,6 +1452,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | New function `review-clip` for the review queue (section 14). An upload can't be approved while its license is only for sample terms, and a clip that names a nightlife place can't be approved as showing none |
 | 2026-12-31 | **Rule 9 changed: animated shorts are allowed.** Clearly drawn, labeled "Made with AI", and never realistic AI video. Three formats (section 11), the label and credits (6.8, R25), and at most half of the Strae shorts in the feed (section 8). Also brought "Where the repo stands" (section 5), what is built in section 11 and the tests in section 16 up to date |
 | 2026-12-31 | Noted an idea for later, not agreed: local creators could suggest places missing from our list (R16) |
 | 2026-12-31 | Strae shorts: plainer words on screen, new closing lines, and the slow reveal shows the city's name on its last picture (section 11) |
