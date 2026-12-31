@@ -1,4 +1,5 @@
-// The four ways in (mock 1.2). Apple and Google finish here; phone and email go on to a code.
+// The four ways in (mock 1.2). Apple and Google finish here; phone and email go on to a code. Someone
+// coming back gets the same four, because they have to use the way they joined with.
 
 import * as Apple from 'expo-apple-authentication';
 import { router } from 'expo-router';
@@ -22,9 +23,14 @@ import { TermsLine } from './terms-line';
 import { useSignedIn } from './use-sign-in';
 import { problemWith, reasonOf } from './words';
 
-type SignUpSheetProps = { visible: boolean; onClose: () => void };
+type SignUpSheetProps = {
+  visible: boolean;
+  /** True for "I have an account". The ways in are the same; only the title differs */
+  isBack?: boolean;
+  onClose: () => void;
+};
 
-export function SignUpSheet({ visible, onClose }: SignUpSheetProps) {
+export function SignUpSheet({ visible, isBack = false, onClose }: SignUpSheetProps) {
   const { change } = useDraft();
   const signedIn = useSignedIn();
   const [working, setWorking] = useState<'Apple' | 'Google' | null>(null);
@@ -63,7 +69,7 @@ export function SignUpSheet({ visible, onClose }: SignUpSheetProps) {
   };
 
   return (
-    <Sheet visible={visible} onClose={close} title="Create your account">
+    <Sheet visible={visible} onClose={close} title={isBack ? 'Sign in' : 'Create your account'}>
       <View style={styles.ways}>
         {/* Apple's own button, so it follows Apple's rules. It exists only on Apple devices. */}
         {Platform.OS === 'ios' && (

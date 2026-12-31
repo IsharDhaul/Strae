@@ -1,11 +1,9 @@
-import { router } from 'expo-router';
 import { HandGrabbing } from 'phosphor-react-native/src/icons/HandGrabbing';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useDraft } from '@/components/onboarding/draft';
 import { GlobePlace } from '@/components/onboarding/globe-place';
 import { SignUpSheet } from '@/components/onboarding/sign-up-sheet';
 import { spins, welcome } from '@/components/onboarding/sizes';
@@ -22,8 +20,13 @@ let hasTurned = false;
 /** 1.1. The globe rises once, already turning, and can be turned before anything is asked. */
 export default function WelcomeScreen() {
   const { top, bottom } = useSafeAreaInsets();
-  const { change } = useDraft();
-  const [signingUp, setSigningUp] = useState(false);
+  const [waysIn, setWaysIn] = useState<'new' | 'back' | null>(null);
+  // The title stays put while the sheet slides away.
+  const [isBack, setIsBack] = useState(false);
+  const open = (kind: 'new' | 'back') => {
+    setIsBack(kind === 'back');
+    setWaysIn(kind);
+  };
   const [showsHint, setShowsHint] = useState(!hasTurned);
 
   return (
@@ -56,17 +59,10 @@ export default function WelcomeScreen() {
         )}
       </Animated.View>
       <View style={styles.actions}>
-        <Button label="Get started" onPress={() => setSigningUp(true)} />
-        <Button
-          kind="text"
-          label="I have an account"
-          onPress={() => {
-            change({ sawTerms: false });
-            router.push('/phone');
-          }}
-        />
+        <Button label="Get started" onPress={() => open('new')} />
+        <Button kind="text" label="I have an account" onPress={() => open('back')} />
       </View>
-      <SignUpSheet visible={signingUp} onClose={() => setSigningUp(false)} />
+      <SignUpSheet visible={waysIn !== null} isBack={isBack} onClose={() => setWaysIn(null)} />
     </View>
   );
 }

@@ -13,7 +13,7 @@ import { isEmpty, LoadingStart, loadStart, SearchStartSections } from '@/compone
 import { searchField, sectionTop } from '@/components/search/sizes';
 import { useRecents, type Recent } from '@/components/search/use-recents';
 import { useSearch } from '@/components/search/use-search';
-import { NewTripSheet, type Start } from '@/components/trips/new-trip-sheet';
+import { NewTripSheet, tripAfterBuild, type Start } from '@/components/trips/new-trip-sheet';
 import { Shade } from '@/components/trips/photo';
 import { titleCollapse, titleTop } from '@/components/trips/sizes';
 import { useLoad, whatHappened } from '@/components/trips/use-load';
@@ -144,7 +144,7 @@ export default function SearchScreen() {
         onSaved={(tripId, opensTrip) => {
           afterNewTrip.current = () => {
             router.navigate('/trips');
-            if (opensTrip) router.push({ pathname: '/trips/[trip]', params: { trip: tripId } });
+            if (opensTrip) router.push(tripAfterBuild(tripId));
           };
           setNewTrip(null);
         }}
