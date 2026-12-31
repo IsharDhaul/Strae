@@ -2736,6 +2736,16 @@ export type Database = {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: undefined;
       };
+      approve_clip: {
+        Args: {
+          caption?: string;
+          clip_id: string;
+          person: string;
+          remove_places?: string[];
+          shows_nightlife: boolean;
+        };
+        Returns: undefined;
+      };
       cast_vote: {
         Args: { answer: Database["public"]["Enums"]["poll_answer"]; poll_id: string };
         Returns: Database["public"]["Enums"]["poll_status"];
@@ -2863,6 +2873,7 @@ export type Database = {
           username: string;
         }[];
       };
+      get_review_queue: { Args: { person: string; skip?: number }; Returns: Json };
       get_saved_count: {
         Args: { city_id?: number; country_code?: string; place_id?: string };
         Returns: number;
@@ -2907,6 +2918,7 @@ export type Database = {
           user_id: string;
         }[];
       };
+      is_reviewer: { Args: { person: string }; Returns: boolean };
       is_username_free: { Args: { username: string }; Returns: boolean };
       join_trip: { Args: { token: string }; Returns: string };
       leave_trip: { Args: { next_owner_id?: string; trip_id: string }; Returns: undefined };
@@ -2939,6 +2951,10 @@ export type Database = {
       propose_removal: { Args: { trip_item_id: string }; Returns: string };
       propose_suggestion: { Args: { message_id: string; place_id: string }; Returns: string };
       record_city_visit: { Args: { city_id: number; from_main_city: boolean }; Returns: undefined };
+      reject_clip: {
+        Args: { clip_id: string; person: string; reason: string };
+        Returns: undefined;
+      };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
       save_push_token: { Args: { token: string }; Returns: undefined };
@@ -2977,6 +2993,10 @@ export type Database = {
       start_upload: {
         Args: { person: string; seconds: number; upload_id: string };
         Returns: string;
+      };
+      take_down_clip: {
+        Args: { clip_id: string; person: string; reason: string };
+        Returns: undefined;
       };
     };
     Enums: {
