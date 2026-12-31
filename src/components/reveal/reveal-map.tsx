@@ -1,29 +1,42 @@
-// The map the reveal travels over: the way still to go, faint, the way travelled, in bone, and
-// whatever is travelling it.
+// The map the reveal is filmed on. It takes orders for the camera and draws the way travelled in
+// bone, the traveller as one dot at its head, and the places reached. Everything is drawn by the map
+// itself, not as views laid over it, so it stays in step with a moving camera.
 
 import Mapbox from '@rnmapbox/maps';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MapStyle } from '@/components/map/map-style';
 import type { Point } from '@/components/map/route-line';
 import { hasMapToken } from '@/components/map/token';
-import { ModeIcon } from '@/components/reveal/mode-icon';
+import type { Move } from '@/components/reveal/film';
 import type { RevealMapProps } from '@/components/reveal/reveal-map-types';
-import { travelled, type RevealPin } from '@/components/reveal/scenes';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
-import { radius, size, space } from '@/constants/layout';
-import { springs } from '@/constants/motion';
+import { screenMargin, space } from '@/constants/layout';
 
-export function RevealMap({ scene, hop, drawMs, hasArrived, onReady, onFailed }: RevealMapProps) {
+export function RevealMap({ move, moveIndex, frame, onReady, onFailed }: RevealMapProps) {
+  const { bottom } = useSafeAreaInsets();
+  const camera = useRef<Mapbox.Camera>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [first] = useState(move);
+
   useEffect(() => {
     // With no token there is no map to travel.
     if (!hasMapToken) onFailed();
   }, [onFailed]);
 
+  useEffect(() => {
+    if (isLoaded) camera.current?.setCamera(orderFor(move));
+    // `moveIndex` names the order. The same order must not start twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moveIndex, isLoaded]);
+
   if (!hasMapToken) return null;
 
+  // The words are at the top, so the map's credits go at the foot.
+  const edge = { bottom: bottom + space.s8 };
   return (
     <View style={styles.fill}>
       <Mapbox.MapView
@@ -35,129 +48,83 @@ export function RevealMap({ scene, hop, drawMs, hasArrived, onReady, onFailed }:
         zoomEnabled={false}
         pitchEnabled={false}
         rotateEnabled={false}
-        logoPosition={{ bottom: CREDITS, left: space.s16 }}
-        attributionPosition={{ bottom: CREDITS, right: space.s8 }}
+        // Mapbox's terms ask for its logo and this button.
+        logoPosition={{ ...edge, left: space.s16 }}
+        attributionPosition={{ ...edge, right: space.s8 }}
         onMapLoadingError={onFailed}
-        onDidFinishLoadingMap={onReady}>
-        <Mapbox.Camera
-          bounds={scene.bounds}
-          padding={padding}
-          animationMode="easeTo"
-          animationDuration={springs.globe.duration * 1000}
-        />
+        onDidFinishLoadingMap={() => {
+          setIsLoaded(true);
+          onReady();
+        }}>
+        <Mapbox.Camera ref={camera} defaultSettings={orderFor({ ...first, ms: 0, curve: 'cut' })} />
         <MapStyle />
-        {/* A new scene gets new sources, so nothing of the last one is left behind. */}
-        <Way key={scene.id} scene={scene} hop={hop} drawMs={drawMs} hasArrived={hasArrived} />
+        {/* Road and station names would talk over the reveal's own words. */}
+        <Mapbox.SymbolLayer id="road-label" existing style={{ visibility: 'none' }} />
+        <Mapbox.SymbolLayer id="transit-label" existing style={{ visibility: 'none' }} />
+        <Mapbox.ShapeSource id="reveal-faint" shape={lines(frame.faint.filter((faint) => !faint.isDashed).map(({ line }) => line))}>
+          <Mapbox.LineLayer id="reveal-faint-line" style={faintStyle} />
+        </Mapbox.ShapeSource>
+        <Mapbox.ShapeSource id="reveal-dashed" shape={lines(frame.faint.filter((faint) => faint.isDashed).map(({ line }) => line))}>
+          {/* A boat's way is dashed, as the mock draws it. */}
+          <Mapbox.LineLayer id="reveal-dashed-line" style={{ ...faintStyle, lineDasharray: [1, 2] }} />
+        </Mapbox.ShapeSource>
+        <Mapbox.ShapeSource id="reveal-drawn" shape={lines(frame.drawn)}>
+          <Mapbox.LineLayer
+            id="reveal-drawn-line"
+            style={{ lineColor: colors.ink, lineWidth: 3, lineCap: 'round', lineJoin: 'round' }}
+          />
+        </Mapbox.ShapeSource>
+        <Mapbox.ShapeSource id="reveal-dots" shape={points(frame.dots.map(({ at }) => at))}>
+          <Mapbox.CircleLayer
+            id="reveal-dots-circle"
+            style={{ circleRadius: 4, circleColor: colors.ink, circleStrokeWidth: 2, circleStrokeColor: colors.bg3 }}
+          />
+        </Mapbox.ShapeSource>
+        <Mapbox.ShapeSource id="reveal-head" shape={points(frame.head ? [frame.head] : [])}>
+          <Mapbox.CircleLayer
+            id="reveal-head-circle"
+            style={{ circleRadius: 6, circleColor: colors.ink, circleStrokeWidth: 3, circleStrokeColor: colors.bg3 }}
+          />
+        </Mapbox.ShapeSource>
       </Mapbox.MapView>
-      <Text type="caption2" color="ink3" style={styles.credit}>
+      <Text type="caption2" color="ink3" style={[styles.credit, edge]}>
         © OpenStreetMap
       </Text>
     </View>
   );
 }
 
-function Way({ scene, hop, drawMs, hasArrived }: Pick<RevealMapProps, 'scene' | 'hop' | 'drawMs' | 'hasArrived'>) {
-  const share = useShare(hop, drawMs, hasArrived);
-  const line = scene.hops[hop]?.line ?? null;
-  const done = scene.hops.slice(0, hop).flatMap((earlier) => (earlier.line ? [earlier.line] : []));
-  const now = line && share > 0 ? travelled(line, share) : null;
-  // Where the traveller is: along the line, or at the last place reached when there is no line.
-  const at: Point | undefined = now?.at(-1) ?? line?.[0] ?? scene.pins[hop]?.at ?? scene.pins[0]?.at;
-
-  return (
-    <>
-      <Mapbox.ShapeSource id={`${scene.id}-ahead`} shape={lines(scene.hops.flatMap((h) => (h.line ? [h.line] : [])))}>
-        <Mapbox.LineLayer
-          id={`${scene.id}-ahead-line`}
-          style={{
-            lineColor: colors.ink3,
-            lineOpacity: 0.5,
-            lineWidth: 2,
-            // A boat's way is dashed, as the mock draws it.
-            ...(scene.mode === 'boat' && { lineDasharray: [1, 2] }),
-          }}
-        />
-      </Mapbox.ShapeSource>
-      <Mapbox.ShapeSource id={`${scene.id}-done`} shape={lines(now ? [...done, now] : done)}>
-        <Mapbox.LineLayer
-          id={`${scene.id}-done-line`}
-          style={{ lineColor: colors.ink, lineWidth: 3, lineCap: 'round', lineJoin: 'round' }}
-        />
-      </Mapbox.ShapeSource>
-      {scene.pins.map((pin) => (
-        <Mapbox.MarkerView key={pin.id} coordinate={pin.at} allowOverlap>
-          <Pin pin={pin} />
-        </Mapbox.MarkerView>
-      ))}
-      {at && (
-        <Mapbox.MarkerView key="traveller" coordinate={at} allowOverlap>
-          <View style={styles.traveller}>
-            <ModeIcon mode={scene.mode} size={size.iconSmall} color="bg" />
-          </View>
-        </Mapbox.MarkerView>
-      )}
-    </>
-  );
+function orderFor({ to, ms, curve }: Move) {
+  return {
+    centerCoordinate: to.center,
+    zoomLevel: to.zoom,
+    // Straight down with north up, as the plan's own map is.
+    pitch: 0,
+    heading: 0,
+    padding: {
+      paddingTop: to.padding.top,
+      paddingBottom: to.padding.bottom,
+      paddingLeft: to.padding.side,
+      paddingRight: to.padding.side,
+    },
+    animationDuration: curve === 'cut' ? 0 : ms,
+    animationMode: curve === 'ease' ? ('easeTo' as const) : ('moveTo' as const),
+  };
 }
 
-/** How far along the current stretch we are, 0 to 1, at a constant speed (DESIGN.md section 6). */
-function useShare(hop: number, drawMs: number, hasArrived: boolean): number {
-  const [drawn, setDrawn] = useState({ hop, share: 0 });
-
-  useEffect(() => {
-    if (drawMs === 0 || hasArrived) return;
-    let frame = 0;
-    const began = Date.now();
-    const step = () => {
-      const share = Math.min(1, (Date.now() - began) / drawMs);
-      setDrawn({ hop, share });
-      if (share < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [hop, drawMs, hasArrived]);
-
-  if (hasArrived) return 1;
-  return drawMs > 0 && drawn.hop === hop ? drawn.share : 0;
-}
+const faintStyle = { lineColor: colors.ink3, lineOpacity: 0.5, lineWidth: 2 };
 
 const lines = (all: Point[][]): GeoJSON.FeatureCollection => ({
   type: 'FeatureCollection',
-  features: all.map((coordinates) => ({
-    type: 'Feature',
-    properties: {},
-    geometry: { type: 'LineString', coordinates },
-  })),
+  features: all
+    .filter((coordinates) => coordinates.length > 1)
+    .map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
 });
 
-function Pin({ pin }: { pin: RevealPin }) {
-  if (pin.number !== null) {
-    return (
-      <View style={styles.disc}>
-        <Text type="footnoteStrong" color="bg" allowFontScaling={false}>
-          {pin.number}
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.end}>
-      <View style={styles.dot} />
-      <Text type="caption2" allowFontScaling={false} numberOfLines={1} style={styles.endName}>
-        {pin.name}
-      </Text>
-    </View>
-  );
-}
-
-/** Above the caption card. */
-const CREDITS = 180;
-/** Room round the way for its names, and below for the card. */
-const padding = { paddingTop: 120, paddingBottom: 260, paddingLeft: 56, paddingRight: 56 };
-const DISC = 32;
-const DOT = 14;
-const TRAVELLER = 40;
-const END_WIDTH = 140;
+const points = (all: Point[]): GeoJSON.FeatureCollection => ({
+  type: 'FeatureCollection',
+  features: all.map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates } })),
+});
 
 const styles = StyleSheet.create({
   fill: {
@@ -166,44 +133,9 @@ const styles = StyleSheet.create({
   },
   credit: {
     position: 'absolute',
-    bottom: CREDITS + space.s4,
-    right: space.s40,
-  },
-  disc: {
-    width: DISC,
-    height: DISC,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.capsule,
-    borderWidth: 3,
-    borderColor: colors.bg3,
-    backgroundColor: colors.ink,
-  },
-  end: {
-    width: END_WIDTH,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: {
-    width: DOT,
-    height: DOT,
-    borderRadius: radius.capsule,
-    borderWidth: 2,
-    borderColor: colors.bg3,
-    backgroundColor: colors.ink,
-  },
-  // Under the dot, so the dot stays on the point.
-  endName: {
-    position: 'absolute',
-    top: 32,
-  },
-  traveller: {
-    width: TRAVELLER,
-    height: TRAVELLER,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.capsule,
-    backgroundColor: colors.tide,
+    // Left of Mapbox's own button.
+    right: screenMargin + space.s16,
+    marginVertical: space.s4,
+    pointerEvents: 'none',
   },
 });

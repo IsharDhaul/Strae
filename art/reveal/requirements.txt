@@ -1,0 +1,4 @@
+# Blender as a Python package. Needs Python 3.13.
+bpy==5.3.1
+numpy
+pillow

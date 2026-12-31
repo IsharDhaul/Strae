@@ -1,0 +1,79 @@
+name: Render the reveal
+
+# Paused with the reveal's films on 30 December 2026 (art/reveal/README.md). It does nothing unless
+# a branch with the name below exists again.
+#
+# Renders the frames named in art/reveal/render-list.json. It runs only when that file changes on
+# the reveal's branch, and uses at most 12 machines, so the checks never wait behind it.
+
+on:
+  push:
+    branches: [ishar/reveal-redo]
+    paths: [art/reveal/render-list.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reveal-render
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Share out the frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      chunks: ${{ steps.plan.outputs.chunks }}
+      of: ${{ steps.plan.outputs.of }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        run: |
+          of=$(python3 - <<'PY'
+          import json
+          listed = json.load(open("art/reveal/render-list.json"))
+          frames = 0
+          for entry in listed["renders"]:
+              for part in str(entry["frames"]).split(","):
+                  span, _, step = part.partition("/")
+                  first, _, last = span.partition("-")
+                  frames += len(range(int(first), int(last or first) + 1, int(step or 1)))
+          print(max(1, min(12, int(listed.get("jobs", 12)), frames)))
+          PY
+          )
+          echo "of=$of" >> "$GITHUB_OUTPUT"
+          echo "chunks=$(seq -s, 1 "$of" | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
+
+  render:
+    name: Render ${{ matrix.chunk }} of ${{ needs.plan.outputs.of }}
+    needs: plan
+    runs-on: ubuntu-latest
+    # GitHub stops a job at six hours. Frames finished before that are still uploaded.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        chunk: ${{ fromJson(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: art/reveal/requirements.txt
+      - name: Install what Blender needs to run without a screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libgl1 libegl1 libsm6
+      - run: pip install -r art/reveal/requirements.txt
+      - name: Render
+        run: python art/reveal/render.py --chunk ${{ matrix.chunk }} --of ${{ needs.plan.outputs.of }} --out out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: out
+          retention-days: 5
+          if-no-files-found: warn

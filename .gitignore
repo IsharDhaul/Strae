@@ -45,3 +45,9 @@ yarn-error.*
 # personal Claude Code notes and settings
 CLAUDE.local.md
 .claude/settings.local.json
+
+# the reveal's renders: only finished clips are kept, in assets/reveal/
+/out/
+__pycache__/
+*.blend
+*.blend1
