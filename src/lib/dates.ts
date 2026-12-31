@@ -17,6 +17,14 @@ export function stillAheadFrom(): Day {
   return new Date(Date.now() - DAY_MS / 2).toISOString().slice(0, 10);
 }
 
+/**
+ * Whether a trip being added now is already over. Earlier than `stillAheadFrom`, because the database
+ * never puts a trip on the globe of someone who joined it after its last day, and it counts that in UTC.
+ */
+export function isAlreadyOver(endsOn: Day): boolean {
+  return endsOn < today() || endsOn < new Date().toISOString().slice(0, 10);
+}
+
 /** Every day of a trip, first and last included. */
 export function daysOf(startsOn: Day, endsOn: Day): Day[] {
   const first = Date.parse(startsOn);

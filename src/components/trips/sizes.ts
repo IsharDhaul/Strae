@@ -34,6 +34,9 @@ export const month = {
   outset: 6,
 } as const;
 
+/** What the year button opens. Few enough that nothing has to scroll. */
+export const years = { perRow: 5, back: 32, ahead: 2 } as const;
+
 /** DESIGN.md section 7: a field is a label, a 22 pt value and a hairline. */
 export const field = { value: { fontSize: 22, lineHeight: 27 }, padding: space.s12, result: 44 } as const;
 
