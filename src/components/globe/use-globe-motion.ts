@@ -16,6 +16,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { globeFriction, springConfig, springs, timings } from '@/constants/motion';
 
+import type { GlobeCamera } from './camera';
 import { degreesPerPoint, keepUpright, shortWay, type Place } from './geometry';
 
 /** From the mock: a leg takes about four seconds, and the globe waits before it turns by itself. */
@@ -26,7 +27,7 @@ const stopped = 0.12;
 const zoomRange = { min: 1, max: 3 };
 
 type Options = {
-  start: Place;
+  camera: GlobeCamera;
   radius: number;
   /** Degrees a second, when left alone */
   spin: number;
@@ -34,13 +35,13 @@ type Options = {
   /** False stops everything, for a globe nobody can see */
   active: boolean;
   onLeg: (index: number) => void;
+  /** A finger has started turning it */
+  onTurned?: () => void;
 };
 
-export function useGlobeMotion({ start, radius, spin, legCount, active, onLeg }: Options) {
+export function useGlobeMotion({ camera, radius, spin, legCount, active, onLeg, onTurned }: Options) {
   const reducedMotion = useReducedMotion();
-  const latitude = useSharedValue(keepUpright(start.latitude));
-  const longitude = useSharedValue(start.longitude);
-  const zoom = useSharedValue<number>(zoomRange.min);
+  const { latitude, longitude, zoom } = camera;
   const speedX = useSharedValue(0);
   const speedY = useSharedValue(0);
   const isHeld = useSharedValue(false);
@@ -114,6 +115,10 @@ export function useGlobeMotion({ start, radius, spin, legCount, active, onLeg }:
       stop();
       isHeld.set(true);
     },
+    onActivate: () => {
+      'worklet';
+      if (onTurned) scheduleOnRN(onTurned);
+    },
     onUpdate: (event) => {
       'worklet';
       const degrees = degreesPerPoint(radius * zoom.get());
@@ -171,5 +176,5 @@ export function useGlobeMotion({ start, radius, spin, legCount, active, onLeg }:
     );
   };
 
-  return { latitude, longitude, zoom, legIndex, legAge, legMs, opacity, reducedMotion, pan, pinch, turnToPlace };
+  return { legIndex, legAge, legMs, opacity, reducedMotion, pan, pinch, turnToPlace };
 }

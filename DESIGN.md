@@ -117,7 +117,8 @@ the mock takes the fog drawing down to 35% saturation and 62% brightness; match 
 Newsreader italic. "You are here" is the tide dot. Attribution "© OpenStreetMap" on every map.
 
 **The globe.** NASA night lights over shaded terrain; lit from behind so a crescent of dawn sits on the edge; a thin
-atmosphere. Places been are bone lights, places wanted are rings, home is a tide ring only the owner sees. Routes are true
+atmosphere. Places been are bone lights, places wanted are rings, each current home is a tide ring only the owner sees. A past
+home is a smaller, open tide ring with "Lived in" and the city beside it, also only for the owner. Routes are true
 great circles lifted off the surface. It moves 1 to 1 with the finger and coasts when released (friction 0.955 per frame).
 
 ## 6. Motion
@@ -188,7 +189,7 @@ pass ten thousand. Names are cut with an ellipsis after one line.
 These came out of the privacy research for the redesign. `docs/prd.md` section 3 holds the same rules as product promises; if the two ever differ, that file wins.
 
 1. Home is never a place on the record. Trips start and end at "Home", a word with no coordinates. Nothing within 50
-   miles of home is counted or shown.
+   miles of home is counted or shown. That covers a second home too. Past homes show only on the person's own globe.
 2. The photo import reads the date and place of each photo, on the phone. Photos are never opened or uploaded. Places are
    named from a city list stored in the app.
 3. Nothing is visible to anyone by default. Friends see cities, counts and scores only when the owner turns that on. Under 18,

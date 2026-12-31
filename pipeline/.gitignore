@@ -3,3 +3,11 @@ work/
 places/areas.json
 # Names places in those cities.
 places/wrong-copies.json
+# Music and video for the shorts. Their links and licenses are in Git, the files never are.
+shorts/music/
+*.mp3
+*.m4a
+*.wav
+*.mp4
+*.mov
+*.webm

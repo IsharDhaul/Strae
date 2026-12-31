@@ -3,8 +3,8 @@
 
 import { appOpenLegs } from '../app-open-miles';
 import { cityById } from '../cities';
-import { localDay } from '../dates';
-import { getHome, getSavedMainCity, hasBeenHome, isNearHome, saveMainCity, setHasBeenHome } from '../home';
+import { localDay, today } from '../dates';
+import { arrivedHome, getHome, getSavedMainCity, hasBeenHome, homeNear, leftHome, saveMainCity } from '../home';
 import { ask, myId } from '../request';
 import { CITY, toBoardRow, toCity, toPerson } from '../rows';
 import {
@@ -66,7 +66,12 @@ export async function getGlobe(): Promise<Globe> {
     rings: [...rings.values()],
     routes: trips
       .filter((trip) => trip.stops.length > 1)
-      .map((trip) => ({ pastTripId: trip.id, name: trip.name, cities: trip.stops.map((stop) => stop.city) })),
+      .map((trip) => ({
+        pastTripId: trip.id,
+        name: trip.name,
+        cities: trip.stops.map((stop) => stop.city),
+        modes: trip.stops.slice(1).map((stop) => stop.mode),
+      })),
   };
 }
 
@@ -109,7 +114,7 @@ export async function getMiles(): Promise<Miles> {
       supabase
         .from('past_trips')
         .select(
-          `created_at, month, starts_on, ends_on, trip:trips(starts:cities!trips_starts_from_city_id_fkey(${CITY})), visits!inner(position, days, miles_from_previous, travel_mode, city:cities(${CITY}))`,
+          `id, created_at, month, starts_on, ends_on, trip:trips(starts:cities!trips_starts_from_city_id_fkey(${CITY})), visits!inner(position, days, miles_from_previous, travel_mode, city:cities(${CITY}))`,
         )
         .eq('visits.before_joining', false)
         .order('created_at', { ascending: false })
@@ -126,15 +131,15 @@ export async function getMiles(): Promise<Miles> {
   ]);
   const legs: MilesLeg[] = [];
   const mainCityLegs: MainCityLeg[] = [];
-  for (const { created_at: createdAt, trip, visits } of trips) {
+  for (const { id, month, created_at: createdAt, trip, visits } of trips) {
     const loggedOn = localDay(createdAt);
     let from = trip?.starts ? toCity(trip.starts) : null;
     // Measured from the city the trip names, or else from the main city and back to it. A first
     // city that already has miles was measured from a city on a trip the user can no longer open.
     if (!from && visits[0].miles_from_previous === null) {
       const [first, last] = [visits[0], visits[visits.length - 1]];
-      mainCityLegs.push({ direction: 'out', city: toCity(first.city), mode: first.travel_mode, loggedOn });
-      mainCityLegs.push({ direction: 'back', city: toCity(last.city), mode: null, loggedOn });
+      mainCityLegs.push({ direction: 'out', city: toCity(first.city), mode: first.travel_mode, loggedOn, journey: id, month });
+      mainCityLegs.push({ direction: 'back', city: toCity(last.city), mode: null, loggedOn, journey: id, month });
     }
     for (const visit of visits) {
       const to = toCity(visit.city);
@@ -197,7 +202,7 @@ export async function getPastTrip(pastTripId: string): Promise<PastTrip> {
   return trip;
 }
 
-/** Only trips the user has confirmed, with anything near home already taken out on the phone. */
+/** Only trips the user has confirmed, with anything near a home already taken out on the phone. */
 export async function addPastTrips(trips: NewPastTrip[]): Promise<PastTrip[]> {
   const ids = await ask(supabase.rpc('add_past_trips', { trips: trips.map(toSend) }));
   const added = new Map((await readPastTrips(ids)).map((trip) => [trip.id, trip]));
@@ -230,24 +235,26 @@ export async function recordCityVisit(cityId: number): Promise<void> {
   if (!city) throw new DataError('not-found');
   const id = await myId();
   if (!(await getHome(id))) return;
-  if (await isNearHome(id, city)) return setHasBeenHome(id, true);
+  const home = await homeNear(id, city);
+  if (home) return arrivedHome(id, home);
   await ask(supabase.rpc('record_city_visit', { city_id: cityId, from_main_city: await hasBeenHome(id) }));
-  await setHasBeenHome(id, false);
+  await leftHome(id, today());
 }
 
 // ---------- Helpers ----------
 
-/** The user's row among friends with one on each side, or the first or last three. */
+/** The user's row among friends with two on each side, or the first or last five. */
 async function nearestOnBoard() {
   const board = (after: number) =>
     ask(supabase.rpc('get_board', { measure: 'cities', audience: 'friends', after }));
   const rows = await board(0);
   const mine = rows.find((row) => row.is_me);
   if (!mine) return [];
-  const first = Math.max(1, Math.min(mine.line - 1, mine.people_count - 2));
+  const first = Math.max(1, Math.min(mine.line - 2, mine.people_count - 4));
+  const last = first + 4;
   // A page has 50 rows, and the user's own comes along even when it is much further down.
-  const page = first + 2 > 50 ? await board(first - 1) : rows;
-  return page.filter((row) => row.line >= first && row.line <= first + 2);
+  const page = last > 50 ? await board(first - 1) : rows;
+  return page.filter((row) => row.line >= first && row.line <= last);
 }
 
 /** All of them, or only these. */
@@ -256,7 +263,7 @@ async function readPastTrips(ids: string[] | null): Promise<PastTrip[]> {
   const onlyThese = ids !== null && ids.length <= 50;
   const request = supabase
     .from('past_trips')
-    .select(`id, name, added_from, trip_id, month, visits(position, days, city:cities(${CITY}))`)
+    .select(`id, name, added_from, trip_id, month, visits(position, days, travel_mode, city:cities(${CITY}))`)
     .order('month', { ascending: false, nullsFirst: false })
     .order('starts_on', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
@@ -272,8 +279,9 @@ async function readPastTrips(ids: string[] | null): Promise<PastTrip[]> {
   return rows
     .filter((row) => !wanted || wanted.has(row.id))
     .map((row) => {
-      const stops = row.visits.map(({ city, days }) => ({
+      const stops = row.visits.map(({ city, days, travel_mode: mode }) => ({
         city: toCity(city),
+        mode,
         days,
         score: cityScores.get(city.id) ?? null,
       }));

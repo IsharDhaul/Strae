@@ -69,7 +69,8 @@ export function datesInMonth(startsOn: Day, endsOn: Day): string {
 }
 
 /** "51 days" */
-export function countdownTo(startsOn: Day): string {
+export function countdownTo(startsOn: Day, endsOn?: Day): string {
+  if (endsOn !== undefined && endsOn < today()) return 'Ended';
   const days = Math.round((Date.parse(startsOn) - Date.parse(today())) / DAY_MS);
   if (days < 0) return 'Now';
   return days === 0 ? 'Today' : counted(days, 'day');

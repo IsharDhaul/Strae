@@ -1,8 +1,8 @@
 {
+  "model": "claude-sonnet-5-6",
   "id": "msg_sample_quick",
   "type": "message",
   "role": "assistant",
-  "model": "claude-opus-5-6",
   "content": [
     {
       "type": "thinking",
@@ -11,16 +11,28 @@
     },
     {
       "type": "text",
-      "text": "{\"id\":\"lisbon-rooftops-at-sunrise\",\"format\":\"quick\",\"city\":\"Lisbon\",\"title\":\"Lisbon rooftops at sunrise\",\"segments\":[{\"voice\":null,\"screenText\":\"Get up early for this one\",\"query\":\"lisbon rooftops sunrise\",\"backupQuery\":\"old town rooftops sunrise\",\"mustShow\":\"Tiled rooftops of an old city in early morning light\",\"placeId\":null,\"sourceUrl\":null},{\"voice\":null,\"screenText\":\"Miradouro Sophia de Mello, Lisbon\",\"query\":\"lisbon viewpoint city view\",\"backupQuery\":\"hilltop city view morning\",\"mustShow\":\"A wide view over a city from a high terrace\",\"placeId\":\"ac696f6d-252f-4dea-ba13-79461398ffa0\",\"sourceUrl\":null}]}"
+      "text": "{\"title\":\"Brooklyn Bridge at sunrise\",\"mood\":\"calm\",\"segments\":[{\"screenText\":\"Set the alarm for this one\",\"query\":\"Brooklyn Bridge sunrise New York\",\"backupQuery\":\"New York bridge at sunrise\",\"mustShow\":\"A large bridge over water with a soft orange or pink sky behind it.\",\"placeId\":null,\"placesNamed\":[],\"clips\":[1]},{\"screenText\":\"Morning light on Brooklyn Bridge\",\"query\":\"Brooklyn Bridge walkway morning New York\",\"backupQuery\":\"New York bridge walkway morning\",\"mustShow\":\"A pedestrian walkway on a bridge with cables or railings, lit by low warm sunlight.\",\"placeId\":\"ca930aec-061f-4f5c-8e2e-701f24459466\",\"placesNamed\":[\"Brooklyn Bridge\"],\"clips\":[2]},{\"screenText\":\"Stay while the sky changes\",\"query\":\"New York skyline sunrise river\",\"backupQuery\":\"New York skyline dawn over water\",\"mustShow\":\"City buildings across water under a pale dawn sky.\",\"placeId\":null,\"placesNamed\":[],\"clips\":[3]}]}"
     }
   ],
+  "container": null,
   "stop_reason": "end_turn",
   "stop_sequence": null,
   "stop_details": null,
   "usage": {
-    "input_tokens": 1480,
+    "input_tokens": 1577,
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
-    "output_tokens": 412
-  }
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 466,
+    "output_tokens_details": {
+      "thinking_tokens": 101
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+  },
+  "diagnostics": null
 }

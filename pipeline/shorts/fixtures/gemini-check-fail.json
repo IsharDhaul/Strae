@@ -1,23 +1,22 @@
 {
-  "candidates": [
+  "status": "completed",
+  "steps": [
     {
-      "content": {
-        "parts": [
-          {
-            "text": "{\"showsShot\":true,\"couldBeCity\":false,\"logos\":true,\"children\":false,\"clearFaces\":false,\"reason\":\"Glass towers with a company logo, which old Lisbon does not have.\"}"
-          }
-        ],
-        "role": "model"
-      },
-      "finishReason": "STOP",
-      "index": 0
+      "type": "thought"
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"seen\": \"An elevated street view showing heavy traffic between buildings with the Brooklyn Bridge tower in the background under soft daylight.\",\n  \"landmarks\": [\n    \"Brooklyn Bridge\"\n  ],\n  \"showsShot\": false,\n  \"couldBeCity\": true,\n  \"recognizesCity\": false,\n  \"cityClue\": \"\",\n  \"confirmsPlace\": false,\n  \"logos\": true,\n  \"children\": false,\n  \"clearFaces\": false,\n  \"looksAiMade\": false,\n  \"reason\": \"The footage shows a city street with cars rather than a wooden plank bridge walkway. An Amazon Music logo is visible on the food truck.\"\n}"
+        }
+      ]
     }
   ],
-  "usageMetadata": {
-    "promptTokenCount": 912,
-    "candidatesTokenCount": 58,
-    "totalTokenCount": 970
-  },
-  "modelVersion": "gemini-flash-lite-sample",
-  "responseId": "sample-fail"
+  "usage": {
+    "total_input_tokens": 3751,
+    "total_output_tokens": 135,
+    "total_thought_tokens": 407
+  }
 }

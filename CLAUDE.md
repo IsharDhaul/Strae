@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-The repo is still the Expo starter app. The database tables are in the real Supabase project. Only the cities and places are filled in. There is no feed, sign-in or itinerary code, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+Many screens are built and run on an iPhone: sign-up to the username, the globe, Reels, Trips, a trip, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting a clip works on a private copy but is not deployed, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -32,10 +32,10 @@ Installed:
 - Expo (React Native) with expo-router. TypeScript everywhere, with no Python backend
 - expo-dev-client and Mapbox (`@rnmapbox/maps`), in the build that runs on Ishar's iPhone. Mapbox draws maps and is never a source of hours
 - `@shopify/react-native-skia`, which draws the globe in `src/components/globe/`. Use that globe; never make a second one. It runs on Ishar's iPhone, and needs a build made on or after 26 December's globe build
-- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes (untested on an iPhone)
+- `@supabase/supabase-js`, connected in `src/lib/supabase.ts`. Import that; never make a second connection. It keeps people signed in when the app closes
 - expo-file-system, which Expo already builds in: the copy of a trip kept for offline (`src/components/trip/saved-trip.ts`)
 - expo-secure-store, expo-apple-authentication and expo-web-browser, for sign-in. Used on the sign-up screens. Google and email sign-in work on an iPhone; Apple has not been tried
-- The rest of Phase 1's native packages. No code uses them yet, and they have not been compiled or run on a phone. Their permission messages are in `app.json`; keep them true to the PRD:
+- The rest of Phase 1's native packages, all in the iPhone build. Reels and Post a clip use expo-video, expo-image-picker and expo-media-library; check before assuming the others are in use. Their permission messages are in `app.json`; keep them true to the PRD:
   - expo-video: the one player for every clip
   - expo-image-picker (system picker) and expo-media-library (photo import, choosing clips to post, saving story cards)
   - expo-location: only while the app is open. No background location
@@ -48,7 +48,8 @@ Chosen, but not installed or connected yet:
 - Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites
 - Claude Sonnet: picks and explains itinerary stops. Our own code checks hours, travel time and budget
 - Places: our own table, built from Foursquare and Overture open data. Hours come from OpenStreetMap, in its own table, then venues' own websites. No Google Places API
-- Feed ranking: embeddings (AI similarity scores) from day one
+- Feed ranking: embeddings (AI similarity scores) from day one, made with Gemini Embedding 2 at 768 values
+- OSRM: works out walking and driving times in a job of our own. The app never calls it
 
 Clips come mainly from Strae shorts, made by our own automated builder (PRD section 11) and approved by a person, then from uploads by users and signed creators. Nothing comes from Instagram in Phase 1, and nobody makes a short by hand.
 
@@ -59,6 +60,7 @@ Clips come mainly from Strae shorts, made by our own automated builder (PRD sect
 | `src/app/` | Screens only. Every file here becomes a route | Ishar |
 | `src/components/`, `src/hooks/`, `src/constants/` | Reusable screen parts, hooks and theme values | Ishar |
 | `src/lib/` | Code that talks to Supabase and other services | Shared |
+| `modules/` | Our own native code in Swift. A change here needs a new build | Shared |
 | `assets/` | Images and fonts | Ishar |
 | `supabase/` | `migrations/` for database changes, `functions/` for backend code and the trip agent | Shared |
 | `pipeline/` | The Strae shorts builder, getting clips in, tagging, taste scoring, place import, opening hours | Ishaan |
@@ -77,6 +79,7 @@ npx expo start       # start the dev server, then open Strae's development build
 npm run ios          # open it in the iPhone simulator. Needs Xcode
 npm run typecheck
 npm run lint
+npm test                 # the photo import against made-up photo libraries
 npm run db -- start      # a private copy of the database, with sample people. Needs Docker
 npm run db -- db reset   # rebuild that copy after pulling a new migration
 npm run db -- test db    # the database tests, against that copy
@@ -85,7 +88,7 @@ npm run db:types         # after changing a table
 
 `pipeline/` and `site/` have their own packages and commands, listed in the `README.md` of each.
 
-The app has no test command yet. Add it here when it exists. `supabase/README.md` explains the private copy.
+`supabase/README.md` explains the private copy.
 
 ## Hard rules
 
@@ -98,7 +101,7 @@ If a request would break one of these, stop and say which.
 5. The trip agent only uses places from our database. No plan is shown until our code has validated it.
 6. Names, emails, phone numbers and home addresses never go to an AI model.
 7. Every Supabase table has row-level security, which controls who can read or change each row.
-8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. Phase 1 has no booking links for anyone.
+8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. The one exception is a bar's or club's name, time and pin inside their own group's trip (PRD section 6.3). Phase 1 has no booking links for anyone.
 9. No secrets in the repo. Keys go in `.env`. Anything named `EXPO_PUBLIC_` ships inside the app, so anyone can read it.
 10. Data from Meta's API is never sold.
 
@@ -124,7 +127,7 @@ Everything else, do it and say so afterwards. That includes adding free packages
 
 **Data shapes:** `src/lib/database-types.ts` is generated from the tables, so never edit it by hand. Whoever changes a table regenerates it in the same pull request. Shapes that are not tables, such as an itinerary, go in one shared file in `src/lib/`. Never edit a merged migration; add a new one.
 
-**Tests:** write them alongside these two when they are built. Other code does not need tests yet.
+**Tests:** the photo import has some, in `src/lib/photo-import/`; run them when you change homes, trips or miles. Write them alongside these two when they are built. Other code does not need tests yet.
 - The itinerary validator rejects closed venues, impossible travel times, blown budgets and places not in our database.
 - Commission, revenue and creator earnings cannot reach feed ranking or the trip agent.
 

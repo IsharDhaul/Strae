@@ -1,4 +1,4 @@
-// Where someone belongs when the app opens: Welcome, the name step, or the app itself.
+// Where someone belongs when the app opens: Welcome, the rest of sign-up, or the app itself.
 // The answer comes from the server. The phone also remembers that sign-up was finished, so someone
 // with no connection still opens on Home instead of waiting. It remembers only that, not who.
 
@@ -10,14 +10,14 @@ import { getAccount } from '@/lib/data/account';
 import { DataError, type Account } from '@/lib/shapes';
 import { supabase } from '@/lib/supabase';
 
-/** `name` is someone with an account who still has to finish 1.8. `in` is everyone past it. */
-type Stage = 'checking' | 'failed' | 'signed-out' | 'name' | 'in';
+/** `signing-up` is someone with an account who has steps left. `in` is everyone past them. */
+type Stage = 'checking' | 'failed' | 'signed-out' | 'signing-up' | 'in';
 
 type Entry = {
   stage: Stage;
   /** The account as last read. Null while signed out, or when it could not be read yet */
   account: Account | null;
-  /** After signing in, signing up or saving the name: opens whatever comes next */
+  /** After signing in, signing up or saving a step. Leaves sign-up once every step is done */
   settle: (account: Account | null) => void;
   /** Reads the account again. Keeps what it had if that fails */
   refresh: () => Promise<void>;
@@ -115,7 +115,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
 
 function stageOf(account: Account | null): Stage {
   if (!account) return 'signed-out';
-  return account.onboardingStep === 'name' ? 'name' : 'in';
+  return account.onboardingStep === 'done' ? 'in' : 'signing-up';
 }
 
 async function hasFinished(): Promise<boolean> {

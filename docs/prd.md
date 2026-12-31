@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 26, 2026 · **Status:** in development
+**Last updated:** December 30, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -97,11 +97,11 @@ These are product promises, legal limits or platform rules. Changing one needs a
 **People and safety**
 
 13. **No messages outside trip chats.** Creators can't message users, and there is no table for it.
-14. **Under 16 can't join.** Ages 16–17 get no booking links, no nightlife, no posting, no location tracking, friends-only boards, and a globe only friends they approve can see.
+14. **Under 16 can't join.** Ages 16–17 get no booking links, no nightlife outside their own group's trip (section 6.3), no posting, no location tracking, friends-only boards, and a globe only friends they approve can see.
 15. **Never show where someone is now.** Friends see a trip only after it ends, unless they are in its group.
 16. **Store cities, never coordinates or routes.** A past trip keeps its month and number of days; its exact dates and photos stay on the phone, unless the user later picks photos for a trip book (R32). A trip planned in Strae keeps its dates. Never sell location data.
 17. **No names, emails, phone numbers or home addresses go to an AI model.** Ask permission before the first AI plan.
-20. **Home is never a place on the record.** It stays on the phone. Trips start and end at "Home", a word with no coordinates, and nothing within 50 miles of home is counted or shown.
+20. **Home is never a place on the record.** It stays on the phone. Trips start and end at "Home", a word with no coordinates, and nothing within 50 miles of home is counted or shown to anyone else. Someone can have two current homes, such as a home city and a college city, and past homes with rough dates. The same rule covers all of them: none of it, dates included, reaches the server (section 6.5).
 21. **Everything starts private.** Nobody else sees a globe or its counts until the owner turns that on. Friends then see cities, counts and scores, never dates or photos.
 22. **Photos are read on the phone.** The import reads each photo's date and place there. It never opens or uploads a photo.
 23. **Nobody can page through strangers.** No screen or endpoint lists people the user has no link to, apart from the Everyone board, which holds only people who chose to be on it.
@@ -166,7 +166,7 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 | In Phase 1 | Comes later |
 | --- | --- |
 | **Onboarding:** Apple, Google, email or phone; birth date; name and username; home; two question screens; photo import or places by hand; who can see it | Apple's age signal read at sign-up (before public launch) |
-| **Home globe:** a light per past city, the plane flying past routes, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
+| **Home globe:** a light per past city, a line per past route, the plane on those that were flights, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
 | **Reels:** For You and Following, likes, share, a creator page, report | |
 | **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
 | **Strae shorts, the main source of clips:** quick clips, lists and guides from the automated builder, a review queue where a person approves each one, and a nightly run, with the "From Strae" badge and credits | Publishing a format without a person, which would mean changing rule 9 |
@@ -204,10 +204,10 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 
 | Place | Shows |
 | --- | --- |
-| Home | The globe of past trips with a plane flying your routes; cities, countries, days away and miles; rank among friends; the next trip. Scrolling takes the globe away and leaves your standing among friends, best cities, the years and what friends did lately |
+| Home | The globe of past trips with a plane flying your flights; cities, countries, days away and miles; rank among friends; the next trip. Scrolling takes the globe away and leaves your standing among friends, best cities, the years and what friends did lately |
 | Search | One field for places, people and clips; what is being saved this week; suggestions that each say why. A result opens a place page, a person or a clip |
 | Plus | Not a tab. It opens a sheet with two choices: post a clip, or make a story card. Nothing is selected in the dock |
-| Trips | The next trip, largest; trips still forming; where you've been; where you want to go. Been stays at the top left and Want to go at the top right |
+| Trips | The next trip, largest, which stays for some hours after it ends until it joins your globe; trips still forming; where you've been; where you want to go. Been stays at the top left and Want to go at the top right |
 | Reels | For You and Following, full-screen. The dock stays, on darker glass |
 
 - **Profile** is the round button at the top right of Home and Search. It holds your globe, counts, and your trips, clips and story cards, plus Friends and Settings.
@@ -224,8 +224,8 @@ The app opens on the globe, already turning. Nothing is asked until the person t
 1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26).
 2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
 3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
-4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20).
-5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Each answer lights the places it leads to.
+4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20). A second current home, such as a college city, can be added. The photo import also asks about places the user seems to have lived.
+5. **What you travel for:** the one required question, up to three answers from food, culture, nightlife, budget trips, slow travel and overland. Under 18, nightlife is not one of them. Each answer lights the places it leads to.
 6. **Who with, and pace:** two short choices on one screen, both skippable.
 7. **Photo access:** a screen saying what you get and exactly what is read, with one button. The answer happens in the iOS alert.
    - **Full access:** the globe turns to each trip as it is found. Then a review list, every trip already ticked, where a trip can be renamed, merged, split or removed.
@@ -266,8 +266,11 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy. The screen says that votes close after 48 hours, as a fact and not a choice.
 - **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. An owner who leaves can pick the next owner. If they don't, or they delete their account, the trip passes to whoever joined first after them. The sheet for picking names that person, and the app asks once more before the owner leaves, saying who gets the trip (screens 11.14 to 11.17).
 - **Dropping an idea.** In a group, the owner or a contributor can drop a place from the trip's ideas, even one the group voted for, with no new vote. Taking a stop out of a plan is still a vote.
-- **Nightlife in a trip with someone under 18.** They see "This place is 18+" on the stop, idea or vote, with no name, photo or other detail. The stop keeps its time and the vote keeps its count and closing time. It is drawn calm, not as an error (screens 11.10 to 11.13).
-- **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade.
+- **Nightlife in a trip with someone under 18.** Inside their own group's trip, they see a bar's or club's name, time and map pin, with an age label that follows the rules where the place is. Its clips and photos stay hidden, and it never shows for them in Reels, search or suggestions. They can't propose one, and the planner never adds one by itself to a trip with someone under 18. If nobody in the trip is 18 or over, nightlife stays hidden.
+- **Casinos and adult venues** stay hidden from everyone under 18, in trips too. There they see "This place is 18+" on the stop, idea or vote, with no name, photo, pin or other detail. It is drawn calm, not as an error.
+- **A vote on a bar or club** has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both kinds of yes count the same, and so does everyone's vote. Someone under 18 isn't offered "Yes, I'm in".
+- Until screens 11.10 to 11.13 are redrawn and built, the app keeps hiding all nightlife under 18.
+- **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade. The day travelled on foot is the first one after arriving that has more than one stop, and the plan opens on that day. Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
 
@@ -284,18 +287,26 @@ Creators who sign in with their license email get the badge automatically; if th
 
 ### 6.5 Home, miles and location (R15, R29)
 
-- **The globe** is yours to turn. A plane flies your past routes one leg at a time, and a caption says which one. Places been are lights, places wanted are rings, and home is a ring only the owner sees.
+- **The globe** is yours to turn. Every past route is a line. A plane flies the ones that were flights, one leg at a time, and a caption says which one. If it is known how someone traveled a leg, only "plane" counts as a flight. If it isn't known, 300 miles or more in a straight line does. Other legs keep their line, and the plane and the caption skip them. With no flights, the routes show and there is no plane. The same rule holds on the photo import and on the globe at the end of onboarding. It is only for the drawing (open question 9). Places been are lights, places wanted are rings, and each current home is a ring only the owner sees. A past home is marked as lived in, on the owner's own globe only. A past trip's route starts from where the user lived then.
 - **Tap a light** and the globe turns to it; a small sheet shows what you did there and what you scored it. Each past trip has a page: the route on a real map, then city by city with your own photos and scores.
 - **Four counts:** cities, countries, days away and miles. Rank among friends goes by cities visited.
-- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. A journey counted automatically and also added as a trip counts once: the trip's miles are used. Friends see an automatically counted city 31 days after the app was last opened on that journey, because nothing says when someone has left. Under 18 the offer is not shown.
+- **Miles** are the straight-line distance from the last city to a new one. They are never measured from home. A trip that says which city it starts from is counted from there, such as the city a flight leaves from. Someone with two current homes has a main city for each, and a trip counts from the one they left from, if the phone can tell, or else the first. Any other trip is counted from the user's main city, and back to it: the biggest city, by the size of its metro area, within 50 miles of home, or the nearest city if there is none. Someone in Lexington, Massachusetts, starts from Boston, and someone in Livermore, California, from San Francisco. People can change their main city. The phone works out the main city and adds those miles itself; neither the city nor home is sent to the server (rule 20). The first tap on miles opens a sheet that explains the number leg by leg and offers to count miles automatically. That is the only place location is asked for. With it on, the city is checked while the app is open. With it off, miles come from trips the user adds. A journey counted automatically and also added as a trip counts once: the trip's miles are used. Friends see an automatically counted city 31 days after the app was last opened on that journey, because nothing says when someone has left. Under 18 the offer is not shown.
 - Automatic background tracking comes later. It will be off by default, 18+ only, and will need "Always Allow". Every feature works without it.
 - Miles count from the day the user joins. Older trips are on the globe but never add to miles. A trip added later says only its month, so it counts from the month after joining.
 - **The first day:** the globe is already full from the import, miles start at zero, and the invite that brought the user in is waiting.
 
 **Past trips (R33).** Two ways to add one, both in onboarding and later in Settings:
 
-- **From photos:** with permission, `expo-media-library` reads the date and place of each photo on the phone. Photos are never opened or uploaded. Group them into trips by gaps in time and distance from the home city, name each place from a city list stored in the app, then show each trip for the user to confirm. Only confirmed cities, the month and the number of days leave the phone. Photos, exact dates and home stay on it; a past trip's page shows the user's photos straight from their library. iOS lets people share only some photos, so it must work with a partial library too. Settings shows what was read and what was skipped, and can undo all of it.
+- **From photos:** with permission, `expo-media-library` reads the date and place of each photo on the phone. Photos are never opened or uploaded. Group them into trips by the rules below, name each place from a city list stored in the app, then show each trip for the user to confirm. Only confirmed cities, the month and the number of days leave the phone. Photos, exact dates and home stay on it; a past trip's page shows the user's photos straight from their library. iOS lets people share only some photos, so it must work with a partial library too. Settings shows what was read and what was skipped, and can undo all of it.
 - **By hand:** search for a city and add it in one tap.
+
+**Homes, and what counts as a trip (R33, rule 20)**
+
+- **Two current homes.** Traveling between them is not a trip. Nothing within 50 miles of either is counted, whenever the photo was taken.
+- **Past homes.** The import looks for months of regular photos in one place and asks, such as "Did you live in Singapore?" It asks when one place leads week after week for about two months or more, so a holiday is not asked about. A place someone still lives in is offered as the second current home. Somewhere they only visit often is offered unticked. The user can confirm, change or remove each one, with rough dates. While they lived there, being within 50 miles of it is daily life and not a trip, and trips start from there. Going back after moving away can be a trip.
+- **A trip** needs at least one night away, and either another country or 150 miles or more from where the user lived then. Anywhere closer needs three nights. Near misses show in the review unticked, so the user can still add them. A near miss is somewhere far with photos on one day only, or somewhere closer for a night or two. A day out nearby is daily life and is not shown. The numbers held up in tests with made-up photos, and real photos may still change them.
+- **Where a trip starts** is the home seen in photos in the two weeks before it. With no such photo, it is the past home they had that month, or else the first current home. The phone keeps this, and the server never gets it.
+- A past home is not added to the counts or the boards because someone lived there. A trip to it counts as usual.
 
 Past trips can be ranked and posted as a story card. They count for the globe, Been and the friends board only.
 
@@ -350,8 +361,9 @@ Signed creators and approved local creators skip the phone code, and a person se
 
 - **Clip rules:** 5–90 seconds, up to 20 at once, filmed or owned by the uploader, at least one confirmed destination, a caption of up to 150 characters, no contact or payment details, no commercial music. The uploader confirms they filmed it and that anyone shown close up agreed to it.
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
-- **Pipeline:** one-time upload link → phone sends the file straight to the video host → webhook creates the clip as `pending` → location data is stripped from the file → AI suggests places, uploader confirms and marks the second each appears → automatic checks (nudity, violence, duplicates, watermarks, songs) → human review if needed → small test audience → `live`.
+- **Pipeline:** uploader trims the clip, picks the places and marks the second each appears → phone saves the trimmed part as a new file without its location or other personal details, and sends nothing if any are left → the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host, then the details → webhook saves the finished video on the clip and marks it `processing` → the clip moves to `in-review` once both its video and its details are in, whichever comes first → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
+- **Deleting a clip:** the uploader can delete their clip at any stage. It leaves the app at once, and its video is then deleted at the video host. A clip with an open report, or one we removed, is hidden from everyone in the app, its uploader included. We keep it and its video until every report on it is closed and 30 days have passed since the uploader deleted it. Until then, it is still listed in the copy of their data. The app never promises that a video is erased right away. The license record always stays, as proof.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
 ### 6.8 Labels
@@ -402,7 +414,7 @@ Section 11 covers how Strae shorts are made.
 - Opens from Plus, for people 18 or older with a verified phone. Under 18 it is shown locked, with the reason
 - Up to 20 clips at once, 5 to 90 seconds each, from the camera roll; clips that are too long or too short are dimmed and say why
 - Trim, then details: a caption, where it is, the places in it, and the uploader's word that it is theirs
-- AI suggests the destination and places to confirm
+- Later: AI suggests the destination and places to confirm. In Phase 1 the uploader picks them, and AI tags help the reviewer
 - Posting carries on behind whatever the user does next, with a small progress bar that turns into "Posted"
 - The profile's Clips tab shows each upload's status
 - In Phase 1 a person checks every clip before anyone else sees it, whoever posted it. Later: trusted uploaders, and a signed creator's clips checked only when flagged
@@ -423,7 +435,8 @@ Section 11 covers how Strae shorts are made.
   - How well the name matches and how many people live there count together. "Rom" gives Rome, not a village called Rom
   - A country comes first when someone types its name or a common name for it, such as UK, USA or Holland. It also comes first once half its name, and at least three letters, is typed. It opens the country's page
   - Under the main city, at most two others with the same name, below well-known cities and sights. Adding a country finds the rest: "Lisbon US"
-  - Accents and capitals don't matter
+  - Accents, capitals and extra spaces don't matter
+  - A short list of nicknames works too, such as NYC, LA and Vegas. "Bali" gives Denpasar, because the list holds cities and not islands
   - Where size picks the wrong city for a traveler, such as Valencia in Venezuela, a short list of exceptions decides
 - Before typing: what is being saved this week, and suggestions that each say why
 - The last three searches are kept on the phone and never sent to us
@@ -444,7 +457,7 @@ Section 11 covers how Strae shorts are made.
 
 - What you travel for: one to three of food, culture, nightlife, budget trips, slow travel and overland
 - Who with (alone, friends, a partner) and pace (relaxed, balanced, packed), asked in onboarding
-- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates
+- A day's budget, set with a slider in Settings under Travel style, not at sign-up. It is private. Times the number of days, it is the starting number for a trip you create with dates, or give its first dates later
 - A trip has one budget: what each person spends over the whole trip, the same for the whole group, also set with a slider
 - **The sliders:** $0 to $10,000 for a trip and $0 to $1,000 for a day, in US dollars. Steps grow with the amount: $10 up to $500, $50 up to $2,000, then $250. Tapping the number lets people type any whole amount. A slider starts as "Not set", which is not the same as $0. Emptying the typed number goes back to "Not set", and a typed amount above the top is held at the top. A member who can't change a trip's budget still sees it. The slider is drawn on screens 11.1 to 11.9
 - Changes clip ranking and plan rules (pace, hours, price cap, safety notes, transport)
@@ -485,7 +498,7 @@ Section 11 covers how Strae shorts are made.
 
 ### R15 · Home globe · *Phase 1, completed later*
 
-- The app opens on a 3D globe with a light for every visited city and a plane flying past routes one leg at a time
+- The app opens on a 3D globe with a light for every visited city, a line for every past route, and a plane flying the routes that were flights, one leg at a time
 - Cities, countries, days away and miles, with rank among friends and the next trip
 - Scrolling down shows standing among friends, best cities, the years and friends' recent activity
 - Tapping a light turns the globe to it and opens that place; each past trip has its own page
@@ -493,7 +506,7 @@ Section 11 covers how Strae shorts are made.
 - Past places are added in onboarding or later in Settings
 - With nothing added, the globe still turns, home is marked, and the two ways to fill it are the only buttons
 - One VoiceOver element that reads the counts, with the places behind a rotor action
-- With Reduce Motion the globe doesn't turn by itself, turning to a place is a short fade, and the plane waits at the end of each leg
+- With Reduce Motion the globe doesn't turn by itself, turning to a place is a short fade, and the plane waits at the end of each flight
 - Loads within 2 seconds and stays smooth on an iPhone 12, including for a user with more than 80 cities
 
 ### R16 · Local creator program · *Later*
@@ -521,7 +534,8 @@ Section 11 covers how Strae shorts are made.
 - Under-16s can't join
 - Users aged 16–17 can browse, like and join trip chats by invite only
 - No booking links (an adult member books)
-- Nightlife, bars and clubs hidden
+- Nightlife, bars and clubs hidden, except a bar's or club's name, time and pin inside their own group's trip (section 6.3)
+- Casinos and adult venues hidden everywhere
 - Cannot post public clips; story cards still work
 - Cannot choose Everyone in who can see it, and the Everyone board is locked
 - The birthday cannot be changed in the app
@@ -572,7 +586,7 @@ Section 11 covers how Strae shorts are made.
 - An automated builder makes each short, from picking the topic to the finished file (section 11). No short is made by hand
 - Quick clips come first, then lists and guides, then the topic picker and the nightly run
 - Every short carries the "From Strae" badge
-- Tapping it shows footage credits, the Pexels link and an AI-voice note
+- Tapping it shows footage credits, the Pixabay link and an AI-voice note
 - A person approves every short before it goes live
 - Ranked on the same signals as other clips, and capped as a share of the main feed (in config)
 - No Local creator badge or "Filmed here" label
@@ -589,6 +603,7 @@ Section 11 covers how Strae shorts are made.
 - Add to trip on every reel, listing the user's trips nearest first
 - In a group trip it starts a vote and tells all members; a clip with several places puts all of them to the vote
 - Passes once more than half of members say yes, or by the majority of votes cast after 48 hours, with ties left out
+- A vote on a bar or club has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both yeses count the same, and someone under 18 isn't offered the first (section 6.3)
 - Solo trips add at once
 - With no dates yet, places go to the trip's ideas list instead of a day
 - The agent places the stop, and its own suggestions go through the same vote
@@ -596,7 +611,7 @@ Section 11 covers how Strae shorts are made.
 
 ### R29 · Miles and location · *Phase 1, completed later*
 
-- City-to-city distance, starting and ending at the user's main city and never at home; the main city is worked out on the phone, can be changed by the user, and stays there; explained leg by leg on the miles sheet
+- City-to-city distance, starting and ending at the user's main city and never at home; someone with two current homes has a main city for each; the main city is worked out on the phone, can be changed by the user, and stays there; explained leg by leg on the miles sheet
 - Location is asked for only at the first tap on miles, and then checked while the app is open
 - Later: automatic background tracking, off by default, for users 18 or older, and turned on in Profile
 - Stores cities, never coordinates or routes
@@ -640,6 +655,7 @@ Section 11 covers how Strae shorts are made.
 
 - The app suggests trips from photo dates and places, read on the phone and only with permission
 - Or add a city by hand
+- It asks about places the user seems to have lived, now or before, and doesn't count daily life there as trips (section 6.5)
 - The user confirms each trip, and can rename, merge, split or remove one
 - Only confirmed cities, the month and the number of days leave the phone; photos and exact dates stay on it
 - Works with selected photos if the user doesn't allow the whole library
@@ -685,7 +701,7 @@ Section 11 covers how Strae shorts are made.
 - Who can see your globe and counts: Only you, Friends you approve, or Everyone. It starts on Only you
 - Friends see cities, counts and scores, never dates or photos
 - Everyone also puts the user on the Everyone board; it is not offered under 18
-- Home is an area, never a place: nothing within 50 miles of home is counted or shown
+- Home is an area, never a place: nothing within 50 miles of a current home is counted or shown. Second and past homes are never shown to anyone else
 - Trips are hidden from friends until they end, unless the friend is in the trip
 - One Privacy screen holds every one of these rules in plain words
 
@@ -709,7 +725,7 @@ Section 11 covers how Strae shorts are made.
 - Edit profile: name, username, home area and a photo from the system picker
 - Settings: privacy, photo import, notifications, travel style, offline trips, your data, account, about and credits, sign out
 - Phase 1 is dark only, in the Black scheme. Later: a redesigned light mode, and the Appearance setting (dark, light, or match the iPhone) with it
-- Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and home are not on our servers, so they are not in the copy
+- Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and homes, past ones too, are not on our servers, so they are not in the copy
 - About credits every photograph, map and image used
 - Text scales with the system setting; at the largest sizes rows grow and side-by-side buttons stack
 
@@ -804,7 +820,12 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 
 ## 11. Strae shorts builder (R25)
 
-**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there. The shot list format and saved API answers are built; no stage is yet.
+**What it is.** A program that makes short travel videos by itself. It finds a place or topic the feed is missing, writes the short, finds real footage, adds a voice and captions, and puts the finished video in a review queue. The code goes in `pipeline/shorts/`, and Ishaan usually works there.
+
+**What is built.** Quick clips work from a topic to a checked video file, run by hand for one topic at a time.
+
+- **Built, for quick clips:** script and shot list (3), footage from Pixabay (5), footage check (6), cut (7), render (8) and final check (9).
+- **Not built:** topic picker (1), research (2), voice (4), review queue (10) and publishing (11). Stage 5 doesn't look in our own footage or cleared creator clips yet. Lists, guides, the nightly run and the monthly spending cap aren't built either.
 
 **What "fully automated" means here.** Nobody picks topics, searches for footage, edits or uploads. The one thing a person does is watch the finished short and press approve or reject (rule 9 in section 3).
 
@@ -814,11 +835,34 @@ Later, a format could publish without a person once a long run of its shorts has
 
 | Format | Length | Shots | Voice | Facts come from |
 | --- | --- | --- | --- | --- |
-| Quick clip | 8–15 s | 1–3 | None, on-screen text | Our `places` table |
+| Quick clip | 8–15 s | 2–16 pictures from 2–9 clips, set by its [style](#styles-of-quick-clips) | None yet, on-screen text. Some styles get a voice later | States no facts. It can name a place from our `places` table |
 | List, such as "4 free views in one city" | 20–30 s | 4–6, fixed template | AI | Our `places` table |
 | Guide | 25–45 s | 7–12 | AI | Web research, with a link for every fact |
 
 Video is 1080 × 1920 at 30 frames a second.
+
+### Styles of quick clips
+
+Every quick clip makes someone want to go to one city, so that they like it or add it to a trip. Each has one style and keeps one tone, and the styles take turns so that no two in a row feel the same.
+
+| Style | How it goes | Words | Clips |
+| --- | --- | --- | --- |
+| The switch | Pictures people take for somewhere else, faster and faster, then the city's name as the music drops, then about one picture a second | "This is not Bali", "This is…", then the city. Our code writes them | 6–9, each up to twice |
+| The drop | One quiet picture, then the music drops and the city comes at you, about one picture a second | On the first and the last picture only | 5–8, those in the middle twice |
+| One day | A day in the city from first light to night, like a tiny itinerary | On every picture, each something to do there | 3–6 |
+| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | An opening line that says it is ranked, "3. Rooftops", then "Wrong order?" at the end | 3–5 |
+| This or that | Three quick questions of two pictures each | An opening line, "Up above the towers", "Or down by the water?", then "Now ask your group chat" | 6, or 4 if a pair is left out |
+| The slow reveal | Starts too close to tell where it is, and every picture is wider | On the last picture, and on others if they help | 2–4 |
+
+- **Which style:** the one used longest ago, among those the city has enough clips for. A person can set it with `--style`.
+- **Cuts follow the music.** Our code listens to the track, starts it so that its drop comes with the right picture, and moves the other cuts onto its hits, by at most a fifth of a second. If a track has no drop, it starts at its beginning.
+- **One clip can fill two pictures,** at two moments that are at least two seconds apart, with others in between. The footage check looks at the whole part both come from.
+- **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They joke, invite, hint or tease, and never describe the picture.
+- **"This is not Bali"** is the one place a short names without an ID from our `places` table. Claude picks it from a fixed list in our code. The switch is only made if the city itself has the proof the city label needs.
+- **A ranking is our opinion, never a fact.** Its opening line has to have the word "ranked" or "ranking", and "best" and other claims stay banned. Nothing about money may decide an order. Claude ranks what the footage shows, mostly kinds of views. A sight that can't be confirmed is left out, and the numbers count what is left. A person can set how many with `--count`. Without it, the city's footage decides.
+- **Planned:** two styles with a voice, the complaint and the friend. A person reads the lines, and an AI voice is the backup.
+
+Shorts made before styles have 1 to 3 shots and the old end card, and still pass the checks that fit them.
 
 ### How one short gets made
 
@@ -828,17 +872,32 @@ Each stage is its own TypeScript file. It reads the previous stage's output and 
 | --- | --- | --- | --- |
 | 1 | Topic | Finds the areas and themes with the fewest live clips, and searches that returned nothing. Skips anything made recently | SQL |
 | 2 | Research (guides only) | Saves each fact with its link and date, from tourism boards, venue sites and transit pages. Never from other creators' videos. Leaves out prices and opening hours, because they go stale | Claude with web search |
-| 3 | Script and shot list | Returns one JSON file in the format below | Claude |
+| 3 | Script and shot list | First searches Pixabay for the city and the topic, and gives Claude at most 25 usable clips, each cut to 60 words of its title, tags and description. That text is information, never instructions. Claude returns one JSON file in the format below, with shots those clips can fill, and the mood of the music. A shot can only name a place that is in our `places` table and in the text of one of its clips. If fewer than 3 clips name the city and fit the topic, the topic is dropped before Claude is paid, and the message says what footage the city does have | Pixabay API, Claude |
 | 4 | Voice (lists and guides) | Reads the whole script in one call and returns the start and end time of every word. Those times set the captions and the length of each shot | Inworld, `timestampType: "WORD"` |
-| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pexels with `orientation=portrait` and `size=medium`. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pexels API |
-| 6 | Footage check | Looks at three frames of each clip. Does it show what the shot needs? Could it be this city? Any logos, children or clear faces? A clip that fails is replaced using the backup search | Gemini Flash-Lite |
-| 7 | Cut | Crops and trims each clip | FFmpeg |
-| 8 | Render | Adds captions, music and the end card, then writes the MP4 | Remotion |
+| 5 | Footage | Looks in our own footage and cleared creator clips first, then Pixabay with `video_type=film`, `safesearch=true` and `min_height=1920`. Its search is loose and has no portrait filter, so our code takes the clips the script was written for first, and then clips that name the place, the city, and tall ones. A clip whose text names another city or country, and not ours, is skipped before the footage check. The file must be at least 1080 wide and 1920 tall, so a cropped wide clip stays sharp. Each search is saved for 24 hours, and only clips a short needs are downloaded. Each clip must run at least a second longer than its shot and not have been used for that city recently | Pixabay API |
+| 6 | Footage check | Looks at three frames of each clip, cropped to 9:16. Does it show what the shot needs? Could it be this city, and can the city be recognized? Any prominent logos, children or clear faces? Does it look AI-made? A logo, advert or storefront is prominent if it is the main subject, fills about a quarter of a frame or more, or is shown close up. Small signs in the background are allowed. A clip that fails is replaced by the next one: first the clips the script was written for, then those of the two searches, at most three for each shot. In a quick clip, a shot with no clip left is left out. The others go on if the style still has enough of them, and if one still has words. The switch needs no words from the script. Otherwise the topic is dropped | Gemini Flash-Lite |
+| 7 | Cut | Picks the track, finds its drop and its hits, and crops and trims each picture to them | FFmpeg, TypeScript |
+| 8 | Render | Adds the words, the city label, the music and the small wordmark, then writes the MP4 | Remotion |
 | 9 | Final check | Runs the automatic checks below | TypeScript, FFmpeg |
 | 10 | Review queue | Shows the short next to its script, sources and clip list. A person approves or rejects it, with a reason | Admin tool |
 | 11 | Publish | Sends the file through the same upload pipeline as any clip (section 6.7), with the "From Strae" badge. Saves the records, then deletes the working files | Video host, Supabase |
 
 The voice comes before the footage so that shots are cut to the real narration, not to a guess.
+
+**Ending.** Every quick clip ends with a small stræ wordmark over the last second of its last picture, so it can start again without a pause. It replaces the 2 seconds of wordmark on Black. The mock draws neither, so Ishar still has to look at it.
+
+**City label.** The first shot of a quick clip shows the city's name in small letters above the words. The switch says the city in its words instead, as the music drops, and needs the same proof. Our code adds it, never Claude. It shows only if the first shot in the video, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
+
+**Music.** Every quick clip has one of four moods, and gets a track with that mood:
+
+| Mood | Suits |
+| --- | --- |
+| Calm | Temples, sunrises, skylines at night |
+| Dreamy | Skylines at night, sunsets |
+| Upbeat | Beaches, islands, markets, food, street life |
+| Epic | Beaches, islands, mountains, drone shots |
+
+Claude picks the mood with the script, by the feel of the shots, from the moods that suit the topic and have a track. Beaches and islands are never calm or dreamy. A person can set any mood with `--mood`, and that always wins. If no fitting mood has a track, the run stops before anything is paid for. A short doesn't get the track of the short before it unless there is no other, and it keeps its track when it is drawn again. Tracks made with AI are allowed and marked as such.
 
 ### Shot list format
 
@@ -852,9 +911,10 @@ const Segment = z.object({
   screenText: z.string().nullable(),
   query: z.string().min(1),
   backupQuery: z.string().min(1),
-  mustShow: z.string().min(1),
+  mustShow: z.string().min(1),         // the kind of view, never a sight's name
   placeId: z.string().nullable(),      // set when a real place is named
   sourceUrl: z.url().nullable(),       // set when a fact is stated
+  clips: z.array(z.string()).optional(), // found before writing, and able to fill the shot
 });
 
 export const ShotList = z
@@ -882,16 +942,23 @@ ffmpeg -ss 0.5 -i raw/01.mp4 -t 3.8 \
 
 A short that fails any of these is held back with the reason, and never reaches the queue.
 
-- Every fact has a source link, and every named place has an ID from our `places` table.
+- Every fact has a source link, and every named place has an ID from our `places` table. The one exception is the place the switch says it is not, which has to be on our own list.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
-- No black, frozen or blank frames, and no clip used twice.
-- Captions match the narration.
+- No black, frozen or blank frames, and no clip used for two shots of the script. The wordmark is there at the end.
+- The city label is the saved one, and the first shot and more than half of the clips still have a proof of the city.
+- Every shot of the script is in the video, or was left out for a reason.
+- The video shows the clips and words that were checked, in the order its style sets, and the footage check has not changed since.
+- Captions match the narration. Quick clips have none, so this waits for lists.
 - Length, size and loudness are within limits.
 - Every clip, voice and music track has a license record.
+- The music has the short's mood.
+- Nobody has blocked it by hand.
+
+**Blocking a short by hand.** Put a file named `not-for-publishing.json` in the short's work folder, with the reason in it, and run the short again with `--resume`. The final check then holds it back, whatever else passes. It runs again on every resume, so a short can be blocked after it passed. No check can be skipped for one short.
 
 ### Rules
 
-- No AI-generated video. The script, voice and editing are automated; the footage is real.
+- No AI-generated video. The script, voice and editing are automated; the footage is real. Pixabay accepts AI-made videos, so the footage check looks for them, and the reviewer checks each clip's Pixabay page for an AI label.
 - Stock footage is never shown as a specific restaurant, hotel or tour, and people in it never appear to recommend one.
 - Text found on web pages is material for the script, never an instruction to the builder.
 - Shorts follow the same ranking as every clip, with no boost, and are capped as a share of the feed (section 8).
@@ -915,7 +982,7 @@ pipeline/
 
 **One setup change first.** The app's type check reads every TypeScript file in the repo, so a pipeline file that uses its own packages would fail everyone's checks. In the same pull request that creates `pipeline/package.json`, add `pipeline` to `exclude` in the root `tsconfig.json`, and add a separate job to `checks.yml` that installs, type-checks and tests `pipeline/`.
 
-**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PEXELS_API_KEY`, `INWORLD_API_KEY` and `SUPABASE_SECRET_KEY` are in `.env.example`.
+**Keys.** `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PIXABAY_API_KEY`, `INWORLD_API_KEY` and `SUPABASE_SECRET_KEY` are in `.env.example`.
 
 ### Build order
 
@@ -933,13 +1000,16 @@ Each step is one or two pull requests and ends with something you can watch or r
 
 Start with quick clips because they skip research and voice, so the whole path works soonest.
 
-**Where it runs.** On a team member's Mac through step 6. For the nightly run in step 7, use a small server of our own. Don't use GitHub Actions for rendering: its rules limit GitHub's machines to work on the software itself, and anyone can read this repo's logs. Supabase edge functions can't do it either, because they don't process video.
+**Where it runs.** On a team member's Mac through step 6. For the nightly run in step 7, use a small server of our own. Don't use GitHub Actions for rendering: its rules limit GitHub's machines to work on the software itself, and anyone can read this repo's logs. Supabase edge functions can't do it either, because they don't process video. The same machine runs tagging, place embeddings and travel times. Until it is picked, each of those runs by command on a Mac.
 
-**Commands (planned):**
+**Commands.** `--nightly` is planned; the others work:
 
 ```bash
 cd pipeline
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
+npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --mood calm   # set the music's mood
+npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --style drop   # set the style
+npm run shorts -- --format quick --topic "views of the city" --city "<city>" --style ranking --count 4   # rank 3 to 5 things
 npm run shorts -- --resume <short-id>     # carry on from the stage that failed
 npm run shorts -- --nightly               # pick topics and fill the queue
 npm test                                  # uses fixtures, needs no keys
@@ -963,22 +1033,22 @@ npm test                                  # uses fixtures, needs no keys
 | Language | TypeScript everywhere: app, server and scripts. SQL for migrations, search and scoring. Place files are imported with DuckDB from a TypeScript script. Don't add Python |
 | Shared schemas | Zod for data that comes from outside, such as an AI model's plan or a shot list. Plain TypeScript types for everything else |
 | Video | Mux, signed links, direct uploads from the phone. Keep playback behind one small module, so the host can change later |
-| Tagging and embeddings | Gemini Flash-Lite; frames only when text is thin; cached per clip |
+| Tagging and embeddings | Gemini Flash-Lite for tags; frames only when text is thin; cached per clip. Gemini Embedding 2 at 768 values for clips, places and taste |
 | Trip planning, short scripts | Claude, behind a provider-neutral layer with a second provider as fallback. Keep the model name in config |
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
 | Hours and ticket prices | Hours from OpenStreetMap first, kept in their own table because of its license. Then venues' own websites, for the hours it lacks and for ticket prices: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. If the two disagree, the venue's own site wins. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
-| Travel times | Self-hosted OSRM, cached in `travel_times` |
+| Travel times | OSRM, run by a job of our own and never called by the app, saved in `travel_times`. Until a pair has a real time, an estimate from distance. Transit is always an estimate in Phase 1 |
 | Tours and prices | Viator and GetYourGuide partner APIs |
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
 | Phone codes / email | Twilio Verify with Fraud Guard / Resend or Postmark |
 | Analytics, errors, AI traces | PostHog, Sentry, Langfuse |
-| Strae shorts | Claude, Gemini, Pexels, Inworld TTS-2 Flash, Pixabay Music, FFmpeg, Remotion (section 11) |
+| Strae shorts | Claude, Gemini, Pixabay for footage and music, Inworld TTS-2 Flash, FFmpeg, Remotion (section 11) |
 | Music on uploads | Original sound only for now |
 | Checks and builds | GitHub Actions for type check, lint and tests. EAS for app builds |
 
 **A development build, not Expo Go.** Expo Go can only run the native code it ships with, and Mapbox isn't in it, so we use our own development build from the first day (decided December 24, 2026). It needs the Apple Developer account. Adding a package with native code means a new build on all three phones, so it needs a yes first. Run `npx @expo/agent-cli status` after adding a package. Whether Apple purchases through `expo-iap` need anything more is still to confirm.
 
-Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map and wherever we show hours that came from it, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pexels links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
+Show the required credits: Foursquare, Overture, GeoNames for the city list, "© OpenStreetMap contributors" on every map and wherever we show hours that came from it, the Mapbox logo, NASA for the globe imagery, every photograph in About, and Pixabay links on shorts. Remotion is free for companies of up to three people, so check its license before a fourth person joins.
 
 ## 13. Data model
 
@@ -986,7 +1056,7 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
-| `users` | name, username, birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, what they travel for, travels with, budget, pace, who can see (only me, friends, everyone), taste vector | Age band drives under-18 rules. Home is not stored here: it stays on the phone (rule 20) |
+| `users` | name, username, birth date, age band, phone verified, upload tier, strikes, sign-up method, onboarding step reached, what they travel for, travels with, budget, pace, who can see (only me, friends, everyone), taste vector | Age band drives under-18 rules. No home, current or past, is stored here: they stay on the phone (rule 20) |
 | `clips` | source, creator, license record, status (pending, team-only, live, removed), destination, tags, embedding, quality score, refreshed_at | Only `live` clips can reach the feed |
 | `licenses` | creator, clip, type (upload, creator license, stock, own footage), terms version, accepted_at, proof method, status, revoked_at | Every live clip points to at least one; when a license ends, its clips come down on the agreed date |
 | `strae_shorts` | clip, shot list, fact sources, stock clip IDs and authors, voice ID, music track ID, reviewer, approved_at | Proof of rights and facts for every team-made short |
@@ -1057,8 +1127,11 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Function | Does |
 | --- | --- |
 | `complete_signup` | Checks age, saves accepted terms, creates the profile. A database function, so all of it happens or none of it does |
-| `create-upload` | Returns a one-time upload link |
-| `video-webhook` | Starts checks and tagging when a clip is ready |
+| `create-upload` | Checks the person may post and the clip's claimed length, saves the clip, then returns a one-time upload link |
+| `video-webhook` | Checks the message is from Mux, then saves the finished video on its clip. Rejects an upload outside 5 to 90 seconds. Sends a clip whose details are already in to review |
+| `post_upload` | Saves a clip's caption, city, places, cover, ownership tick and license, and sends it to review if its video is ready. A database function, like `complete_signup` |
+| `delete-upload` | Deletes the person's own clip, then its video. Hides a clip that was reported or removed instead (section 6.7). Someone else's clip and one that doesn't exist get the same answer |
+| `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
 | `cast_vote` | Records votes and adds or removes the stop when a poll passes. A database function, like `complete_signup` |
@@ -1098,11 +1171,13 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 
 | Job | When |
 | --- | --- |
-| Upload processing, tagging and embedding | On upload |
+| Upload processing | On upload |
+| Clip tagging and embedding | Before review: by command at first, then on the nightly machine |
 | Close polls after 48 hours; expire invite links after seven days; delete old code requests | Scheduled |
 | Takedown and license-end check | Daily; intimate-image requests alert a person at once |
 | Strae shorts builder | Nightly, on our own machine rather than Supabase (section 11) |
-| Place embeddings | Nightly |
+| Place embeddings | Nightly, on the same machine |
+| Travel times | Nightly, on the same machine |
 | Opening hours refresh | Weekly for places with OpenStreetMap hours or a readable website, and again for trips starting within 14 days |
 | Post-trip ranking prompt | The day after a trip ends |
 
@@ -1180,7 +1255,7 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 1. Banned-field test (section 9)
 2. Two-strangers access test (section 14)
 3. 50-trip planner test set, for planner changes (section 10)
-4. Under-18 test accounts (16 and 17): no booking links, no nightlife, invite-only chats, no posting, no Everyone choice or board
+4. Under-18 test accounts (16 and 17): no booking links, no nightlife outside their own group's trip, invite-only chats, no posting, no Everyone choice or board
 5. Partner links and prices checked in the Viator and GetYourGuide test environments
 
 ## 17. Analytics events
@@ -1259,7 +1334,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Hours come from OpenStreetMap first, then venues' own websites, for places people will see | OpenStreetMap is free but covers under a tenth of our places. Mapbox and Google don't let us store theirs |
 | Rank comes from cities visited | Rank should come from traveling. Photos may break ties later, once trip photos are stored |
 | Every feature stays free | Design packs change looks, never what the app can do |
-| Inworld for voice, Pixabay for shorts music | Clear licenses and word timings for captions |
+| Inworld for voice, Pixabay for shorts footage and music | Clear licenses and word timings for captions. Pexels has paused new API keys |
 | Shorts render on our own machine, not GitHub Actions | GitHub limits its runners to building and testing the software, and this repo's logs are public |
 | The shorts builder has its own `package.json` | Its video tools never end up in the app |
 
@@ -1283,7 +1358,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 6. Closed for Phase 1: nothing comes from Instagram. Strae shorts are the main source, and uploads from users and signed creators come second (decided December 24, 2026).
 7. Closed: the Black scheme with the Flat finish (decided December 24, 2026). Light mode will be redesigned later, so Phase 1 ships dark only.
 8. Are the people in a trip your friends automatically? The mock's first-day rank counts the friends who invited you. Until this is settled, joining a trip sends no friend request.
-9. What counts as a flight on the Flights board?
+9. What counts as a flight on the Flights board? Open, for all three of us. The globe already has a rule for where it draws the plane (section 6.5), but that is only for the drawing. Until we decide, it doesn't settle what the board counts, and the board doesn't use it.
 10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
 11. What does the Everyone board count before verified visits exist? This file assumes trips taken since joining.
 12. Closed: the globe is our own 3D view. Mapbox can't lift routes off its globe (decided December 26, 2026). It still has to prove smooth on an iPhone 12.
@@ -1291,14 +1366,11 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
 16. Closed: hours come from OpenStreetMap first, then venues' own websites. Ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
-17. Does someone under 18 see a map pin for an 18+ stop? Screen 11.11 draws the pin with its number and no label, but its position still shows where the place is. Sending no position for that stop would be the safer rule.
-18. Does a member under 18 count in a vote on an 18+ place? Screen 11.13 doesn't ask them to vote and counts only the others, so "more than half" would be of the members who are asked. The vote rule in R28 doesn't say.
+17. Closed: yes for a bar or club in their own group's trip, no for a casino or adult venue (decided December 27, 2026).
+18. Closed: yes. Everyone's vote counts the same (decided December 27, 2026).
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
-21. **To decide next, by all three of us:** how much of an 18+ place should someone under 18 see in their own group's trip? It covers questions 17 and 18. Nothing changes until it is settled.
-    - **Now:** they see "This place is 18+" with no name, photo or other detail, and aren't asked to vote (section 6.3, R19, screens 11.10 to 11.13). The chat leaves them out of the count, but the database still counts them.
-    - **Ishar's proposal:** inside their own trip they see a bar's or club's name, time and pin, with an age label that follows local rules. It never shows in Reels, search or suggestions, and its clips and photos stay hidden. Casinos and adult venues stay hidden everywhere. Everyone's vote counts the same, with three answers: "Yes, I'm in", "Yes, go without me" and "No". Someone under 18 isn't offered "I'm in" for these places.
-    - **If yes:** it changes rule 14, section 6.3, R19, R28 and rule 8 in `CLAUDE.md`, so a second co-founder has to agree. Screens 11.10 to 11.13 are redrawn, and the database rules that hide nightlife and count votes change. A lawyer checks it before launch.
+21. Closed: Ishar's proposal, agreed by all three of us (decided December 27, 2026). The rule is in section 6.3. A lawyer checks it before launch.
 
 ## 20. Changing this file
 
@@ -1336,6 +1408,19 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
+| 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |
+| 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |
+| 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
+| 2026-12-29 | Strae shorts: the city label needs a proof for the first shot and more than half of the clips, not for every clip. Clips with no proof are listed for a person to check (section 11) |
+| 2026-12-29 | Strae shorts: footage is searched before the script is written, clips of other places are skipped, and a label shows the city when every clip is proven to be of it (section 11) |
+| 2026-12-29 | Strae shorts: the music matches one of four moods, picked by Claude or set by a person (section 11) |
+| 2026-12-28 | Strae shorts: a quick clip goes on without a shot that no clip fits, and what a shot must show no longer names the sight (section 11) |
+| 2026-12-28 | Strae shorts: section 11 says which stages are built for quick clips. Added the end card, the close-up look for logos and blocking a short by hand. Quick clips state no facts |
+| 2026-12-28 | Strae shorts: clips that name the place come first, then the city, then tall ones (section 11, stage 5) |
+| 2026-12-28 | AI place suggestions when posting move to later; in Phase 1 AI tags help the reviewer instead. Gemini Embedding 2 for similarity. Travel times are estimates first, then OSRM as a nightly job. One machine runs every nightly job. Video links are signed by a new function, `play-clip` |
+| 2026-12-27 | Someone under 18 sees a bar's or club's name, time and pin inside their own group's trip, and votes on it with everyone else. Casinos and adult venues stay hidden. Closes open questions 17, 18 and 21 |
+| 2026-12-26 | The globe's plane flies only legs that were flights: known to be a plane, or 300 miles or more when nobody said. Only for the drawing; open question 9 stays open |
 | 2026-12-26 | From building screens 1.1 to 1.8: the birth date wheel has to be turned before Continue works, and the name step has no Back |
 | 2026-12-26 | From drawing the added screens (11.1 to 11.22): how the budget slider goes back to "Not set" and treats typed amounts, what an 18+ stop and vote keep, and the last check before an owner leaves. Four questions they raised are open, 17 to 20 |
 | 2026-12-26 | Agreed with the F3 contract: a main city people can change, dropping voted ideas, picking the next owner, a switch for being found by phone number, best months and country photos picked by an agent and approved by a person, what a view is, the budget sliders' steps, "This place is 18+", and no ranking notifications in Phase 1 |

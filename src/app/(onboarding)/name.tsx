@@ -1,10 +1,12 @@
 import { Check } from 'phosphor-react-native/src/icons/Check';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
 
 import { useDraft } from '@/components/onboarding/draft';
 import { Field } from '@/components/onboarding/field';
 import { Step } from '@/components/onboarding/step';
+import { stepScreens } from '@/components/onboarding/steps';
 import { problemWith, reasonOf } from '@/components/onboarding/words';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -21,7 +23,7 @@ const TYPING_PAUSE_MS = 350;
 
 type Answer = 'free' | 'taken' | 'unknown';
 
-/** 1.8, the last step built so far. Saving it opens Home until 1.9 exists. */
+/** 1.8. Also where signing in leads, so someone who had got further is sent on from here. */
 export default function NameScreen() {
   const { account, settle } = useEntry();
   const { draft } = useDraft();
@@ -31,6 +33,8 @@ export default function NameScreen() {
   const [checked, setChecked] = useState<{ username: string; answer: Answer } | null>(null);
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  const [reached] = useState(account?.onboardingStep ?? 'name');
 
   const isLongEnough = username.length >= USERNAME.min;
   const answer = checked?.username === username ? checked.answer : null;
@@ -64,6 +68,7 @@ export default function NameScreen() {
     setProblem(null);
     try {
       settle(await updateAccount({ name: name.trim(), username, onboardingStep: 'home' }));
+      router.push('/home-area');
     } catch (error) {
       const reason = reasonOf(error);
       if (reason === 'signed-out') {
@@ -79,6 +84,8 @@ export default function NameScreen() {
     }
     setWorking(false);
   };
+
+  if (reached !== 'name' && reached !== 'done') return <Redirect href={stepScreens[reached]} />;
 
   return (
     <Step

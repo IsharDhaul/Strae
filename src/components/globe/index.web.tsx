@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import type { GlobeProps } from './props';
 
+export { useGlobeCamera, type GlobeCamera } from './camera';
 export type { GlobeHandle, GlobeProps } from './props';
 
 // We only ship on iPhone, and the drawing package needs a large extra download in a browser. The

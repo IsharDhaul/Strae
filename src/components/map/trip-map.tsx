@@ -9,6 +9,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { hasMapToken } from '@/components/map/token';
 import type { MapPin, TripMapProps } from '@/components/map/trip-map-types';
 import { MapNote } from '@/components/map/map-note';
+import { MapStyle } from '@/components/map/map-style';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
@@ -63,15 +64,7 @@ export function TripMap({ pins, routes, bounds, padding, creditsBottom, onPressP
           animationMode="easeTo"
           animationDuration={reducedMotion ? 0 : springs.globe.duration * 1000}
         />
-        <Mapbox.BackgroundLayer id="land" existing style={{ backgroundColor: colors.s1 }} />
-        <Mapbox.FillLayer id="water" existing style={{ fillColor: colors.bg3 }} />
-        <Mapbox.LineLayer id="waterway" existing style={{ lineColor: colors.bg3 }} />
-        <Mapbox.FillLayer id="building" existing style={{ fillColor: colors.s2 }} />
-        <Mapbox.SymbolLayer id="settlement-subdivision-label" existing style={{ textColor: colors.ink3 }} />
-        <Mapbox.SymbolLayer id="water-line-label" existing style={{ textColor: colors.ink3 }} />
-        <Mapbox.SymbolLayer id="water-point-label" existing style={{ textColor: colors.ink3 }} />
-        {/* Other places' names would compete with the stops. */}
-        <Mapbox.SymbolLayer id="poi-label" existing style={{ visibility: 'none' }} />
+        <MapStyle />
         <Mapbox.ShapeSource id="trip-ways" shape={ways}>
           <Mapbox.LineLayer
             id="trip-ways-line"

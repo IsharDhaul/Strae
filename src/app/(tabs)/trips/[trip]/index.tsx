@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChatCircle } from 'phosphor-react-native/src/icons/ChatCircle';
 import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shareLink } from '@/components/clip/share';
@@ -10,6 +11,8 @@ import { Toast, useToast } from '@/components/clip/toast';
 import { boundsOf, pointsOf, type Point } from '@/components/map/route-line';
 import { TripMap } from '@/components/map/trip-map';
 import type { MapPin } from '@/components/map/trip-map-types';
+import { Reveal } from '@/components/reveal/reveal';
+import { walkedDay } from '@/components/reveal/scenes';
 import { DayPlan } from '@/components/trip/day-plan';
 import { useLeaveTrip } from '@/components/trip/leave-trip';
 import { MoveSheet } from '@/components/trip/move-sheet';
@@ -31,6 +34,7 @@ import { Text } from '@/components/ui/text';
 import { BackButton, TopBar } from '@/components/ui/top-bar';
 import { colors } from '@/constants/colors';
 import { dock, radius, screenMargin, size, space } from '@/constants/layout';
+import { springConfig, springs } from '@/constants/motion';
 import { today } from '@/lib/dates';
 import type { ClockTime, Day, Stop, Trip } from '@/lib/shapes';
 
@@ -38,7 +42,9 @@ type OpenSheet = { kind: 'people' } | { kind: 'stop' | 'move'; stop: Stop; day: 
 
 /** A trip: its plan over a real map (4.4 to 4.9, 9.7 to 9.9, 11.10 and 11.11). */
 export default function TripScreen() {
-  const { trip: tripId } = useLocalSearchParams<{ trip: string }>();
+  // `reveal` plays the reveal over the plan (R38). Only a sample trip has a plan to reveal until
+  // the planner exists (C8): strae://trips/sample?reveal=1
+  const { trip: tripId, reveal } = useLocalSearchParams<{ trip: string; reveal?: string }>();
   const { top } = useSafeAreaInsets();
   const { toast, showToast } = useToast();
   const { source, trip: loaded, myId, error, saved, reload } = useTrip(tripId);
@@ -53,12 +59,27 @@ export default function TripScreen() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [then, setThen] = useState<(() => void) | null>(null);
   const tops = usePlanTops(headerHeight);
-
+  const reducedMotion = useReducedMotion();
+  // How far below its place the plan sheet is, as a share of the screen. It comes up as a reveal ends.
+  const sheetBelow = useSharedValue(reveal ? 1 : 0);
   const isSaved = loaded === null && isShowingSaved && saved !== null;
   const trip = loaded ?? (isSaved ? saved.trip : null);
+  // A trip with no plan, or one that didn't load, has nothing to reveal and shows as usual.
+  const isRevealing = !!reveal && !error && loaded?.plan !== null;
+  const sheetRise = useAnimatedStyle(() => ({
+    transform: [{ translateY: isRevealing ? sheetBelow.get() * tops.screen : 0 }],
+  }));
   const leaving = useLeaveTrip({ tripId, trip: loaded, myId, source, showToast });
 
   const days = trip?.plan?.days ?? [];
+
+  const endReveal = useCallback(() => {
+    // The plan opens on the day the reveal just walked.
+    const walked = trip?.plan && walkedDay(trip.plan);
+    if (walked) setPickedDay(walked.day);
+    sheetBelow.set(reducedMotion ? 0 : withSpring(0, springConfig(springs.sheet)));
+  }, [trip, reducedMotion, sheetBelow]);
+  const closeReveal = useCallback(() => router.setParams({ reveal: undefined }), []);
   const day =
     days.find((other) => other.day === pickedDay) ??
     days.find((other) => other.day === today()) ??
@@ -195,6 +216,7 @@ export default function TripScreen() {
         />
       </View>
 
+      <Animated.View style={[StyleSheet.absoluteFill, styles.sheetHolder, sheetRise]}>
       <PlanSheet
         onRest={setHeight}
         onHeaderHeight={setHeaderHeight}
@@ -232,6 +254,7 @@ export default function TripScreen() {
         )}
         {trip && !day && <NoPlan trip={trip} onAddPlace={addPlace} />}
       </PlanSheet>
+      </Animated.View>
 
       {isMenuOpen && <TripMenu onClosed={() => setIsMenuOpen(false)} onChoose={choose} />}
       {trip && sheet?.kind === 'people' && (
@@ -280,6 +303,9 @@ export default function TripScreen() {
       )}
       {leaving.sheet}
       <Toast toast={toast} />
+      {isRevealing && (
+        <Reveal tripId={tripId} trip={loaded} myId={myId} getLikes={source.getLikes} onEnding={endReveal} onDone={closeReveal} />
+      )}
     </View>
   );
 }
@@ -323,6 +349,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  sheetHolder: {
+    pointerEvents: 'box-none',
   },
   bar: {
     position: 'absolute',

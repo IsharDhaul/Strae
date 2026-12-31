@@ -5,10 +5,12 @@
 import { CaretLeft } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
 import { Sparkle } from 'phosphor-react-native/src/icons/Sparkle';
+import { uuid } from 'expo';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askToPlan } from '@/components/reveal/ask-planning';
 import { Avatars } from '@/components/trips/avatars';
 import { IconButton } from '@/components/trips/icon-button';
 import { MonthGrid } from '@/components/trips/month-grid';
@@ -105,6 +107,8 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
   const [open, setOpen] = useState<OpenField>(start.from === 'nothing' ? 'where' : null);
   const [working, setWorking] = useState<'build' | 'empty' | 'invite' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The same for every try, so trying again after a lost connection doesn't make a second trip */
+  const [newId] = useState(() => uuid.v4());
 
   useEffect(() => {
     let isCurrent = true;
@@ -148,6 +152,11 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
     setWorking(kind);
     setProblem(null);
     try {
+      // The first plan asks what may be shared (4.15). "Not now" leaves the form as it was.
+      if (kind === 'build' && !(await askToPlan())) {
+        setWorking(null);
+        return;
+      }
       const { city, dates, startsFrom, startedFrom, draft } = filled;
       const from = startsFrom.kind === 'home' ? startsFrom : { kind: 'city' as const, cityId: startsFrom.city.id };
       const trip = draft
@@ -156,14 +165,14 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
             ...(dates && { dates }),
             ...(startsFrom !== draft.startsFrom && { startsFrom: from }),
           })
-        : await createTrip({ name: null, cityId: city.id, dates, startsFrom: from, budget: null, startedFrom });
+        : await createTrip({ id: newId, name: null, cityId: city.id, dates, startsFrom: from, budget: null, startedFrom });
       onSaved(trip.id, kind === 'build');
     } catch (error) {
       const failure = toDataError(error);
       setProblem(
         failure.reason === 'not-allowed' && filled.draft
           ? 'Only the person who started this trip, or someone they chose, can change its dates.'
-          : whatHappened(failure, 'Nothing was saved, and what you filled in is still here.'),
+          : whatHappened(failure, 'What you filled in is still here, so you can try again.'),
       );
       setWorking(null);
     }

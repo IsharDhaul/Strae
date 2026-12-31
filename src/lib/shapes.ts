@@ -336,11 +336,15 @@ export type Globe = {
   lights: { city: City; pastTripIds: string[] }[];
   /** Places wanted. */
   rings: City[];
-  /** The plane flies these in order, one leg at a time. */
-  routes: { pastTripId: string; name: string; cities: City[] }[];
+  /**
+   * In order. `modes` says how they got to each city after the first, or null when nobody said. The
+   * plane flies only the legs that are flights (`isFlight` in flights.ts).
+   */
+  routes: { pastTripId: string; name: string; cities: City[]; modes: (TransportMode | null)[] }[];
 };
 
-export type PastTripStop = { city: City; days: number | null; score: number | null };
+/** `mode` is how they got there from the stop before, or to the first stop. Null when nobody said. */
+export type PastTripStop = { city: City; mode: TransportMode | null; days: number | null; score: number | null };
 
 /** Any finished trip: found in photos, added by hand, or planned in Strae. */
 export type PastTrip = {
@@ -377,9 +381,18 @@ export type MilesLeg = { from: City; to: City; miles: number; mode: TransportMod
 
 /**
  * From the user's main city to a trip's first city, or back from its last. The phone fills in the
- * distance. `mode` is always null on the way back, because nobody is asked.
+ * distance. `mode` is always null on the way back, because nobody is asked. `month` is when they
+ * traveled, so the phone can tell where they lived then. `journey` is the past trip's ID, or the day
+ * it started when the app counted it by itself.
  */
-export type MainCityLeg = { direction: 'out' | 'back'; city: City; mode: TransportMode | null; loggedOn: Day };
+export type MainCityLeg = {
+  direction: 'out' | 'back';
+  city: City;
+  mode: TransportMode | null;
+  loggedOn: Day;
+  journey: string;
+  month: Month | null;
+};
 
 /**
  * Lives on the phone and never goes to the server, because it hints at where home is (PRD rule 20).
@@ -577,6 +590,10 @@ export type JourneyLeg = {
   routeLine: RouteLine | null;
   /** For one person. */
   fare: Price | null;
+  /** What the reveal calls this leg, such as "Down the Grand Canal". Left out, the ends name it. */
+  title?: string;
+  /** Places the line passes on the way, named on the reveal's map. */
+  passes?: { name: string; latitude: number; longitude: number }[];
 };
 
 /** Only ever a plan that passed the validator (PRD rule 11). */
@@ -614,6 +631,8 @@ export type StopReason = {
 };
 
 export type NewTrip = {
+  /** Made on the phone, once for each trip, so a second try can't make a second trip. */
+  id: string;
   /** Null uses the destination's name. */
   name: string | null;
   cityId: number;

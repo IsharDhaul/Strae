@@ -11,8 +11,8 @@ export const samplePastTrips: PastTrip[] = [
     month: monthsAgo(9),
     days: 9,
     stops: [
-      { city: osaka, days: 3, score: null },
-      { city: kyoto, days: 6, score: 9.4 },
+      { city: osaka, mode: null, days: 3, score: null },
+      { city: kyoto, mode: null, days: 6, score: 9.4 },
     ],
     score: 9.1,
   },
@@ -24,8 +24,8 @@ export const samplePastTrips: PastTrip[] = [
     month: monthsAgo(1),
     days: 5,
     stops: [
-      { city: porto, days: 2, score: 5.2 },
-      { city: lisbon, days: 3, score: 8.1 },
+      { city: porto, mode: 'plane', days: 2, score: 5.2 },
+      { city: lisbon, mode: 'train', days: 3, score: 8.1 },
     ],
     score: null,
   },
@@ -37,7 +37,7 @@ export const samplePastTrips: PastTrip[] = [
     tripId: null,
     month: null,
     days: null,
-    stops: [{ city: hanoi, days: null, score: null }],
+    stops: [{ city: hanoi, mode: null, days: null, score: null }],
     score: null,
   },
 ];
@@ -51,17 +51,17 @@ export const sampleGlobe: Globe = {
   })),
   rings: [marrakech],
   routes: [
-    { pastTripId: 'sample-past-portugal', name: 'Sample past trip to Portugal', cities: [porto, lisbon] },
-    { pastTripId: 'sample-past-hanoi', name: 'Sample past trip to Hanoi', cities: [lisbon, hanoi, lisbon] },
-    { pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', cities: [osaka, kyoto] },
+    { pastTripId: 'sample-past-portugal', name: 'Sample past trip to Portugal', cities: [porto, lisbon], modes: ['train'] },
+    { pastTripId: 'sample-past-hanoi', name: 'Sample past trip to Hanoi', cities: [lisbon, hanoi, lisbon], modes: [null, null] },
+    { pastTripId: 'sample-past-japan', name: 'Sample past trip to Japan', cities: [osaka, kyoto], modes: [null] },
   ],
 };
 
 /** Only the Portugal trip came after joining, so only it counts. */
 export const sampleMiles: MilesLeg[] = [{ from: porto, to: lisbon, miles: 170, mode: 'train', loggedOn: dayFromNow(-9) }];
 export const sampleMainCityLegs: MainCityLeg[] = [
-  { direction: 'out', city: porto, mode: 'plane', loggedOn: dayFromNow(-9) },
-  { direction: 'back', city: lisbon, mode: null, loggedOn: dayFromNow(-9) },
+  { direction: 'out', city: porto, mode: 'plane', loggedOn: dayFromNow(-9), journey: 'sample', month: dayFromNow(-9).slice(0, 7) },
+  { direction: 'back', city: lisbon, mode: null, loggedOn: dayFromNow(-9), journey: 'sample', month: dayFromNow(-9).slice(0, 7) },
 ];
 /** As if the phone had worked it out. The real one is saved on the phone and nowhere else. */
 export const sampleMainCity: MainCity = { city: oaxaca, isChosen: false };

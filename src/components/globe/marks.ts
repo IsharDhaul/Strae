@@ -10,7 +10,7 @@ import type { City } from '@/lib/shapes';
 import { along, inSight, see, type Arc, type Turn, type Vector } from './geometry';
 import { pins } from './palette';
 
-export type Mark = { kind: 'light' | 'ring' | 'home'; at: Vector; name: string | null; city: City | null };
+export type Mark = { kind: 'light' | 'ring' | 'home' | 'lived'; at: Vector; name: string | null; city: City | null };
 
 /** Sizes in points, from the mock's globe. */
 const drawn = {
@@ -21,6 +21,8 @@ const drawn = {
   home: 5.5,
   homeDot: 2,
   homeLine: 1.5,
+  lived: 4,
+  livedLine: 1.2,
   route: 1.3,
   leg: 1.5,
   plane: 0.92,
@@ -30,8 +32,6 @@ const drawn = {
 const strength = { route: 0.26, leg: 0.9 };
 /** Marks fade out as they near the edge. */
 const fade = { gone: 0.04, over: 0.25 };
-/** Names never crowd the globe: the current leg's first, then the rest while there is room. */
-const mostNames = 3;
 const nameGap = 9;
 const planeShape =
   'M0-9.5c1 0 1.7 1.2 1.7 3v3.4l7.6 4.6v2l-7.6-2.3v3.6l2.3 1.8v1.6L0 6.6l-4 1.2V6.2l2.3-1.8V.8l-7.6 2.3v-2l7.6-4.6v-3.4c0-1.8.7-3 1.7-3z';
@@ -81,6 +81,7 @@ export function makeBrushes(textScale: number) {
     ring: line(colors.ink, drawn.ringLine),
     home: line(colors.tide, drawn.homeLine),
     homeDot: solid(colors.tide),
+    lived: line(colors.tide, drawn.livedLine),
     light: solid(pins.light),
     lightGlow,
     name: solid(colors.ink),
@@ -103,8 +104,12 @@ export type Scene = {
   routes: Arc[];
   /** The leg being flown, and how far along it the plane is */
   leg: { arc: Arc; share: number; planeOpacity: number } | null;
-  /** Which marks are named first: the two ends of that leg */
+  /** A route being drawn from its start, up to this share of it */
+  drawing: { arcs: Arc[]; share: number; opacity: number } | null;
+  /** Which marks are named first: the two ends of that leg, or the newest trip */
   namedFirst: number[];
+  /** Names never crowd the globe. The rest follow while there is room, up to this many */
+  mostNames: number;
 };
 
 type Box = [number, number, number, number];
@@ -116,15 +121,16 @@ function overlaps(a: Box, b: Box) {
 
 export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>) {
   'worklet';
-  const { width, height, x, y, radius, turn, marks, nameWidths, routes, leg, namedFirst } = scene;
+  const { width, height, x, y, radius, turn, marks, nameWidths, routes, leg, drawing, namedFirst, mostNames } = scene;
   const recorder = Skia.PictureRecorder();
   const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, width, height));
 
-  const pathOf = (arcs: Arc[]) => {
+  const pathOf = (arcs: Arc[], share = 1) => {
     const path = Skia.PathBuilder.Make();
+    let left = arcs.reduce((sum, { points }) => sum + points.length, 0) * share;
     for (const { points } of arcs) {
       let isOpen = false;
-      for (let i = 0; i < points.length; i += 3) {
+      for (let i = 0; i < points.length && left > 0; i += 3, left -= 3) {
         const seen = see(turn, points[i], points[i + 1], points[i + 2]);
         if (!inSight(seen)) {
           isOpen = false;
@@ -140,6 +146,11 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
   };
 
   canvas.drawPath(pathOf(routes), brushes.route);
+  if (drawing) {
+    brushes.leg.setAlphaf(strength.leg * drawing.opacity);
+    canvas.drawPath(pathOf(drawing.arcs, drawing.share), brushes.leg);
+    brushes.leg.setAlphaf(strength.leg);
+  }
 
   const taken: Box[] = [];
   if (leg) {
@@ -180,6 +191,10 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
     if (kind === 'ring') {
       brushes.ring.setAlphaf(spot.opacity);
       canvas.drawCircle(spot.x, spot.y, drawn.ring, brushes.ring);
+    } else if (kind === 'lived') {
+      // Open, with no dot: nobody is home there now.
+      brushes.lived.setAlphaf(spot.opacity);
+      canvas.drawCircle(spot.x, spot.y, drawn.lived, brushes.lived);
     } else if (kind === 'home') {
       brushes.home.setAlphaf(spot.opacity);
       brushes.homeDot.setAlphaf(spot.opacity);
@@ -201,7 +216,9 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
     const name = marks[index]?.name ?? null;
     const spot = spots[index];
     if (!spot || spot.opacity <= 0) return;
-    if (name === null || names >= mostNames) return;
+    // A past home always says what it is, even on a globe with no other names.
+    const isLived = marks[index].kind === 'lived';
+    if (name === null || (!isLived && names >= mostNames)) return;
     const nameWidth = nameWidths[index];
     const half = (brushes.fontSize + 4) / 2;
     // To the right if it fits, then left, below and above. No room anywhere means no name.
@@ -216,7 +233,7 @@ export function drawMarks(scene: Scene, brushes: ReturnType<typeof makeBrushes>)
       if (box[0] < 4 || box[2] > width - 4 || box[1] < 4 || box[3] > height - 4) continue;
       if (taken.some((other) => overlaps(box, other))) continue;
       taken.push(box);
-      names += 1;
+      if (!isLived) names += 1;
       // Text is placed by its baseline, about a third of its size under the middle.
       const baseline = middle + brushes.fontSize * 0.35;
       brushes.name.setAlphaf(spot.opacity);

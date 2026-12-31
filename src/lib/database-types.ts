@@ -336,6 +336,7 @@ export type Database = {
           confirmed_ownership_at: string | null;
           cover_second: number | null;
           created_at: string;
+          deleted_at: string | null;
           duration_seconds: number | null;
           id: string;
           like_count: number;
@@ -358,6 +359,7 @@ export type Database = {
           confirmed_ownership_at?: string | null;
           cover_second?: number | null;
           created_at?: string;
+          deleted_at?: string | null;
           duration_seconds?: number | null;
           id?: string;
           like_count?: number;
@@ -379,6 +381,7 @@ export type Database = {
           confirmed_ownership_at?: string | null;
           cover_second?: number | null;
           created_at?: string;
+          deleted_at?: string | null;
           duration_seconds?: number | null;
           id?: string;
           like_count?: number;
@@ -659,6 +662,28 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      files_to_delete: {
+        Row: {
+          id: string;
+          listed_at: string;
+          video_asset_id: string | null;
+          video_upload_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          listed_at?: string;
+          video_asset_id?: string | null;
+          video_upload_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          listed_at?: string;
+          video_asset_id?: string | null;
+          video_upload_id?: string | null;
+        };
+        Relationships: [];
       };
       follows: {
         Row: {
@@ -2715,6 +2740,14 @@ export type Database = {
         Args: { answer: Database["public"]["Enums"]["poll_answer"]; poll_id: string };
         Returns: Database["public"]["Enums"]["poll_status"];
       };
+      check_uploader: { Args: { person: string }; Returns: string };
+      clear_old_clips: {
+        Args: { for_real?: boolean };
+        Returns: {
+          clip_id: string;
+          why: string;
+        }[];
+      };
       complete_signup: { Args: { birth_date: string; terms_version: string }; Returns: string };
       create_trip_invite: {
         Args: { trip_id: string };
@@ -2722,6 +2755,21 @@ export type Database = {
           expires_at: string;
           token: string;
         }[];
+      };
+      delete_upload: {
+        Args: { clip_id: string; person: string };
+        Returns: {
+          id: string;
+          listed_at: string;
+          video_asset_id: string | null;
+          video_upload_id: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "files_to_delete";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
       get_board: {
@@ -2873,6 +2921,17 @@ export type Database = {
       };
       move_ranking: { Args: { place: number; ranking_id: string }; Returns: undefined };
       nudge_voters: { Args: { trip_id: string }; Returns: undefined };
+      post_upload: {
+        Args: {
+          caption: string;
+          city_id: number;
+          clip_id: string;
+          confirms_ownership: boolean;
+          cover_second: number;
+          places: Json;
+        };
+        Returns: undefined;
+      };
       propose_places: {
         Args: { clip_id?: string; place_ids: string[]; trip_id: string };
         Returns: string[];
@@ -2915,6 +2974,10 @@ export type Database = {
         }[];
       };
       start_code_request: { Args: { device_hash: string; phone_hash: string }; Returns: string };
+      start_upload: {
+        Args: { person: string; seconds: number; upload_id: string };
+        Returns: string;
+      };
     };
     Enums: {
       card_number: "days" | "cities" | "photos";
