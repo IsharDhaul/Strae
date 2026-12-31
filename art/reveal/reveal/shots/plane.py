@@ -22,8 +22,9 @@ def _clouds(scene):
             x, y = (i / (count - 1) - 0.5) * size, (j / (count - 1) - 0.5) * size
             p = Vector((x / 950.0, y / 950.0, 0.3))
             billow = noise.fractal(p, 1.0, 2.1, 5, noise_basis="PERLIN_ORIGINAL")
-            heap = abs(noise.noise(p * 0.35 + Vector((7.1, 3.3, 0)))) * 2.2
-            puff = abs(noise.noise(p * 3.1 + Vector((1.7, 9.2, 0))))
+            # Rounded, not creased: a crease in the cloud throws a hard-edged shadow no cloud has.
+            heap = math.sqrt(noise.noise(p * 0.35 + Vector((7.1, 3.3, 0))) ** 2 + 0.02) * 2.2
+            puff = math.sqrt(noise.noise(p * 3.1 + Vector((1.7, 9.2, 0))) ** 2 + 0.03)
             verts.append((x, y, 95.0 * billow + 150.0 * heap + 60.0 * puff))
     for j in range(count - 1):
         for i in range(count - 1):
@@ -53,7 +54,7 @@ def build(width=590, height=1000, samples=48, view=None, **_):
 
     # The moon, ahead and to the far side, so the aircraft is edged in sea fog and the cloud has relief.
     moon = bpy.data.objects.new("Moon", bpy.data.lights.new("Moon", "SUN"))
-    moon.data.energy, moon.data.color, moon.data.angle = 0.3, materials.COOL, math.radians(0.6)
+    moon.data.energy, moon.data.color, moon.data.angle = 0.3, materials.COOL, math.radians(4.0)
     moon.rotation_euler = Vector((-0.55, -0.5, -0.36)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(moon)
     # Haze lies in the cloud's hollows, so its tops stand out of it, the horizon melts and the air round the aircraft stays clear.
