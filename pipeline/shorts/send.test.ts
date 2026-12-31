@@ -197,13 +197,22 @@ test('saves the clip with its upload ID and records, then sends the file, then l
   assert.equal(clip.status, 'in-review');
   assert.equal(clip.video_upload_id, 'upload-1');
   assert.equal(clip.city_id, NEW_YORK);
-  assert.equal(clip.caption, undefined, 'the reviewer writes it');
+  assert.equal(clip.caption, '', 'a script without a draft leaves it to the reviewer');
   const [license] = world.tables.licenses;
   assert.equal(license.kind, 'stock');
   assert.equal(license.clip_id, clip.id);
   // It outlives the clip, so it has to name the footage itself.
   assert.equal(license.proof_method, `Short ${ID}, footage: ${FOOTAGE.map(({ url }) => url).join(' ')}`);
   assert.deepEqual([...world.statuses].filter(Boolean), ['uploading', 'in-review']);
+});
+
+test('the drafted caption is on the clip for the reviewer, and does not make it live', async (t) => {
+  const world = setUp(t);
+  const file = join(world.folder, 'script.json');
+  saveJson(file, { ...readJson<object>(file), caption: 'A slow walk by the water' });
+  await world.send();
+  assert.equal(world.tables.clips[0].caption, 'A slow walk by the water');
+  assert.equal(world.tables.clips[0].status, 'in-review');
 });
 
 test('the footage credits are what the app reads', async (t) => {

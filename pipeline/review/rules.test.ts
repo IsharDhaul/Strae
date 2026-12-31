@@ -48,6 +48,14 @@ test('approve waits for the video and every answer', () => {
   assert.equal(stillMissing(short, done, NaN).length, 1, 'a video that won’t load');
 });
 
+test('a short starts with its drafted caption, which still needs the video watched', () => {
+  const drafted = { ...short, caption: 'A slow walk by the water' };
+  const draft = newDraft(drafted);
+  assert.equal(draft.caption, 'A slow walk by the water');
+  assert.equal(stillMissing(drafted, draft, 10).length, 2, 'the video and nightlife');
+  assert.equal(newDraft(upload).caption, '', 'an upload’s caption is never a draft');
+});
+
 test('nightlife has to be yes while a nightlife place stays', () => {
   const no = { ...done, showsNightlife: false };
   assert.match(stillMissing(short, no, 10)[0], /has to be yes, or take that place off/);

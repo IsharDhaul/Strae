@@ -18,7 +18,8 @@ export type Draft = {
   /** Where the video was. */
   position: number;
 };
-export const newDraft = (): Draft => ({ caption: '', showsNightlife: null, removed: [], watched: [], position: 0 });
+/** A short comes with the caption Claude drafted, or an empty one. The reviewer changes or keeps it. */
+export const newDraft = (clip?: Pick<QueueClip, 'source' | 'caption'>): Draft => ({ caption: clip && isShort(clip) ? clip.caption : '', showsNightlife: null, removed: [], watched: [], position: 0 });
 
 export const isShort = ({ source }: Pick<QueueClip, 'source'>): boolean => source === 'strae-short';
 

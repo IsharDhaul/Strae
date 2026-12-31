@@ -14,7 +14,7 @@ import type { Style } from '../lib/styles.ts';
 import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import type { FoundClip } from '../sources/source.ts';
-import { clipProblems, fallbackProblems, quickClipProblems, readAnswer, scriptStage, type ScriptResult } from './script.ts';
+import { captionProblems, clipProblems, fallbackProblems, quickClipProblems, readAnswer, scriptStage, type ScriptResult } from './script.ts';
 
 const fixtures = join(import.meta.dirname, '../fixtures');
 const good = readJson<Anthropic.Message>(join(fixtures, 'claude-quick.json'));
@@ -490,6 +490,26 @@ const readExample = ({ style, hook, lines }: { style: Style; hook: string | null
 
 test('the example scripts pass every rule', () => {
   for (const example of EXAMPLES) assert.equal(readExample(example, example.style === 'ranking' ? example.lines.length : null), '');
+});
+
+test('a caption is held to the rules of the words on screen, and names no place', () => {
+  const problems = (caption: string | null) => captionProblems(caption, [bridge], 'New York').join('; ');
+  for (const good of ['A slow walk by the water at the end of the day', 'Views, ranked']) assert.equal(problems(good), '');
+  assert.match(problems(null), /wrote none/);
+  assert.match(problems('Evening in New York'), /The caption names a place/);
+  assert.match(problems('Walking over Brooklyn Bridge'), /The caption names a place/);
+  assert.match(problems('The best evening walk'), /"best".*reads as a fact/);
+  assert.match(problems('Look at this!'), /exclamation/);
+  assert.match(problems('x'.repeat(61)), /longer than 60/);
+});
+
+test('a good caption is saved with the script, and a bad one is dropped without asking Claude again', async () => {
+  for (const [caption, kept] of [['Early light over the water', 'Early light over the water'], ['The best of New York!', null]]) {
+    const { setup, sent, saved } = setUp([answering(JSON.stringify({ ...JSON.parse(goodText), caption }))]);
+    const id = await runShort(args, setup);
+    assert.equal(saved<ScriptResult>(id, 'script').caption, kept);
+    assert.equal(sent.length, 1);
+  }
 });
 
 test('a ranking has the size that was set and says it is one, and a pair is a question', () => {

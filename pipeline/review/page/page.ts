@@ -209,9 +209,9 @@ async function getLiveLinks(clipId: string) {
 
 // ---------- Waiting ----------
 
-const draftOf = (id: string): Draft => {
-  if (!drafts.has(id)) drafts.set(id, newDraft());
-  return drafts.get(id)!;
+const draftOf = (clip: QueueClip): Draft => {
+  if (!drafts.has(clip.id)) drafts.set(clip.id, newDraft(clip));
+  return drafts.get(clip.id)!;
 };
 
 async function readPage(skip: number): Promise<QueueClip[]> {
@@ -253,7 +253,7 @@ function showClip(): void {
   drawQueue();
   const clip = clips[at];
   if (!clip) return;
-  const draft = draftOf(clip.id);
+  const draft = draftOf(clip);
   playVideo(clip.id, draft, clip.links, loadedAt.get(clip.id) ?? 0);
   if (clip.links && isOld(loadedAt.get(clip.id) ?? 0, secondsLeft, Date.now())) void renewLinks(false);
   update();
@@ -302,7 +302,7 @@ function drawQueue(): void {
     right.replaceChildren(make('h2', { textContent: 'Nothing is waiting for review.' }), button('Look again', () => void run(showQueue)));
     return;
   }
-  const draft = draftOf(clip.id);
+  const draft = draftOf(clip);
   const never = neverBecause(clip);
 
   const caption = make('textarea', { id: 'caption', rows: 3, value: draft.caption });
@@ -347,6 +347,7 @@ function drawQueue(): void {
     clip.tags && list(Object.entries(clip.tags).map(([name, value]) => `${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`)),
     make('div', { className: 'answers' },
       isShort(clip) && make('label', {}, 'Caption ', caption),
+      isShort(clip) && clip.caption !== '' && make('p', { textContent: 'Claude drafted this caption. Check it against the video, and change it if you like.' }),
       isShort(clip) && make('span', { id: 'caption-count' }),
       make('div', { className: 'row' }, 'Does it show nightlife?', nightlife(true, 'Yes'), nightlife(false, 'No')),
       make('p', { id: 'nightlife-note', className: 'warning' }),
@@ -382,7 +383,7 @@ function update(): void {
   const clip = clips[at];
   if (tab !== 'queue' || !clip || !document.getElementById('approve')) return;
 
-  const draft = draftOf(clip.id);
+  const draft = draftOf(clip);
   const seconds = playing?.id === clip.id && !playing.hasFailed ? video.duration : NaN;
   const missing = stillMissing(clip, draft, seconds);
   get('missing').replaceChildren(missing.length > 0 && !neverBecause(clip) ? list(missing) : '');
@@ -400,7 +401,7 @@ function update(): void {
 
 async function approve(): Promise<void> {
   const clip = clips[at];
-  await decide(clip.id, approval(clip, draftOf(clip.id)), 'Approved. It is live now.');
+  await decide(clip.id, approval(clip, draftOf(clip)), 'Approved. It is live now.');
 }
 
 /** Someone may have decided it first. Then it leaves the list too, with words that say so. */

@@ -217,7 +217,7 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 `video-webhook` also needs `MUX_WEBHOOK_SECRET` in `.env`. For the private database, that is the secret `mux webhooks listen` shows when it starts. With another one, every message is refused.
 
 - The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
-- The clip has no caption. The reviewer writes it.
+- The caption Claude drafted with the script goes with the clip, for the reviewer to keep or change. It is empty if the draft broke a rule or the script is older than this, and then the reviewer writes it.
 - The places the short names are saved with the clip, each with the second its first picture starts. Only places the footage check confirmed count, so a place that is only in the script is left out.
 - If the database doesn't have one of those places, the command stops before anything is sent and says which `npm run load` command adds it. That needs the checked places, so run `npm run sights` first if you haven't. If it is still missing after that, it is not in the checked places, because it was a wrong copy or a newer `npm run places` dropped it. Make a new short.
 - Each piece of footage is saved with `checkByEye`, which is true when the final check lists it under `lookAt`. Only the reviewer needs it, and the app never gets it.
@@ -253,6 +253,7 @@ Open the address it prints in Safari, and sign in with your email and the code, 
 
 - **Waiting** has the clips to decide, oldest first. You can skip one and come back to it. What you filled in stays until you reload the page or are signed out.
 - **Approve** turns on once the whole video has played and the answers are filled in. A part you skipped has to be played too.
+- **The caption** of a short is filled in with Claude's draft. Check it against the video, because a shot can be left out after it was written. If there is no draft, write one.
 - **Live** has the clips people can see now, newest first, with Take down. Neither Reject nor Take down can be undone.
 - The live list uses the app's own rules, so clips by people you blocked, or who blocked you, are missing from it.
 - The page runs on your Mac only, and other websites can't use it. But **anyone using your Mac can open it as you** while it runs. Press Control-C when you are done, which also signs you out. Your phone stays signed in.
