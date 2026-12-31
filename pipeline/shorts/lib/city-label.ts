@@ -1,6 +1,6 @@
 // Decides whether a short may show its city's name. Our code writes the label, never Claude, and only
-// if the first shot and more than half of all the clips are proven to be of the city. The final check
-// works it out again. Clips without a proof are listed at the end of a run, for a person to look at.
+// if the shot it is drawn on and more than half of all the clips are proven to be of the city. That is
+// the first shot, or the last one in the slow reveal. The final check works it out again. Clips without a proof are listed at the end of a run, for a person to look at.
 
 import type { CheckedShot, ClipCheck, FootageCheckResult } from '../stages/footage-check.ts';
 import type { FoundClip } from '../sources/source.ts';
@@ -11,7 +11,7 @@ import { clipKey } from './used-clips.ts';
 /** `seen` is what Gemini recognized the city by. `text` is the name in the clip's own text. Null is no proof. */
 export type CityProof = { shot: number; clip: string; seen: string | null; text: string | null };
 /** `text` is what the video shows, or null. `reason` says why. */
-export type CityLabel = { text: string | null; reason: string; proofs: CityProof[] };
+export type CityLabel = { text: string | null; reason: string; proofs: CityProof[]; /** Drawn on the last shot, so that the slow reveal doesn't give the city away. */ onLast?: boolean };
 
 /** The last look at a clip. One that got longer was looked at twice. */
 export function lastLook({ checks }: Pick<FootageCheckResult, 'checks'>, { shot, clip }: Pick<CheckedShot, 'shot' | 'clip'>): ClipCheck | undefined {
@@ -28,7 +28,7 @@ export function hasProof({ seen, text }: Pick<CityProof, 'seen' | 'text'>): bool
   return seen !== null || text !== null;
 }
 
-export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks'>, home: Home, sights: string[]): CityLabel {
+export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks'>, home: Home, sights: string[], onLast = false): CityLabel {
   const proofs = footage.shots.map(({ shot, clip }) => ({
     shot,
     clip: clipKey(clip),
@@ -37,11 +37,14 @@ export function cityLabelFor(footage: Pick<FootageCheckResult, 'shots' | 'checks
   }));
   const proven = proofs.filter(hasProof).length;
   const count = `${proven} of ${proofs.length} clips ${proven === 1 ? 'is' : 'are'} proven to be of ${home.city}`;
-  // The label is drawn on the first shot, so that one always needs its own proof.
-  if (!proofs[0] || !hasProof(proofs[0])) return { text: null, reason: `nothing proves that the first shot is in ${home.city}`, proofs };
-  if (proven * 2 <= proofs.length) return { text: null, reason: `only ${count}, and it has to be more than half`, proofs };
-  if (!hasOurLetters(home.city)) return { text: null, reason: 'the name has a letter our font lacks', proofs };
-  return { text: home.city, reason: `${count}, with the first shot`, proofs };
+  const where = onLast ? { onLast } : {};
+  const none = (reason: string): CityLabel => ({ text: null, reason, proofs, ...where });
+  // The shot the label is drawn on always needs its own proof.
+  const [labeled, name] = onLast ? [proofs.at(-1), 'last'] : [proofs[0], 'first'];
+  if (!labeled || !hasProof(labeled)) return none(`nothing proves that the ${name} shot is in ${home.city}`);
+  if (proven * 2 <= proofs.length) return none(`only ${count}, and it has to be more than half`);
+  if (!hasOurLetters(home.city)) return none('the name has a letter our font lacks');
+  return { text: home.city, reason: `${count}, with the ${name} shot`, proofs, ...where };
 }
 
 /** What is wrong with a saved label, given what the clips prove now. A clip may have gained a proof since. */

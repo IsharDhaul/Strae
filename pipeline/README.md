@@ -58,10 +58,12 @@ Every short has one style, which sets its pictures, its words and its pace. They
 |---|---|---|
 | `switch` | "This is not Bali", "This is…", then the city's name as the music drops, and fast pictures of it | 9 |
 | `drop` | One quiet picture, then the music drops and the pictures come fast | 7 |
-| `ranking` | "Views, ranked by goosebumps", then a countdown to number one, which comes as the music drops, and "Wrong order?" | One more than it ranks: 4 to 6 |
-| `pick` | This or that: three pairs, such as "Up above the towers" and "Or down by the water?", then "Now ask your group chat" | 7 |
+| `ranking` | "Views, ranked", then a countdown to number one, which comes as the music drops, and "What's your number 1?" | One more than it ranks: 4 to 6 |
+| `pick` | This or that: three pairs, such as "Rooftop" and "Or street level?", then "Send your answers" | 7 |
 | `day` | A day in the city, from first light to night | 5 |
-| `reveal` | Starts very close, and every picture is wider | 3 |
+| `reveal` | Starts very close, and every picture is wider. The city's name comes on the last one | 3 |
+
+**The words are plain on purpose.** Claude is told to write the way someone captions their own video for friends: no jokes, no teasing and no feelings about the view.
 
 **To set it yourself,** add `--style`. It only works when you start a short, not with `--resume`:
 
@@ -106,7 +108,7 @@ npm run shorts -- --format quick --topic "Views" --city "New York" --area sample
 - If a shot has no clip left, it is left out and the video goes on with the others. The topic is dropped if too few shots are left for the style, or no words are left. The switch gets its words from our code, so it needs none. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
 - **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Shorts in two copies can run at the same time, because each waits for its turn. In one copy, run one at a time, because two at once can pick the same clips or music. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
-**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if the first shot in the video has a proof, and more than half of all the clips do. So three clips need the first and one more, and two clips need both. The switch says the city in large letters instead, and needs the same proof. Either of these is a proof:
+**The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. In the slow reveal it is on the last shot instead, so that it doesn't give the city away. It shows only if the shot it is on has a proof, and more than half of all the clips do. So three clips need that one and one more, and two clips need both. The switch says the city in large letters instead, and needs the same proof. Either of these is a proof:
 
 - **Seen:** Gemini recognizes the city from the picture, and names a landmark. "Could be this city" is not enough.
 - **Text:** the clip's Pixabay text names the city or one of the area's landmarks. It doesn't count if the text also names another city or country. Outside English-speaking countries, small towns of the same country cancel it too. In English-speaking ones too many towns are called Sunset or Bridge, so only cities of at least 100,000 people and the names of states do. A city whose name is also an ordinary word, such as Nice, has to stand alone between commas.
@@ -183,7 +185,7 @@ It only works when you start a short, not with `--resume`.
 | Footage was checked | Every clip passed the footage check, with the questions as they are now, or older ones that were just as strict. This reads the saved result and doesn't ask Gemini again |
 | No clip used twice | Every shot of the script has its own clip. A style can still show a clip at two moments |
 | Named places | Each is in our places, and the frames confirmed it |
-| City label | The city in the video is the one on record, and the first shot and more than half of the clips still have a proof. Shorts from before the label have none |
+| City label | The city in the video is the one on record, and the shot it is on and more than half of the clips still have a proof. Shorts from before the label have none |
 | No facts stated | No numbers, claims or voice, and no place named without its ID. What the switch says it is not has to be on our own list |
 | Licenses | Every clip and the music has its author, link and license |
 | Music fits the mood | The track's mood in `music.json` is the short's mood |

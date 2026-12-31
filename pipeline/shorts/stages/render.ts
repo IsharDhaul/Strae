@@ -67,6 +67,7 @@ export const renderStage: Stage = {
       endCardFrames: cut.endCardFrames,
       // The switch says the city in large letters instead.
       cityLabel: style === 'switch' ? null : (cityLabel?.text ?? null),
+      ...(cityLabel?.onLast ? { isLabelOnLast: true } : {}),
       ...(isStyled ? { isStyled } : {}),
     };
     cut.shots.forEach(({ file }, i) => copyFileSync(join(folder, file), join(served, props.shots[i].file)));

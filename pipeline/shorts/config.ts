@@ -82,7 +82,7 @@ export const styled = {
   hookSeconds: 1.6,
   closingSeconds: 1.5,
   /** The ranking ends on a question, because people love to disagree. The pick is made to be sent on. */
-  closing: { ranking: 'Wrong order?', pick: 'Now ask your group chat' },
+  closing: { ranking: "What's your number 1?", pick: 'Send your answers' },
   /** How long the small wordmark is on screen at the end. */
   wordmarkSeconds: 1,
 } as const;
