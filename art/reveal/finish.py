@@ -3,7 +3,7 @@
     python art/reveal/finish.py out/train assets/reveal/train.mp4
 
 Every clip opens and closes on the same picture, "the pass": a dark flank with one soft streak of
-warm light. The last frames of a clip settle into it and the first frames slide out of it to the
+bone light. The last frames of a clip settle into it and the first frames slide out of it to the
 right, so any clip can follow any other and the cut cannot be seen. Fine grain is added so the
 dark has no bands, and the clip is written as 10-bit HEVC with no sound."""
 
@@ -20,10 +20,10 @@ CLEAR = 11  # frames over which the pass slides away
 
 
 # The pass, as colours down the frame from top (0) to bottom (1). It is modelled on what the train's
-# own last frame becomes when it is smeared sideways: a band of warm window light high in the frame,
+# own last frame becomes when it is smeared sideways: a band of bone window light high in the frame,
 # the dark flank below it, and the faintest line of tide where the stripe runs.
-PASS = [(0.00, 0.32, 0.28, 0.21), (0.04, 0.64, 0.56, 0.42), (0.12, 0.82, 0.72, 0.54), (0.20, 0.76, 0.66, 0.49), (0.26, 0.43, 0.37, 0.28),
-        (0.34, 0.20, 0.175, 0.14), (0.42, 0.085, 0.085, 0.08), (0.50, 0.045, 0.052, 0.056), (0.56, 0.04, 0.075, 0.095),
+PASS = [(0.00, 0.32, 0.305, 0.275), (0.04, 0.64, 0.61, 0.55), (0.12, 0.84, 0.80, 0.72), (0.20, 0.78, 0.74, 0.67), (0.26, 0.43, 0.41, 0.37),
+        (0.34, 0.20, 0.19, 0.175), (0.42, 0.085, 0.085, 0.08), (0.50, 0.045, 0.052, 0.056), (0.56, 0.04, 0.075, 0.095),
         (0.60, 0.042, 0.052, 0.057), (0.80, 0.036, 0.044, 0.048), (1.00, 0.028, 0.036, 0.04)]
 
 

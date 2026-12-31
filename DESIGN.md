@@ -121,7 +121,7 @@ atmosphere. Places been are bone lights, places wanted are rings, each current h
 home is a smaller, open tide ring with "Lived in" and the city beside it, also only for the owner. Routes are true
 great circles lifted off the surface. It moves 1 to 1 with the finger and coasts when released (friction 0.955 per frame).
 
-**Vehicles.** The reveal plays a film of each way of travelling in a plan: a train, a boat, someone walking. They are made
+**Vehicles.** The reveal plays a film of each way of travelling in a plan: a train, a boat, a plane, someone walking. They are made
 in Blender and played as video (`art/reveal/`). They are hyperrealistic: every shot should pass for footage from a cinema
 camera on a real night, in one dark world shared by every shot. If it looks like a render, a game or a product mock-up, it
 is not finished.
@@ -132,16 +132,19 @@ is not finished.
   it, and dirt, water and scratches where they would really gather. Perfectly clean is what gives 3D away
 - A real place: lit and reflected by a captured night sky as well as our own lamps, on true ground (wet stone, ballast,
   moving water), with thin mist or fine rain where it fits
-- Real light: lamps with real sizes, colours and falloff. A cool edge in tide, warm windows and headlamps. No fake glows,
-  gradients, neon or added lens flares
+- Real light: lamps with real sizes and falloff, in the Black scheme's own colours. The night is the app's black, the
+  edge light and the air are sea fog (tide), and every lit window and lamp is bone. A navigation lamp keeps its real red
+  or green, small and quiet. No fake glows, gradients, neon or added lens flares
 - A real camera: full-frame lens, shallow focus pulled with the subject, natural motion blur, slight movement, fine grain.
   Low and close, slow and heavy. The vehicle fills half to two thirds of the screen
 - Colour: bone, graphite, steel and glass, with tide as the only hint. No real company's logo, livery or name, and no
   recognisable copy of a branded design. Any lettering is invented numbers and plain figures
 - People only from the waist down, so never a face
-- Every clip opens and closes on the same picture, the pass: near-black with one soft streak of warm light. Everything
+- Every clip opens and closes on the same picture, the pass: near-black with one soft streak of bone light. Everything
   travels left to right
-- Clips are opaque, silent, 10-bit, and carry fine grain so the dark has no bands
+- Clips are opaque, silent, 10-bit, and carry fine grain so the dark has no bands. One grade (`scheme` in
+  `art/reveal/finish.py`) settles every clip's dark on bg and holds its colours to tide and bone, so the film melts into
+  the screen round it
 
 On the reveal's screen the film has the middle, a small dark map has the top fifth and melts into black, and the plan's
 words sit at the bottom on plain dark ground. The words are set as a timetable: the time in B612 Mono, the place in
@@ -258,9 +261,9 @@ network via the FOSSGIS routing server. Earth imagery: NASA Earth Observatory (B
 (MIT). Fonts: Newsreader (OFL), Inter (OFL), B612 Mono (OFL).
 
 The reveal's films are lit and surfaced with free CC0 assets from Poly Haven (polyhaven.com). Night skies: Kloppenheim 04
-(Greg Zaal), Shark Rock Pier (Jenelle van Heerden). Materials: Gravel Stones and Rusty Metal 04 (Amal Kumar), Concrete Floor
+(Greg Zaal), Kloppenheim 02 Pure Sky (Greg Zaal, Jarod Guest), Shark Rock Pier (Jenelle van Heerden). Materials: Gravel Stones and Rusty Metal 04 (Amal Kumar), Concrete Floor
 Worn 001 (Dimitrios Savva, Rico Cilliers), Asphalt 02 (Rob Tuytel), Forest Ground 04 (Rob Tuytel, Rico Cilliers), Denim
-Fabric 05 (colormass, Rico Cilliers). The train, ferry, track and overhead line are our own models. Lettering on the train
+Fabric 05 (colormass, Rico Cilliers). The train, ferry, airliner, track and overhead line are our own models. Lettering on the train
 is set in B612 Mono.
 
 Photographs are from Wikimedia Commons. Each was cropped and resized.
