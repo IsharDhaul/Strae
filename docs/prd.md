@@ -221,7 +221,7 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 
 The app opens on the globe, already turning. Nothing is asked until the person taps Get started.
 
-1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26).
+1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26). "I have an account" opens the same sheet, titled Sign in: someone coming back has to use the way they joined with.
 2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
 3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
 4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20). A second current home, such as a college city, can be added. The photo import also asks about places the user seems to have lived.
@@ -1425,6 +1425,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
+| 2026-12-30 | "I have an account" opens the same four ways in as signing up, where it went straight to the phone number (section 6.2) |
 | 2026-12-30 | **The reveal as a film of vehicles is paused and hidden.** The reveal is now a short animation that brings someone to their itinerary: quick from place to place, about six seconds for the sample trip, with a point that never moves at one even speed. Both earlier map versions are gone. The film's scripts are kept in `art/reveal/` (section 6.3, R38) |
 | 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |
 | 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |

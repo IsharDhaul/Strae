@@ -23,7 +23,7 @@ import type { ToastMessage } from '@/components/clip/toast';
 import { TripsList } from '@/components/clip/trips-list';
 import { failureWords } from '@/components/clip/words';
 import { pageOf } from '@/components/place/subject';
-import { NewTripSheet } from '@/components/trips/new-trip-sheet';
+import { NewTripSheet, tripAfterBuild } from '@/components/trips/new-trip-sheet';
 import { colors } from '@/constants/colors';
 import { size } from '@/constants/layout';
 import { report } from '@/lib/data/account';
@@ -331,7 +331,7 @@ export function ClipFeed({ source, isShown = true, startClipId, bottomSpace, sho
         onSaved={(tripId, opensTrip) => {
           afterNewTrip.current = () => {
             router.navigate('/trips');
-            if (opensTrip) router.push({ pathname: '/trips/[trip]', params: { trip: tripId } });
+            if (opensTrip) router.push(tripAfterBuild(tripId));
           };
           setNewTripClipId(null);
         }}

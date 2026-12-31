@@ -13,7 +13,7 @@ type Draft = {
   sentAt: number;
   suggestedName: string;
   birthDate: Day | null;
-  /** The sign-up sheet shows the terms. "I have an account" goes past it */
+  /** The sheet with the ways in shows the terms. Anyone who reaches a code screen another way has not seen them */
   sawTerms: boolean;
   /** What the photo import found, oldest first, with any changes made in the review */
   trips: FoundTrip[];

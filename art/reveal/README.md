@@ -33,7 +33,7 @@ python art/reveal/render.py --out out
 python art/reveal/finish.py out/train assets/reveal/train.mp4
 ```
 
-On GitHub: the workflow "Render the reveal" runs only for a branch named `ishar/reveal-redo`, so make a branch with that name (or change the name in `.github/workflows/reveal-render.yml`), change `art/reveal/render-list.json` on it and push. The workflow "Render the reveal" shares the frames between at most 12 machines and keeps the pictures for five days. Fetch them with `gh run download <run id>`. To carry on after a stop, list only the missing frames and push again.
+On GitHub: the workflow "Render the reveal" runs only for the branch `ishar/reveal-redo`. Use a branch with that name (or change the name in `.github/workflows/reveal-render.yml`), change `art/reveal/render-list.json` on it and push. The workflow "Render the reveal" shares the frames between at most 12 machines and keeps the pictures for five days. Fetch them with `gh run download <run id>`. To carry on after a stop, list only the missing frames and push again.
 
 On a Mac with Blender installed, in place of the first two lines: `/Applications/Blender.app/Contents/MacOS/Blender -b -P art/reveal/render.py -- --out out`.
 

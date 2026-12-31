@@ -31,6 +31,13 @@ import { createInvite, createTrip, getLikedClipCount, getTrip, getWantToGo, upda
 import { today } from '@/lib/dates';
 import type { City, Day, NewTrip, Person, StartsFrom, Trip, TripDates, WantToGo } from '@/lib/shapes';
 
+/**
+ * Where "Build the plan" goes: the new trip. Until the planner exists (C8) there is no plan to show,
+ * and the trip says so once (`asked`), so the button never passes for one that worked.
+ */
+export const tripAfterBuild = (tripId: string) =>
+  ({ pathname: '/trips/[trip]', params: { trip: tripId, asked: 'plan' } }) as const;
+
 export const startKinds = ['nothing', 'clip', 'city', 'want-to-go', 'draft'] as const;
 /** `id` is the clip, the city, the Want to go entry or the trip. */
 export type Start = { from: (typeof startKinds)[number]; id: string };

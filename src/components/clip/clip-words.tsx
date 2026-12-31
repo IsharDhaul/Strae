@@ -8,6 +8,7 @@ import { clipLayout } from '@/components/clip/clip-layout';
 import type { ClipActions } from '@/components/clip/clip-page';
 import { StraeBadge } from '@/components/clip/strae-badge';
 import { locationOf } from '@/components/clip/words';
+import { pageOf } from '@/components/place/subject';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
@@ -99,7 +100,12 @@ export function ClipWords({ clip, actions, isOpen, onToggle }: ClipWordsProps) {
         accessibilityLabel={locationOf(clip)}
         disabled={!firstPlace}
         hitSlop={{ top: space.s4, bottom: space.s16, right: space.s16 }}
-        onPress={() => router.push({ pathname: '/place/[place]', params: { place: firstPlace.id } })}
+        onPress={() => {
+          // The clip already holds the place, so its page opens with the name and photo in hand.
+          const { href, remember } = pageOf({ kind: 'place', place: firstPlace });
+          remember();
+          router.push(href);
+        }}
         // Without a place there is nothing to open, but it is still true, so it doesn't dim.
         style={styles.location}>
         <MapPin size={clipLayout.locationIcon} color={colors.ink2} weight="fill" />
