@@ -65,7 +65,7 @@ def scheme(picture: np.ndarray) -> np.ndarray:
     light = np.clip((luma - 0.5) / 0.4, 0.0, 1.0)
     light = light * light * (3.0 - 2.0 * light)
     fog, bone = luma * (SEA_FOG / (SEA_FOG @ weights)), luma * (BONE / (BONE @ weights))
-    out = picture + (fog - picture) * 0.6 * (1.0 - warmth) * (1.0 - light) + (bone - picture) * 0.85 * light
+    out = picture + (fog - picture) * 0.8 * (1.0 - warmth) * (1.0 - light) + (bone - picture) * 0.85 * light
     # Colours outside the scheme, a green or red navigation lamp and what it throws on wet steel, are kept but quietened.
     stray = np.maximum((picture[..., 1:2] - np.maximum(picture[..., :1], picture[..., 2:])) * 3.0, (picture[..., :1] - 1.35 * picture[..., 1:2]) * 2.0)
     stray = np.clip(stray / (luma + 0.04), 0.0, 1.0)
