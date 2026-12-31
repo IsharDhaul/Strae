@@ -24,38 +24,46 @@ const SIGHT_TYPES = 'Q811979 Q33506 Q22698 Q1107656 Q839954 Q174782 Q570116 Q400
 // Their pin could be anywhere, and other places carry their name.
 const AREA_TYPES = 'Q486972 Q56061 Q123705 Q23442 Q4022 Q12284 Q34442 Q55488';
 
-const work = new URL('./work/', import.meta.url);
-const checked = new URL('./checked/', work);
-const files = existsSync(work) ? readdirSync(work).filter((file) => file.endsWith('.json')) : [];
-if (files.length === 0) throw new Error('Nothing to check yet. Run "npm run places" first.');
-mkdirSync(checked, { recursive: true });
-const reviewedFile = new URL('./wrong-copies.json', import.meta.url);
-const reviewed: ReviewedCopy[] = existsSync(reviewedFile) ? JSON.parse(readFileSync(reviewedFile, 'utf8')) : [];
-if (reviewed.length === 0) console.warn('No places/wrong-copies.json, so only the automatic check runs.');
+type Setup = {
+  work: URL;
+  reviewed: ReviewedCopy[];
+  fetch: typeof fetch;
+  log: (line: string) => void;
+  warn: (line: string) => void;
+};
 
-for (const file of files) {
-  const { release, area, places }: { release: string; area: Area; places: Place[] } = JSON.parse(
-    readFileSync(new URL(file, work), 'utf8'),
-  );
-  const sights = await famousSights(area);
-  const count = sights.filter((sight) => sight.isSight).length;
-  if (count === 0) throw new Error(`Wikidata returned no sights for ${area.name}`);
-  const automatic = fixSights(places, sights);
-  const byHand = applyReviewed(automatic.places, reviewed, sights);
-  const fixed = { places: byHand.places, changes: [...automatic.changes, ...byHand.changes] };
-  const missing = missingLandmarks(fixed.places, area);
-  if (missing.length > 0) throw new Error(`${area.name} lost its landmarks: ${missing.join(', ')}`);
-  writeFileSync(
-    new URL(file, checked),
-    JSON.stringify({ release, area, changes: fixed.changes, places: fixed.places }, null, 1) + '\n',
-  );
-  const moved = fixed.changes.filter((change) => change.action === 'moved').length;
-  console.log(`${area.name}: ${count} sights, moved ${moved}, removed ${fixed.changes.length - moved}`);
+/** Checks every area in the work folder, one after another. */
+export async function checkSights({ work, reviewed, fetch, log, warn }: Setup): Promise<void> {
+  const checked = new URL('./checked/', work);
+  const files = existsSync(work) ? readdirSync(work).filter((file) => file.endsWith('.json')) : [];
+  if (files.length === 0) throw new Error('Nothing to check yet. Run "npm run places" first.');
+  mkdirSync(checked, { recursive: true });
+
+  for (const file of files) {
+    const { release, area, places }: { release: string; area: Area; places: Place[] } = JSON.parse(
+      readFileSync(new URL(file, work), 'utf8'),
+    );
+    const sights = await famousSights(area, fetch);
+    const count = sights.filter((sight) => sight.isSight).length;
+    // A small area may have nothing that famous. A failed question throws before this.
+    if (count === 0) warn(`${area.name}: Wikidata has no famous sights here, so the automatic check changes nothing.`);
+    const automatic = fixSights(places, sights);
+    const byHand = applyReviewed(automatic.places, reviewed, sights);
+    const fixed = { places: byHand.places, changes: [...automatic.changes, ...byHand.changes] };
+    const missing = missingLandmarks(fixed.places, area);
+    if (missing.length > 0) throw new Error(`${area.name} lost its landmarks: ${missing.join(', ')}`);
+    writeFileSync(
+      new URL(file, checked),
+      JSON.stringify({ release, area, changes: fixed.changes, places: fixed.places }, null, 1) + '\n',
+    );
+    const moved = fixed.changes.filter((change) => change.action === 'moved').length;
+    log(`${area.name}: ${count} sights, moved ${moved}, removed ${fixed.changes.length - moved}`);
+  }
 }
 
-async function famousSights(area: Area): Promise<FamousSight[]> {
+async function famousSights(area: Area, fetcher: typeof fetch): Promise<FamousSight[]> {
   const languages = LANGUAGES.map((language) => `"${language}"`).join(', ');
-  const rows = await askWikidata(`
+  const rows = await askWikidata(fetcher, `
     SELECT ?item ?point ?sitelinks (SAMPLE(?english) AS ?englishName)
       (GROUP_CONCAT(DISTINCT ?type; separator=" ") AS ?types)
       (GROUP_CONCAT(DISTINCT ?name; separator="\\t") AS ?names)
@@ -76,9 +84,11 @@ async function famousSights(area: Area): Promise<FamousSight[]> {
       UNION
       { ?item skos:altLabel ?alias. FILTER(LANG(?alias) IN (${languages})) }
     } GROUP BY ?item ?point ?sitelinks`);
+  // Nothing to ask the types of.
+  if (rows.length === 0) return [];
 
   const typesOf = (row: Row) => split(row.types, ' ').map(lastPart);
-  const sightTypes = await typesUnder(rows.flatMap(typesOf));
+  const sightTypes = await typesUnder(fetcher, rows.flatMap(typesOf));
 
   const sights = new Map<string, FamousSight>();
   for (const row of rows) {
@@ -105,10 +115,10 @@ async function famousSights(area: Area): Promise<FamousSight[]> {
  * Which of these types are kinds of sight, and which are kinds of area. Only looks a few steps
  * up, because Wikidata's longer chains go wrong: they make a castle an administrative area.
  */
-async function typesUnder(types: string[]): Promise<{ sights: Set<string>; areas: Set<string> }> {
+async function typesUnder(fetcher: typeof fetch, types: string[]): Promise<{ sights: Set<string>; areas: Set<string> }> {
   const list = (ids: string[]) => ids.map((id) => `wd:${id}`).join(' ');
   const under = async (parents: string, path: string) => {
-    const rows = await askWikidata(`
+    const rows = await askWikidata(fetcher, `
       SELECT DISTINCT ?type WHERE {
         VALUES ?type { ${list([...new Set(types)])} }
         VALUES ?parent { ${list(parents.split(' '))} }
@@ -122,15 +132,17 @@ async function typesUnder(types: string[]): Promise<{ sights: Set<string>; areas
   };
 }
 
-async function askWikidata(query: string): Promise<Row[]> {
-  const response = await fetch('https://query.wikidata.org/sparql', {
+async function askWikidata(fetcher: typeof fetch, query: string): Promise<Row[]> {
+  const response = await fetcher('https://query.wikidata.org/sparql', {
     method: 'POST',
     headers: { Accept: 'application/sparql-results+json', 'User-Agent': 'places-import/1.0' },
     body: new URLSearchParams({ query }),
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) throw new Error(`Wikidata did not answer: ${response.status}`);
-  const result = (await response.json()) as { results: { bindings: Row[] } };
+  const result = (await response.json()) as { results?: { bindings?: Row[] } };
+  // Without the list, an empty answer would look like an area with no sights.
+  if (!Array.isArray(result.results?.bindings)) throw new Error('Wikidata sent an answer without results');
   return result.results.bindings;
 }
 
@@ -140,4 +152,11 @@ function split(cell: { value: string } | undefined, separator: string): string[]
 
 function lastPart(link: string): string {
   return link.split('/').at(-1)!;
+}
+
+if (import.meta.main) {
+  const reviewedFile = new URL('./wrong-copies.json', import.meta.url);
+  const reviewed: ReviewedCopy[] = existsSync(reviewedFile) ? JSON.parse(readFileSync(reviewedFile, 'utf8')) : [];
+  if (reviewed.length === 0) console.warn('No places/wrong-copies.json, so only the automatic check runs.');
+  await checkSights({ work: new URL('./work/', import.meta.url), reviewed, fetch, log: console.log, warn: console.warn });
 }
