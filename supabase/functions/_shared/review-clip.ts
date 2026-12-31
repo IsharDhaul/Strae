@@ -19,7 +19,10 @@ export type QueueClip = {
   licenseVersion: string | null;
   /** A username. Null on our own shorts. */
   uploader: string | null;
-  /** `words` come from the script, so they can include a shot that was left out of the video. */
+  /**
+   * `words` are the script's only, never a full list of what is on screen. A shot left out of the video is still
+   * in them. The words the video template adds are not, such as the switch's lines, a ranking's numbers and the city.
+   */
   short: { words: string[]; footage: { author: string; url: string; checkByEye: boolean }[]; music: string | null } | null;
   /** Null when the clip has no video. They end after `secondsLeft`. */
   links: { video: string; picture: string } | null;
