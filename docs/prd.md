@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 30, 2026 · **Status:** in development
+**Last updated:** December 31, 2026 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -522,6 +522,7 @@ Section 11 covers how Strae shorts are made.
 
 - ID and residence check, then a "Local creator" badge
 - Subtitles generated and reviewed by the creator
+- **Idea for later, not agreed yet:** local creators could suggest good small places that are missing from our place list, and a person would check each one before it is added
 
 ### R18 · Trust and safety · *Phase 1, completed later*
 
@@ -1424,6 +1425,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | Noted an idea for later, not agreed: local creators could suggest places missing from our list (R16) |
 | 2026-12-31 | Strae shorts: plainer words on screen, new closing lines, and the slow reveal shows the city's name on its last picture (section 11) |
 | 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
 | 2026-12-30 | "I have an account" opens the same four ways in as signing up, where it went straight to the phone number (section 6.2) |
