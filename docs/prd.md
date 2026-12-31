@@ -221,7 +221,7 @@ A floating dock with five places, in this order: **Home, Search, plus, Trips, Re
 
 The app opens on the globe, already turning. Nothing is asked until the person taps Get started.
 
-1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26). "I have an account" opens the same sheet, titled Sign in: someone coming back has to use the way they joined with.
+1. **Sign up:** a sheet over the globe with Apple, Google, phone or email. No passwords; phone and email get a six-digit code. Apple and Google must ship together (App Store rule). One line under the buttons links the terms and privacy policy; signing up accepts them, and the acceptance is stored (R26). "I have an account" opens the same sheet, titled Sign in: someone coming back has to use the way they joined with. Back from the phone or email step opens the sheet again, so they can pick another way.
 2. **Birth date:** the system date wheel, with no minimum age shown. Also read Apple's age range when it is available; if the two disagree, use the stricter one. Under 16: a plain stop that doesn't say which age would have worked, and nothing is kept. Ages 16 and 17 see one screen stating their tighter defaults. The wheel has to be turned before Continue works, so nobody is given an age by accident.
 3. **Name and username:** prefilled when Apple or Google supplies a name. The username is checked as it is typed. There is no Back here, because the account exists by now and its birth date can't be changed.
 4. **Home:** one search field. The globe turns to the city, and the screen says the privacy rule: home is never shown, and nothing within 50 miles of it is counted (rule 20). A second current home, such as a college city, can be added. The photo import also asks about places the user seems to have lived.
@@ -1452,6 +1452,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | Back from the phone or email step of sign-up opens the four ways in again, not the bare Welcome screen (section 6.2). Asked for by Alex |
 | 2026-12-31 | The review queue is built as a page on the reviewer's own computer. It shows every word of a short's video, and Approve waits until the whole video has played. Deleting a short's working files moves from publishing to the nightly run (section 11) |
 | 2026-12-31 | New function `review-clip` for the review queue (section 14). An upload can't be approved while its license is only for sample terms, and a clip that names a nightlife place can't be approved as showing none |
 | 2026-12-31 | **Rule 9 changed: animated shorts are allowed.** Clearly drawn, labeled "Made with AI", and never realistic AI video. Three formats (section 11), the label and credits (6.8, R25), and at most half of the Strae shorts in the feed (section 8). Also brought "Where the repo stands" (section 5), what is built in section 11 and the tests in section 16 up to date |
