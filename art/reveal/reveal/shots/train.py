@@ -33,15 +33,15 @@ def _lamp(name, kind, at, energy, colour, size=0.2, aim=None, spot=None):
 def build(width=590, height=1000, samples=48, view=None, cars=6, mist=True, rain=True, **_):
     scene = common.empty_scene()
     common.renderer(scene, width, height, samples)
-    common.sky(scene, assets.sky("kloppenheim_04", "4k" if width > 500 else "2k"), strength=0.22, turn=205, tint=(0.62, 0.8, 1.0))
+    common.sky(scene, assets.sky("kloppenheim_04", "4k" if width > 500 else "2k"), strength=0.11, turn=205, tint=materials.FOG)
     track.build()
     engine = train.build(cars=cars)
 
-    # Yard lamps on tall masts beyond the far track give the cool edge; one sodium lamp far up the line gives depth.
-    head = materials.light("Lamp head", (0.62, 0.8, 1.0), 260.0)
+    # Yard lamps on tall masts beyond the far track give the cool edge; one bone-white lamp far up the line gives depth.
+    head = materials.light("Lamp head", materials.COOL, 260.0)
     pole = materials.metal("Lamp pole", (0.5, 0.52, 0.55), 0.5, brushed=False, dust=0.3)
     for x in (-58.0, 14.0, 86.0):
-        lamp = _lamp("Yard lamp", "SPOT", (x, 13.5, 10.9), 15000, (0.62, 0.8, 1.0), 0.25, aim=(x - 6, 1.0, 0.0), spot=115)
+        lamp = _lamp("Yard lamp", "SPOT", (x, 13.5, 10.9), 15000, materials.COOL, 0.25, aim=(x - 6, 1.0, 0.0), spot=115)
         # The cone a lamp throws in mist is faint to the eye, and the lamp head itself is what shows.
         lamp.data.volume_factor = 0.2
         mesh.pipe("Lamp pole", [(x, 14.0, -0.8), (x, 14.0, 11.2), (x - 0.2, 13.4, 11.25)], 0.07, material=pole)
@@ -49,16 +49,22 @@ def build(width=590, height=1000, samples=48, view=None, cars=6, mist=True, rain
     # On the near side, two lamps behind the camera rake the train's flank, so its paint and glass have something to answer.
     for x in (26.0, -46.0):
         # In the film they are dimmed, so the flank going by is dark between its lit windows.
-        lamp = _lamp("Path lamp", "SPOT", (x, -10.5, 7.8), 9000 if view else 2800, (0.7, 0.86, 1.0), 0.3, aim=(x - 10, -1.0, 1.5), spot=110)
+        lamp = _lamp("Path lamp", "SPOT", (x, -10.5, 7.8), 9000 if view else 2800, materials.COOL, 0.3, aim=(x - 10, -1.0, 1.5), spot=110)
         lamp.data.volume_factor = 0.15
         mesh.pipe("Lamp pole", [(x, -11.0, -0.8), (x, -11.0, 8.0), (x - 0.15, -10.5, 8.05)], 0.06, material=pole)
         mesh.box("Lamp head", (0.45, 0.2, 0.03), (x - 0.15, -10.5, 7.96), 0.0, material=head)
-    far = _lamp("Far lamp", "POINT", (-190.0, -9.0, 7.5), 9000, (1.0, 0.62, 0.3), 0.3)
+    far = _lamp("Far lamp", "POINT", (-190.0, -9.0, 7.5), 9000, (1.0, 0.92, 0.8), 0.3)
     far.data.volume_factor = 0.3
 
-    weather.mist(scene, (-320.0, -40.0, -1.0), (140.0, 50.0, 30.0), density=(0.004 if view is None else 0.0028) if mist else 0.0)
+    weather.mist(scene, (-320.0, -40.0, -1.0), (140.0, 50.0, 30.0), density=(0.003 if view is None else 0.0024) if mist else 0.0)
     if rain:
         weather.rain(scene, (-30.0, -8.0, -0.8), (16.0, 6.0, 7.5), drops=60000)
+    # The one hint of colour: a sea-fog edge from high on the far side, so the roof line and the nose catch it
+    # and the flank that passes the camera stays dark.
+    edge = _lamp("Edge light", "AREA", (0.0, 0.0, 0.0), 0.0, materials.COOL, 1.0)
+    edge.data.type = "SUN"
+    edge.data.energy, edge.data.angle = 0.5, math.radians(3.0)
+    edge.rotation_euler = Vector((-40.0, -40.0, -55.0)).to_track_quat("-Z", "Y").to_euler()
     common.lens(scene)
 
     cam = common.camera(scene)

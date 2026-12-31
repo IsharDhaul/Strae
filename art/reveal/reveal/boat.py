@@ -103,11 +103,12 @@ def build(parent=None):
             mesh.pipe("Stanchion", [(x, y, zz), (x, y, zz + 1.05)], 0.016, material=steel, parent=root)
     mesh.pipe("Mast", [(-9.0, 0, DECK + cabin_h + 2.1), (-9.0, 0, DECK + cabin_h + 4.6)], 0.05, material=steel, parent=root)
 
-    # Navigation lamps: white at the masthead, green to starboard, red to port.
+    # Navigation lamps: white at the masthead, green to starboard, red to port. The side lamps are kept
+    # small and dim: they are what a real boat shows, and the night stays black and sea fog round them.
     for at, colour in (((-9.0, 0, DECK + cabin_h + 4.65), (1.0, 0.95, 0.85)), ((-8.2, -1.95, DECK + cabin_h + 1.95), (0.1, 1.0, 0.4)), ((-8.2, 1.95, DECK + cabin_h + 1.95), (1.0, 0.05, 0.03))):
-        mesh.lathe("Lamp", [(0.0, -0.05), (0.05, -0.05), (0.05, 0.05), (0.0, 0.05)], at, "Z", 16, material=m.light("Navigation lamp", colour, 45.0), parent=root)
+        mesh.lathe("Lamp", [(0.0, -0.05), (0.05, -0.05), (0.05, 0.05), (0.0, 0.05)], at, "Z", 16, material=m.light("Navigation lamp", colour, 45.0 if at[1] == 0 else 12.0), parent=root)
         point = bpy.data.lights.new("Navigation light", "POINT")
-        point.energy, point.color, point.shadow_soft_size = 10, colour, 0.05
+        point.energy, point.color, point.shadow_soft_size = 10 if at[1] == 0 else 1.5, colour, 0.05
         holder = bpy.data.objects.new("Navigation light", point)
         mesh.link(holder, root)
         holder.location = at

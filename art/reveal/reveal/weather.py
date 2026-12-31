@@ -8,7 +8,7 @@ import bpy
 from reveal import materials, mesh
 
 
-def mist(scene, low, high, density=0.006, lean=0.55, colour=(0.8, 0.88, 1.0)):
+def mist(scene, low, high, density=0.006, lean=0.55, colour=(0.78, 0.9, 0.98)):
     """Air that scatters a little light, so lamps throw visible beams and the distance fades."""
     size = tuple(h - l for l, h in zip(low, high))
     middle = tuple((l + h) / 2 for l, h in zip(low, high))

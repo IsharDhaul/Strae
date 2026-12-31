@@ -50,6 +50,31 @@ def _ease(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
+BLACK = np.array([11, 12, 14], np.float32) / 255.0  # the app's own black (DESIGN.md, bg)
+SEA_FOG = np.array([143, 180, 200], np.float32) / 255.0  # tide, the one hint colour
+BONE = np.array([236, 230, 216], np.float32) / 255.0  # ink: every lit window and lamp
+
+
+def scheme(picture: np.ndarray) -> np.ndarray:
+    """Holds every shot to the Black scheme: the dark settles on the app's own black, cool tones are
+    drawn toward sea fog, lights come up in bone, and warm lamplight keeps its colour. One grade for
+    every clip, so the train, the boat and the plane share one night."""
+    weights = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    luma = (picture @ weights)[..., None]
+    warmth = np.clip((picture[..., :1] - picture[..., 2:]) / (luma + 0.04) * 1.6, 0.0, 1.0)
+    light = np.clip((luma - 0.5) / 0.4, 0.0, 1.0)
+    light = light * light * (3.0 - 2.0 * light)
+    fog, bone = luma * (SEA_FOG / (SEA_FOG @ weights)), luma * (BONE / (BONE @ weights))
+    out = picture + (fog - picture) * 0.6 * (1.0 - warmth) * (1.0 - light) + (bone - picture) * 0.85 * light
+    # Colours outside the scheme, a green or red navigation lamp and what it throws on wet steel, are kept but quietened.
+    stray = np.maximum((picture[..., 1:2] - np.maximum(picture[..., :1], picture[..., 2:])) * 3.0, (picture[..., :1] - 1.35 * picture[..., 1:2]) * 2.0)
+    stray = np.clip(stray / (luma + 0.04), 0.0, 1.0)
+    out = out + ((out @ weights)[..., None] * (SEA_FOG / (SEA_FOG @ weights)) - out) * 0.65 * stray
+    # A little more weight in the shadows, then lift the floor to the app's black so the film melts into the screen.
+    out = np.clip(out, 0.0, 1.0) ** 1.18
+    return BLACK + out * (1.0 - BLACK)
+
+
 def grain(picture: np.ndarray, frame: int, amount: float = 0.014) -> np.ndarray:
     """Fine film grain, strongest in the mid-tones and different on every frame."""
     rng = np.random.default_rng(1000 + frame)
@@ -88,7 +113,7 @@ def finished(paths: list[Path], opens: bool = True, closes: bool = True):
         if closes and left < SETTLE:
             mix = _ease(1 - left / SETTLE)
             picture = picture * (1 - mix) + plate * mix
-        yield grain(picture, i)
+        yield grain(scheme(picture), i)
 
 
 def encode(frames, path: Path, width: int, height: int, fps: int = FPS, quality: int = 21, codec: str = "hevc") -> None:

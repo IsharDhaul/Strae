@@ -10,6 +10,9 @@ BONE = (0.83, 0.79, 0.69)
 GRAPHITE = (0.028, 0.03, 0.034)
 TIDE = (0.27, 0.46, 0.58)
 WARM = (1.0, 0.72, 0.42)
+# The Black scheme as light: every cool lamp is sea fog (tide), and every sky is drawn toward it.
+COOL = (0.48, 0.79, 1.0)
+FOG = (0.5, 0.74, 0.9)
 
 
 class Graph:

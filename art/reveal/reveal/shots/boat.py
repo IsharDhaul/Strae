@@ -50,7 +50,7 @@ def _water(scene):
 def build(width=590, height=1000, samples=48, view=None, mist=True, **_):
     scene = common.empty_scene()
     common.renderer(scene, width, height, samples)
-    common.sky(scene, assets.sky("shark_rock_pier", "4k" if width > 500 else "2k"), strength=0.26, turn=150, tint=(0.36, 0.6, 1.0))
+    common.sky(scene, assets.sky("shark_rock_pier", "4k" if width > 500 else "2k"), strength=0.1, turn=150, tint=materials.FOG)
     _water(scene)
     ferry = boat.build()
     weather.mist(scene, (-200.0, -80.0, -0.5), (120.0, 80.0, 25.0), density=0.0025 if mist else 0.0)
