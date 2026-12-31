@@ -98,7 +98,8 @@ export async function sendShort(args: string[], { workFolder, placesFolder, env,
   if (!clip) {
     // The upload ID is on the clip before the file is sent, so Mux's message always finds its clip.
     link = await createUploadLink(token);
-    const isMine = await database.addClip({ id, source: 'strae-short', status: 'uploading', city_id: short.cityId, video_upload_id: link.uploadId });
+    // The caption is a draft. Nobody can see it until the reviewer approves the clip with their own version.
+    const isMine = await database.addClip({ id, source: 'strae-short', status: 'uploading', caption: short.caption, city_id: short.cityId, video_upload_id: link.uploadId });
     if (!isMine) throw new ShortsError('Another run is sending this short right now. Wait for it to finish.');
     clip = { status: 'uploading', status_reason: null, video_upload_id: link.uploadId, video_playback_id: null };
     log(`Clip: ${id}`);
@@ -154,7 +155,7 @@ function readShort(workFolder: string, placesFolder: string, shortId: string) {
   if (!fileExists(join(folder, 'final-check.json'))) throw new ShortsError('This short has not passed the final check, so it can\'t be sent.');
 
   const request = readJson<ShortRequest>(join(folder, 'request.json'));
-  const { shotList, places: scriptPlaces, style } = readJson<ScriptResult>(join(folder, 'script.json'));
+  const { shotList, places: scriptPlaces, style, caption } = readJson<ScriptResult>(join(folder, 'script.json'));
   const render = readJson<RenderResult>(join(folder, 'render.json'));
   const { file, credits, track } = render;
   if (!fileExists(join(folder, file))) throw new ShortsError('The finished video is missing from the folder of this short.');
@@ -176,7 +177,7 @@ function readShort(workFolder: string, placesFolder: string, shortId: string) {
   const city = style === 'switch' ? null : (render.cityLabel ?? null);
   const words = shownWords(render.shown, city, checked.cityLabel?.onLast);
   const row: ShortRow = { shot_list: shotList, footage: marked, music_track_id: track.file, music_credit: credits.music, shown_words: words };
-  return { file: join(folder, file), cityId: cityIdFor(request.city, area), areaId: area.id, places: namedPlaces(checked, readJson<CutResult>(join(folder, 'cut.json')), nameOf), row };
+  return { file: join(folder, file), caption: caption ?? '', cityId: cityIdFor(request.city, area), areaId: area.id, places: namedPlaces(checked, readJson<CutResult>(join(folder, 'cut.json')), nameOf), row };
 }
 
 /** Every word on screen in order. The city is drawn above the words of the first shot, or of the last. */
@@ -310,7 +311,7 @@ function openDatabase(env: NodeJS.ProcessEnv, isReal: boolean) {
       return found[0] ?? null;
     },
     /** False if the clip is already there. */
-    async addClip(clip: { id: string; source: 'strae-short'; status: 'uploading'; city_id: number; video_upload_id: string }): Promise<boolean> {
+    async addClip(clip: { id: string; source: 'strae-short'; status: 'uploading'; caption: string; city_id: number; video_upload_id: string }): Promise<boolean> {
       const answer = await ask('save the clip', 'POST', 'clips', clip);
       if (answer.ok) return true;
       const code = await codeOf(answer);
