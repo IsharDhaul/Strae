@@ -10,7 +10,7 @@ import { DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 import { EyeSlash } from 'phosphor-react-native/src/icons/EyeSlash';
 import { UserMinus } from 'phosphor-react-native/src/icons/UserMinus';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClipSheet, SheetRow, SheetRows } from '@/components/clip/clip-sheet';
@@ -41,6 +41,7 @@ type Menu = 'closed' | 'open' | 'leaving';
 
 export function PersonPage({ source, personId }: { source: FriendsSource; personId: string }) {
   const { top, bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const isFocused = useIsFocused();
   const { toast, showToast } = useToast();
   const load = useCallback(() => source.getPerson(personId), [source, personId]);
@@ -83,7 +84,8 @@ export function PersonPage({ source, personId }: { source: FriendsSource; person
           </View>
         ) : (
           <LoadingState>
-            <View style={styles.loading}>
+            {/* Where the photo will sit once the globe above it is drawn. */}
+            <View style={[styles.loading, { marginTop: Math.max(0, width * globeShape.height - avatar.rise - top - size.navButton) }]}>
               <LoadingShape width={avatar.size} height={avatar.size} radius={radius.capsule} />
               <LoadingShape width="65%" height={space.s32} />
               <LoadingShape width="50%" height={space.s16} />
@@ -340,8 +342,6 @@ const styles = StyleSheet.create({
   },
   loading: {
     gap: space.s12,
-    // Where the photo sits once the globe above it is drawn.
-    marginTop: globeShape.height * 393 - avatar.rise - size.navButton,
     paddingHorizontal: screenMargin,
   },
   chip: {
