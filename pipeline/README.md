@@ -215,6 +215,10 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 
 - The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
 - The clip has no caption. The reviewer writes it.
+- The places the short names are saved with the clip, each with the second its first picture starts. Only places the footage check confirmed count, so a place that is only in the script is left out.
+- If the database doesn't have one of those places, the command stops before anything is sent and says which `npm run load` command adds it. That needs the checked places, so run `npm run sights` first if you haven't.
+- Each piece of footage is saved with `checkByEye`, which is true when the final check lists it under `lookAt`. Only the reviewer needs it, and the app never gets it.
+- A short you sent before places and `checkByEye` were saved is still the same short. Send it again while its clip is in review to add them. Once the clip is live, rejected or removed, the command changes nothing.
 - If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
 
 **Don't use `--real` yet.** It sends to the real project, and has to wait until `video-webhook` is deployed there and added in Mux. Before that, Mux has nobody to tell that the video is ready, and the clip stays `uploading` for good.
@@ -244,9 +248,10 @@ It uses the same `.env` settings as `npm run send`, and needs `--real` for the r
 - uploads from a person that have no details after 24 hours
 - clips their uploader deleted while they were reported, or after we removed them, once 30 days have passed and no report is open
 - the video of a clip that `video-webhook` rejected for its length. The clip and its reason stay
+- the video of a short that a person rejected, once the review has set `reviewed_at`. The clip, its reason and its license stay
 - the videos of every deleted clip. The database lists them in `files_to_delete`, however the clip was deleted
 
-A file stays on the list when Mux fails, and for up to an hour when its upload link was still open, because a video could still arrive. Clips a person rejected or removed are left alone. So is any video at Mux that our database doesn't know, because private copies and the real project can share one Mux account. For the same reason, `npm run db -- db reset` forgets your private copy's videos: delete those clips and run this first.
+A file stays on the list when Mux fails, and for up to an hour when its upload link was still open, because a video could still arrive. Uploads from people that a person rejected are left alone, and so are removed clips. So is any video at Mux that our database doesn't know, because private copies and the real project can share one Mux account. For the same reason, `npm run db -- db reset` forgets your private copy's videos: delete those clips and run this first.
 
 ## Files in `shorts/`
 
