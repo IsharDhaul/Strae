@@ -65,6 +65,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Blocked by:** nothing
 
 ## Alex: shared backend
+- **Photos on past trips, 31 December:** the box beside each past trip on Trips shows a photo from that trip, or a camera when there is none. Tapping it, or "Change trip photo" on the trip's page, picks another. Photos stay on the phone. The rows and picking a photo were tried in a browser with made-up trips. **Not tried on an iPhone:** the photo found by itself, cropping, removing a photo, and the photo still being there after a restart. **Ishar:** this touches `trip-rows.tsx`, Trips and the past trip page, and the mock doesn't draw it, so please look
 - **Bug fixes, 28 December:** a trip no longer disappears for some hours after it ends, a lost connection no longer makes a trip twice, dates added later fill in the usual budget, and city search takes nicknames and extra spaces. Tested by running the app's code against a stand-in for the server, not on an iPhone. **Ishar:** this touches New trip, the trip rows and the city names. `createTrip` now needs an `id`, and `countdownTo` can take the last day too. Home's next trip (S3) should pass it, or a trip that just ended reads "Now" there
 
 - **Doing now:** F2 (every Phase 1 table) is finished. The tables and access rules are in the real Supabase project. They match the private copy we tested, and signed-out visitors are refused. Please read [the table list](tables.md). If something looks wrong, say so and a new migration fixes it
