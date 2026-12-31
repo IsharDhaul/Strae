@@ -80,7 +80,8 @@ export function fromLine({ clip, likedBy }: Stop['why'], myId: string | null): s
   return `${from} that ${listed(others.length < likedBy.length ? [...others, 'you'] : others)} liked`;
 }
 
-function listed(names: string[]): string {
+/** "Ana, Ben and you" */
+export function listed(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 

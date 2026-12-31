@@ -1,6 +1,7 @@
 // Where a trip's screens read and change it: our own data functions, or the sample trips.
 
-import { isSample, sampleSource } from '@/components/trip/sample-source';
+import { sampleSource } from '@/components/trip/sample-source';
+import { isSample } from '@/components/trip/sample-trips';
 import {
   createInvite,
   getTrip,

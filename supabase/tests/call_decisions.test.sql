@@ -4,7 +4,7 @@
 begin;
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(42);
 
 -- Sets the sample data aside. The rollback at the end puts it back.
 truncate users, cities, places, clips cascade;
@@ -106,6 +106,26 @@ select pg_temp.sign_in(4);
 select is((select count(*)::int from get_trip_likes(pg_temp.trip())), 2, 'under 18 never sees a nightlife clip');
 select pg_temp.sign_in(5);
 select is_empty('select * from get_trip_likes(pg_temp.trip())', 'and nobody outside the trip sees any');
+
+select pg_temp.be_server();
+update places set kind = 'nightlife' where id in (pg_temp.place(4), pg_temp.place(5));
+-- 5 is in an ordinary clip and in a nightlife one, 4 only in a clip of another city.
+insert into clip_places (clip_id, place_id) values
+  (pg_temp.clip(1), pg_temp.place(3)), (pg_temp.clip(1), pg_temp.place(5)), (pg_temp.clip(2), pg_temp.place(5)),
+  (pg_temp.clip(3), pg_temp.place(4));
+insert into trips (id, owner_id, name, city_id)
+  values ('00000000-0000-4000-8000-0000000011d2', pg_temp.person(1), 'Without 4', 900000001);
+select pg_temp.sign_in(4);
+select results_eq('select liked_by from get_hidden_trip_likes(pg_temp.trip())',
+  $$ values (array[pg_temp.person(1), pg_temp.person(2)]) $$, 'under 18 learns who liked an 18+ place, once, and not which');
+select is_empty($$ select * from get_hidden_trip_likes('00000000-0000-4000-8000-0000000011d2') $$, 'but only on their own trip');
+select pg_temp.sign_in(1);
+select is_empty('select * from get_hidden_trip_likes(pg_temp.trip())', 'an adult has nothing hidden');
+select pg_temp.be_server();
+select ok(not has_function_privilege('anon', 'public.get_hidden_trip_likes(uuid)', 'execute'), 'and signed out it is refused');
+delete from trips where id = '00000000-0000-4000-8000-0000000011d2';
+delete from clip_places;
+update places set kind = 'sight' where kind = 'nightlife';
 
 -- ---------- Reminders ----------
 
