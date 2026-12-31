@@ -4,7 +4,7 @@ The reveal (PRD section 6.3, R38) plays a short film of each way of travelling i
 
 Only finished clips go in the app, in `assets/reveal/`. This folder holds the scripts that make them. No frames, `.blend` files, downloaded materials or reference photographs are kept in the repo.
 
-**Where it stands (30 December 2026):** stage 1, proving the look. The train is modelled and the ferry is roughed out. Nothing is in the app yet.
+**Where it stands (30 December 2026):** stage 1, proving the look, is with Ishar. The train is modelled and the ferry is roughed out. A draft of the train passing into the ferry has been rendered at a small size. Nothing is in the app yet, and `assets/reveal/` does not exist yet.
 
 ## How a clip is made
 
@@ -37,7 +37,7 @@ On a Mac with Blender installed, in place of the first two lines: `/Applications
 
 ## The pass
 
-Every clip begins and ends on the same picture: near-black with one soft streak of warm light. At the end of a shot the vehicle comes so close that its dark side fills the frame and its lit windows smear into that streak. The next clip opens on the identical picture, and the dark side slides away to the right to show the next scene. Because the two pictures are the same, any vehicle can follow any other and the cut can't be seen. Everything travels left to right. Words change inside the pass, never in the middle of a shot.
+Every clip begins and ends on the same picture: a dark flank with one soft streak of warm light high in the frame. At the end of a shot the vehicle comes so close that its dark side fills the frame and its lit windows smear into that streak. The next clip opens on the identical picture, and the dark side slides away to the right to show the next scene. Because the two pictures are the same, any vehicle can follow any other and the cut can't be seen. Everything travels left to right. Words change inside the pass, never in the middle of a shot.
 
 ## Storyboard for the sample trip (about 23 seconds)
 
