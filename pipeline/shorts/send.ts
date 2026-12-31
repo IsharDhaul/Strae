@@ -232,7 +232,12 @@ function stopIfOther(saved: ShortRow, row: ShortRow): void {
 async function saveRecords(database: Database, id: string, row: ShortRow, saved: ShortRow | null, places: ClipPlace[]): Promise<boolean> {
   const isMissing = !saved || !hasMarks(saved);
   if (isMissing) {
-    const there = new Set((await database.findClipPlaces(id)).map(({ place_id }) => place_id));
+    let there = new Set((await database.findClipPlaces(id)).map(({ place_id }) => place_id));
+    if (!saved && there.size > 0) {
+      // Left by a run that stopped before it sent anything. The short may have been made again since.
+      await database.removeClipPlaces(id);
+      there = new Set();
+    }
     const missing = places.filter(({ place_id }) => !there.has(place_id));
     if (missing.length > 0) await database.add('clip_places', missing);
     // Last, because its marks say that the places are saved.
@@ -315,6 +320,9 @@ function openDatabase(env: NodeJS.ProcessEnv, isReal: boolean) {
     findPlaces: (overtureIds: string[]) =>
       rows<{ id: string; overture_id: string }>('look for the places', 'GET', `places?overture_id=in.(${encodeURIComponent(overtureIds.map((one) => `"${one}"`).join(','))})&select=id,overture_id`),
     findClipPlaces: (id: string) => rows<{ place_id: string }>('look for the places of the clip', 'GET', `clip_places?clip_id=eq.${id}&select=place_id`),
+    async removeClipPlaces(id: string): Promise<void> {
+      await rows('take off the places of a stopped run', 'DELETE', `clip_places?clip_id=eq.${id}&select=place_id`);
+    },
     async addMarks(id: string, footage: ShortRow['footage']): Promise<void> {
       await rows('save what to check by eye', 'PATCH', `strae_shorts?clip_id=eq.${id}&select=clip_id`, { footage });
     },

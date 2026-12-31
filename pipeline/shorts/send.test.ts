@@ -174,6 +174,7 @@ function setUp(t: TestContext) {
       for (const row of found) Object.assign(row, JSON.parse(body));
       for (const row of found) world.statuses.add(row.status);
     }
+    if (method === 'DELETE') tables[table] = rows.filter((row) => !found.includes(row));
     const columns = searchParams.get('select')!.split(',');
     return json(found.map((row) => Object.fromEntries(columns.map((column) => [column, row[column]]))));
   }
@@ -470,4 +471,15 @@ test('nothing is added once the clip is live, rejected or removed', async (t) =>
     assert.deepEqual(world.tables, before, status);
     t.mock.restoreAll();
   }
+});
+
+test('a short made again after a run that stopped early keeps no place of the old one', async (t) => {
+  const world = setUp(t);
+  world.stopAt = 'POST strae_shorts';
+  await assert.rejects(world.send());
+  world.stopAt = '';
+  assert.equal(world.tables.clip_places.length, 1);
+  saveJson(join(world.folder, 'footage-check.json'), checkOf([PARK.id, null]));
+  await world.send();
+  assert.deepEqual(world.tables.clip_places.map(({ place_id, at_second }) => [place_id, at_second]), [['our-park', 0]]);
 });
