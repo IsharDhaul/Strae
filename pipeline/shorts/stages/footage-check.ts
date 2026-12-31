@@ -143,12 +143,25 @@ export const footageCheckStage: Stage = {
       }
       const { clip, file, placeConfirmed } = found;
       const keepsWords = place === null || placeConfirmed;
+      if (!keepsWords && (style === 'ranking' || style === 'pick')) {
+        log(`Shot ${index + 1}: no clip is confirmed as ${place.name}, and this style needs words on every shot.`);
+        failed.push(index + 1);
+        continue;
+      }
       gone.add(clipKey(clip));
       log(`Shot ${index + 1}: uses ${clip.credit.url}.`);
       if (!keepsWords) log(`Shot ${index + 1}: no clip is confirmed as ${place.name}, so the shot loses its words.`);
       shots.push({ shot: index + 1, seconds, clip, file, screenText: keepsWords ? screenText : null, placeId: keepsWords ? placeId : null });
     }
 
+    if (style === 'pick') {
+      // Half a question is no question.
+      const partners = failed.map((shot) => (shot % 2 === 1 ? shot + 1 : shot - 1)).filter((shot) => !failed.includes(shot));
+      failed.push(...partners);
+      failed.sort((a, b) => a - b);
+      shots.splice(0, shots.length, ...shots.filter(({ shot }) => !failed.includes(shot)));
+      if (partners.length > 0) log(`Shot ${partners.join(' and shot ')} is left out too, because its other half is.`);
+    }
     if (failed.length > 0) {
       saveJson(join(folder, 'rejected-clips.json'), checks);
       const problem = await problemWithRest(context, tries, shots, checks);
@@ -158,7 +171,7 @@ export const footageCheckStage: Stage = {
       }
       log(`Left out shot ${failed.join(' and shot ')}, because no clip passed. The video goes on with the rest.`);
     }
-    const leftOut = failed.map((shot) => ({ shot, reason: 'no clip passed the footage check' }));
+    const leftOut = failed.map((shot) => ({ shot, reason: style === 'pick' ? 'no clip passed the footage check for it or its other half' : 'no clip passed the footage check' }));
     const cityLabel = cityLabelFor({ shots, checks }, home, sights);
     if (style === 'switch' && cityLabel.text === null) {
       saveJson(join(folder, 'rejected-clips.json'), checks);

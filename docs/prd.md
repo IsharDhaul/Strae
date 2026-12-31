@@ -363,6 +363,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
 - **Pipeline:** uploader trims the clip, picks the places and marks the second each appears → phone saves the trimmed part as a new file without its location or other personal details, and sends nothing if any are left → the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host, then the details → webhook saves the finished video on the clip and marks it `processing` → the clip moves to `in-review` once both its video and its details are in, whichever comes first → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
+- **Deleting a clip:** the uploader can delete their clip at any stage. It leaves the app at once, and its video is then deleted at the video host. A clip with an open report, or one we removed, is hidden from everyone in the app, its uploader included. We keep it and its video until every report on it is closed and 30 days have passed since the uploader deleted it. Until then, it is still listed in the copy of their data. The app never promises that a video is erased right away. The license record always stays, as proof.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
 ### 6.8 Labels
@@ -855,6 +856,8 @@ Every quick clip makes someone want to go to one city, so that they like it or a
 | The switch | Pictures people take for somewhere else, faster and faster, then the city's name as the music drops, then about one picture a second | "This is not Bali", "This is…", then the city. Our code writes them | 6–9, each up to twice |
 | The drop | One quiet picture, then the music drops and the city comes at you, about one picture a second | On the first and the last picture only | 5–8, those in the middle twice |
 | One day | A day in the city from first light to night, like a tiny itinerary | On every picture, each something to do there | 3–6 |
+| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | An opening line that says it is ranked, "3. Rooftops", then "Wrong order?" at the end | 3–5 |
+| This or that | Three quick questions of two pictures each | An opening line, "Up above the towers", "Or down by the water?", then "Now ask your group chat" | 6, or 4 if a pair is left out |
 | The slow reveal | Starts too close to tell where it is, and every picture is wider | On the last picture, and on others if they help | 2–4 |
 
 - **Which style:** the one used longest ago, among those the city has enough clips for. A person can set it with `--style`.
@@ -862,6 +865,7 @@ Every quick clip makes someone want to go to one city, so that they like it or a
 - **One clip can fill two pictures,** at two moments that are at least two seconds apart, with others in between. The footage check looks at the whole part both come from.
 - **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They joke, invite, hint or tease, and never describe the picture.
 - **"This is not Bali"** is the one place a short names without an ID from our `places` table. Claude picks it from a fixed list in our code. The switch is only made if the city itself has the proof the city label needs.
+- **A ranking is our opinion, never a fact.** Its opening line has to have the word "ranked" or "ranking", and "best" and other claims stay banned. Nothing about money may decide an order. Claude ranks what the footage shows, mostly kinds of views. A sight that can't be confirmed is left out, and the numbers count what is left. A person can set how many with `--count`. Without it, the city's footage decides.
 - **Planned:** two styles with a voice, the complaint and the friend. A person reads the lines, and an AI voice is the backup.
 
 Shorts made before styles have 1 to 3 shots and the old end card, and still pass the checks that fit them.
@@ -1011,6 +1015,7 @@ cd pipeline
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>"
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --mood calm   # set the music's mood
 npm run shorts -- --format quick --topic "sunrise by the lake" --city "<city>" --style drop   # set the style
+npm run shorts -- --format quick --topic "views of the city" --city "<city>" --style ranking --count 4   # rank 3 to 5 things
 npm run shorts -- --resume <short-id>     # carry on from the stage that failed
 npm run shorts -- --nightly               # pick topics and fill the queue
 npm test                                  # uses fixtures, needs no keys
@@ -1131,6 +1136,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `create-upload` | Checks the person may post and the clip's claimed length, saves the clip, then returns a one-time upload link |
 | `video-webhook` | Checks the message is from Mux, then saves the finished video on its clip. Rejects an upload outside 5 to 90 seconds. Sends a clip whose details are already in to review |
 | `post_upload` | Saves a clip's caption, city, places, cover, ownership tick and license, and sends it to review if its video is ready. A database function, like `complete_signup` |
+| `delete-upload` | Deletes the person's own clip, then its video. Hides a clip that was reported or removed instead (section 6.7). Someone else's clip and one that doesn't exist get the same answer |
 | `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
@@ -1409,6 +1415,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2026-12-30 | The reveal becomes one continuous film of large, hyperrealistic vehicles, with a small map on top and the plan's words below. It replaces both map versions. Built in stages, and not in the app yet (section 6.3, R38) |
+| 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |
 | 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |
 | 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
 | 2026-12-30 | The reveal redesigned (S18): no cards, icons or bar, words set on the picture, legs to or from Home not travelled, and it ends on the plan's own map. Two versions to compare (section 6.3, R38) |

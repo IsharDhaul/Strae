@@ -58,6 +58,8 @@ Every short has one style, which sets its pictures, its words and its pace. They
 |---|---|---|
 | `switch` | "This is not Bali", "This is…", then the city's name as the music drops, and fast pictures of it | 9 |
 | `drop` | One quiet picture, then the music drops and the pictures come fast | 7 |
+| `ranking` | "Views, ranked by goosebumps", then a countdown to number one, which comes as the music drops, and "Wrong order?" | One more than it ranks: 4 to 6 |
+| `pick` | This or that: three pairs, such as "Up above the towers" and "Or down by the water?", then "Now ask your group chat" | 7 |
 | `day` | A day in the city, from first light to night | 5 |
 | `reveal` | Starts very close, and every picture is wider | 3 |
 
@@ -67,6 +69,14 @@ Every short has one style, which sets its pictures, its words and its pace. They
 npm run shorts -- --format quick --topic "City skyline" --city "New York" --area sample-manhattan --style switch
 ```
 
+**To choose how many things are ranked,** add `--count` with 3, 4 or 5. Without it, the builder ranks as many as the city has clips for:
+
+```sh
+npm run shorts -- --format quick --topic "Views" --city "New York" --area sample-manhattan --style ranking --count 4
+```
+
+- Good topics for a ranking are broad, such as "Views" or "Bridges", because each thing needs its own clip. Claude ranks mostly kinds of views. A sight it names has to be confirmed by the frames, or it is left out and the countdown gets shorter. With fewer than 3 left, the topic is dropped.
+- In `pick`, a pair goes as a whole. If one picture has no clip, the other is left out too, and one pair can be lost.
 - If the city has too few clips for a style you set, the run stops before Claude is paid, and says which styles would fit.
 - What was used is in `shorts/work/used-styles.json`. The numbers are in `config.ts`, and `lib/styles.ts` says which clip is on screen when.
 - The fast styles use a lot of clips, and each clip can't be used again for that city for 30 days. A switch also takes about 16 of our 400 daily Gemini calls, and more when clips fail.
@@ -94,7 +104,7 @@ npm run shorts -- --format quick --topic "City skyline" --city "New York" --area
 - Among Claude's own choices for a shot, clips whose text names the place, and then the city, are looked at first. If a clip passes but nothing proves it is of the city, the builder also looks at the ones left whose text names the city, and uses one if it fits just as well. It is still at most three clips per shot, but a shot can now take up to four more Gemini calls.
 - If a shot names a place, the frames have to confirm that exact place. If no clip does, the shot uses one that fits and loses its words.
 - If a shot has no clip left, it is left out and the video goes on with the others. The topic is dropped if too few shots are left for the style, or no words are left. The switch gets its words from our code, so it needs none. `rejected-clips.json` says why each clip failed. The frames and Gemini's answers are in `checks/`.
-- **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Run one short at a time, because two at once can miscount. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
+- **Gemini's free plan:** Google may train on what we send, and people may read it, so it gets only frames and what the shot needs. Google shows the limits only [in AI Studio](https://aistudio.google.com/rate-limit), so we keep to our own: 6 calls a minute and 400 in 24 hours, set in `config.ts`. Google allowed 500 a day for our model on 28 December 2026. Calls are counted in `~/.strae/gemini-calls.json`, so every copy of the repo on one computer shares one count. Two computers with the same key don't. Shorts in two copies can run at the same time, because each waits for its turn. In one copy, run one at a time, because two at once can pick the same clips or music. If Google says a limit is reached, the run stops and says when to carry on. If you turn on billing, change `plan` in `config.ts` to `paid`, or the spending cap won't count these calls.
 
 **The city label** is the city's name in small letters on the first shot, above Claude's words. Our code adds it, never Claude. It shows only if the first shot in the video has a proof, and more than half of all the clips do. So three clips need the first and one more, and two clips need both. The switch says the city in large letters instead, and needs the same proof. Either of these is a proof:
 
@@ -110,7 +120,7 @@ A short made before this rule keeps its video. If it could have a label now, the
 **The cut** trims and crops each clip to 1080 × 1920 at 30 frames a second, with no sound, and saves it in `build/`. It uses the same part and the same crop that the footage check looked at. The cut refuses a video that would not last 8 to 15 seconds.
 
 - The style sets how long each picture lasts. The cut then listens to the track and moves each cut onto a hit in the music, by at most a fifth of a second (`lib/beats.ts`).
-- The switch and the drop start the track so that it gets loud with the right picture. The run says where in the track it starts, or that the track has no clear drop.
+- The switch, the drop and the ranking start the track so that it gets loud with the right picture. The run says where in the track it starts, or that the track has no clear drop.
 - A fast style shows a clip twice, at two moments at least two seconds apart.
 - A short from before styles has no style in its `script.json`. It keeps its old lengths, its end card and its old look when you resume it.
 
@@ -144,7 +154,7 @@ It only works when you start a short, not with `--resume`.
 
 **To add a track:**
 
-1. Find one on [Pixabay's music page](https://pixabay.com/music/). Choose one without singing. For the switch and the drop, it should start quiet and get loud at once, somewhere from 4 to 80 seconds in. The other styles use the first 8 to 13 seconds.
+1. Find one on [Pixabay's music page](https://pixabay.com/music/). Choose one without singing. For the switch, the drop and the ranking, it should start quiet and get loud at once, somewhere from 4 to 75 seconds in, or from 11 for a ranking. The other styles use the first 8 to 13 seconds.
 2. Download it into `shorts/music/`. Git ignores that folder, so each of us downloads the files, from the links in `music.json`.
 3. Add it to `shorts/music.json`. Copy another entry and change `file` (the exact file name), `title`, `artist`, `url` (the track's page) and `mood`.
 4. Set `inContentId` to `true` if the page says "Content ID Registered", or if you aren't sure. YouTube or Instagram may claim a video with such a track. Our own app has no such check.
@@ -215,10 +225,28 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
   mux webhooks events replay --count 10 --forward-to http://127.0.0.1:54321/functions/v1/video-webhook
   ```
 
-  If it wasn't running, the message is gone. Delete the clip's row (its ID is the first line the command prints) and send the short again. The first video stays in Mux until you delete it on Mux's website.
+  If it wasn't running, the message is gone. Delete the clip's row (its ID is the first line the command prints) and send the short again. `npm run clean -- --delete` then deletes the first video.
 - **Real project:** don't delete anything. Mux tries a message again for a while if `video-webhook` answered with an error, so check that function's logs first.
 
 **If a clip was rejected or removed,** its short can't be sent again, even if you render it again. Make a new short.
+
+## Cleaning up clips
+
+```sh
+npm run clean               # only lists what it would delete
+npm run clean -- --delete   # deletes it
+```
+
+It uses the same `.env` settings as `npm run send`, and needs `--real` for the real project. It is safe to run again, and nothing runs it by itself yet. It deletes:
+
+- uploads from a person that have no details after 24 hours
+- clips their uploader deleted while they were reported, or after we removed them, once 30 days have passed and no report is open
+- the video of a clip that `video-webhook` rejected for its length. The clip and its reason stay
+- the videos of every deleted clip. The database lists them in `files_to_delete`, however the clip was deleted
+
+A file stays on the list when Mux fails, and for up to an hour when its upload link was still open, because a video could still arrive. Clips a person rejected or removed are left alone. So is any video at Mux that our database doesn't know, because private copies and the real project can share one Mux account. For the same reason, `npm run db -- db reset` forgets your private copy's videos: delete those clips and run this first.
+
+## Files in `shorts/`
 
 | File or folder in `shorts/` | What it is |
 |---|---|

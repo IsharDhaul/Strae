@@ -5,6 +5,7 @@
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --area <area-id>
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --mood upbeat
 //   npm run shorts -- --format quick --topic "…" --city "<city>" --style switch
+//   npm run shorts -- --format quick --topic "…" --city "<city>" --style ranking --count 4
 //   npm run shorts -- --resume <short-id>
 
 import { mkdirSync, rmSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { normalizeName } from '../places/clean.ts';
+import { styles } from './config.ts';
 import { printable, ShortsError, TopicDropped } from './lib/errors.ts';
 import { fileExists, readJson, saveJson } from './lib/files.ts';
 import { MOODS } from './lib/music.ts';
@@ -79,6 +81,7 @@ function readRequest(args: string[], { workFolder, now }: Setup): ShortRequest {
   if (options.resume !== undefined) {
     if (options.mood !== undefined) throw new ShortsError('--mood only works when you start a short, not with --resume.');
     if (options.style !== undefined) throw new ShortsError('--style only works when you start a short, not with --resume.');
+    if (options.count !== undefined) throw new ShortsError('--count only works when you start a short, not with --resume.');
     const file = join(workFolder, options.resume, 'request.json');
     if (!/^[a-z0-9-]+$/.test(options.resume) || !fileExists(file)) throw new ShortsError('There is no short with that ID.');
     if (fileExists(join(workFolder, options.resume, DROPPED))) {
@@ -97,7 +100,12 @@ function readRequest(args: string[], { workFolder, now }: Setup): ShortRequest {
   const style = STYLES.find((one) => one === options.style?.trim().toLowerCase()) ?? null;
   if (options.style !== undefined && !style) throw new ShortsError(`--style has to be one of: ${STYLES.join(', ')}.`);
 
-  const request: ShortRequest = { id: newId(topic, workFolder, now), format: 'quick', topic, city, areaId: options.area ?? null, mood, style };
+  const { min, max } = styles.ranking.shots;
+  const count = options.count === undefined ? null : Number(options.count);
+  if (count !== null && style !== 'ranking') throw new ShortsError('--count only works with --style ranking.');
+  if (count !== null && !(Number.isInteger(count) && count >= min && count <= max)) throw new ShortsError(`--count has to be ${min} to ${max}.`);
+
+  const request: ShortRequest = { id: newId(topic, workFolder, now), format: 'quick', topic, city, areaId: options.area ?? null, mood, style, count };
   mkdirSync(join(workFolder, request.id), { recursive: true });
   saveJson(join(workFolder, request.id, 'request.json'), request);
   return request;
@@ -114,6 +122,7 @@ function readOptions(args: string[]) {
         area: { type: 'string' },
         mood: { type: 'string' },
         style: { type: 'string' },
+        count: { type: 'string' },
         resume: { type: 'string' },
       },
     }).values;

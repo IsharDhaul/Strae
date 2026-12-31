@@ -10,6 +10,7 @@ import { scriptModel, styles } from '../config.ts';
 import { SAMPLE_AREA } from '../fixtures/sample-area.ts';
 import { readJson, saveJson } from '../lib/files.ts';
 import { readTracks } from '../lib/music.ts';
+import type { Style } from '../lib/styles.ts';
 import { runShort as run } from '../run.ts';
 import type { ShotList } from '../schema.ts';
 import type { FoundClip } from '../sources/source.ts';
@@ -393,4 +394,74 @@ test('a shot list whose mustShow names the place goes back', async () => {
   const { setup, sent } = setUp([answering(JSON.stringify(draft)), good]);
   await runShort(args, setup);
   assert.match(String(sent[1].body.messages[0].content), /Describe the kind of view instead/);
+});
+
+/** Example scripts. Each line is the words, what the clip shows, and the text a Pixabay clip of it could have. */
+const EXAMPLES: { style: Style; hook: string; lines: [words: string, shows: string, about: string][] }[] = [
+  {
+    style: 'ranking', hook: 'Views, ranked by goosebumps',
+    lines: [
+      ['Streets full of taxis', 'A street with yellow taxis', 'New York, street, taxi, traffic'],
+      ['Park paths in autumn', 'A path under autumn trees', 'Park in autumn. New York, trees, path'],
+      ['Boats under the skyline', 'Boats on a river in front of towers', 'New York, river, boats, skyline'],
+      ['Skylines after dark', 'Lit towers at night', 'Manhattan at night. New York, lights, skyline'],
+      ['Brooklyn Bridge', 'A stone bridge over a river', 'Brooklyn Bridge from above. New York'],
+    ],
+  },
+  {
+    style: 'ranking', hook: 'Ways to see it, ranked',
+    lines: [
+      ['On foot', 'People far away crossing a street', 'New York, street, walking, crossing'],
+      ['From the water', 'A skyline seen from a river', 'New York, river, skyline, boat'],
+      ['Straight down', 'Towers seen from right above', 'Aerial drone. New York, skyscrapers'],
+    ],
+  },
+  {
+    style: 'pick', hook: 'Pick one, no skipping',
+    lines: [
+      ['Up above the towers', 'Towers seen from above', 'Aerial drone. New York, skyscrapers'],
+      ['Or down by the water?', 'A river with a skyline', 'New York, river, skyline'],
+      ['Morning in the park', 'A park path in the morning', 'Park in the morning. New York, trees'],
+      ['Or lights after dark?', 'Lit towers at night', 'Manhattan at night. New York, lights'],
+      ['Walk the bridge', 'A walkway on a bridge', 'Bridge walkway. New York'],
+      ['Or get on a boat?', 'A boat on a river', 'New York, river, boat'],
+    ],
+  },
+];
+/** Reads an example as if Claude had written it. */
+const readExample = ({ style, hook, lines }: { style: Style; hook: string | null; lines: string[][] }, count: number | null = null) => {
+  const clips = lines.map(([, , about], i) => found(String(i), about));
+  const segments = lines.map(([screenText, mustShow], i) => {
+    const placeId = screenText === bridge.name ? bridge.id : null;
+    return { screenText, mustShow, query: `New York view ${i}`, backupQuery: 'New York view', placeId, placesNamed: placeId ? [bridge.name] : [], clips: [i + 1] };
+  });
+  const text = JSON.stringify({ title: 'Views of the city', mood: 'epic', notCity: null, hook, segments });
+  return readAnswer(answering(text), { id: 'x', format: 'quick', city: 'New York' }, style, [bridge], ['epic', 'upbeat'], clips, count).problems.join('; ');
+};
+
+test('the example scripts pass every rule', () => {
+  for (const example of EXAMPLES) assert.equal(readExample(example, example.style === 'ranking' ? example.lines.length : null), '');
+});
+
+test('a ranking has the size that was set and says it is one, and a pair is a question', () => {
+  const [ranking, , pick] = EXAMPLES;
+  assert.match(readExample(ranking, 4), /5 shots, and this ranking has 4/);
+  assert.match(readExample({ ...ranking, hook: null }), /needs a hook/);
+  assert.match(readExample({ ...ranking, hook: 'Views to see' }), /has to say "ranked"/);
+  assert.match(readExample({ ...ranking, hook: 'The best views, ranked' }), /"best" in screenText|The hook.*fact/);
+  assert.match(readExample({ ...ranking, lines: [['1. Streets', ...ranking.lines[0].slice(1)], ...ranking.lines.slice(1)] }), /has a number in it/);
+  assert.match(readExample({ ...pick, lines: [...pick.lines].reverse() }), /second line of each pair/);
+  assert.match(readExample({ ...pick, lines: pick.lines.slice(0, 5) }), /5 shots/);
+});
+
+test('--count is only for a ranking of 3 to 5, and reaches Claude', async () => {
+  const { setup, sent } = setUp([401], {}, [...HITS, hit(4, 'Street', 'New York, bridge, sunrise'), hit(5, 'River', 'New York, bridge, sunrise')]);
+  const base = args.slice(0, -2);
+  await assert.rejects(runShort([...base, '--count', '4'], setup), /only works with --style ranking/);
+  for (const count of ['2', '6', '3.5', 'x']) await assert.rejects(runShort([...base, '--style', 'ranking', '--count', count], setup), /has to be 3 to 5/);
+  await assert.rejects(runShort(['--resume', 'x', '--count', '4'], setup), /only works when you start/);
+  await assert.rejects(runShort([...base, '--style', 'ranking', '--count', '5'], setup), /takes 6. Try --count 4/);
+  assert.equal(sent.length, 0);
+  await assert.rejects(runShort([...base, '--style', 'ranking', '--count', '4'], setup), /error 401/);
+  assert.match(String(sent[0].body.messages[0].content), /Things to rank, one shot each: 4/);
 });

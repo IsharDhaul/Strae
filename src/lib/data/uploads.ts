@@ -5,11 +5,14 @@ import { ask, myId } from '../request';
 import { DataError, type LocalVideo, type Upload, type UploadDetails, type UploadSuggestions } from '../shapes';
 import { supabase } from '../supabase';
 import { getClipPictures } from '../video';
+import { askFunction } from '../video/ask';
 import { sendVideo } from '../video/send';
 
 const UPLOAD = 'id, status, status_reason, caption, created_at';
 /** As many as one request for pictures takes. */
 const MAX_PICTURES = 100;
+/** The server itself waits at most five seconds for Mux. */
+const DELETE_WAIT_MS = 15_000;
 
 type UploadRow = {
   id: string;
@@ -76,10 +79,20 @@ export async function postUpload(uploadId: string, details: UploadDetails): Prom
   return toUpload(await ask(supabase.from('clips').select(UPLOAD).eq('id', uploadId).single()));
 }
 
-/** Takes it down everywhere, at any stage. */
+/**
+ * Takes it down everywhere, at any stage. Safe to call again after a lost answer. Its video is not always
+ * erased at once, so never promise that: a clip that was reported is kept for a while (PRD section 6.7).
+ */
 export async function deleteUpload(uploadId: string): Promise<void> {
-  // Waits for part 5 of C3, because the video file has to be deleted too.
-  throw new DataError('failed', 'Deleting a clip is not built yet');
+  try {
+    await askFunction('delete-upload', { clipId: uploadId }, DELETE_WAIT_MS);
+  } catch (error) {
+    if (!(error instanceof DataError && error.reason === 'not-found')) throw error;
+    // Usually it is already deleted, and there is nothing left to do. But a function that isn't deployed
+    // answers "not found" too, so a clip the person can still see has not been deleted.
+    const left = await ask(supabase.from('clips').select('id').eq('id', uploadId).eq('uploader_id', await myId()));
+    if (left.length > 0) throw error;
+  }
 }
 
 /** A signed creator accepting the license, which turns on the Creator badge (C7). */

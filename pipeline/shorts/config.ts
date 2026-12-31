@@ -60,6 +60,10 @@ export const styles = {
   drop: { shots: { min: 6, max: 8 }, keep: 5, cityClips: 7, seconds: 4 },
   day: { shots: { min: 4, max: 6 }, keep: 3, cityClips: 5, seconds: 3.5 },
   reveal: { shots: { min: 3, max: 4 }, keep: 2, cityClips: 3, seconds: 5 },
+  // How many things are ranked can be set. It takes one clip more than that, so that one can fail.
+  ranking: { shots: { min: 3, max: 5 }, keep: 3, cityClips: 4, seconds: 5 },
+  // Three pairs, of which one can be left out.
+  pick: { shots: { min: 6, max: 6 }, keep: 4, cityClips: 7, seconds: 4 },
 } as const;
 
 export const styled = {
@@ -74,6 +78,11 @@ export const styled = {
   dropShot: 0.85,
   dropMaxShots: 10,
   dropEnding: 2,
+  /** The ranking and the pick: how long the opening line and the closing line are there. */
+  hookSeconds: 1.6,
+  closingSeconds: 1.5,
+  /** The ranking ends on a question, because people love to disagree. The pick is made to be sent on. */
+  closing: { ranking: 'Wrong order?', pick: 'Now ask your group chat' },
   /** How long the small wordmark is on screen at the end. */
   wordmarkSeconds: 1,
 } as const;

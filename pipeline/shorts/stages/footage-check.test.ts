@@ -485,6 +485,15 @@ test('two copies of the repo share one count of Gemini calls', async () => {
   assert.equal(third.asked.length, 0);
 });
 
+test('two shorts at the same time lose no call, and still keep the gap', async () => {
+  const geminiCallsFile = join(mkdtempSync(join(tmpdir(), 'home-')), '.strae', 'gemini-calls.json');
+  const setups = [setUp(), setUp()].map(({ setup }) => ({ ...setup, geminiCallsFile, geminiGapMs: 200 }));
+  await Promise.all(setups.map((setup) => runShort(['--resume', ID], setup, [footageCheckStage])));
+  const calls = readJson<number[]>(geminiCallsFile);
+  assert.equal(calls.length, 4);
+  for (const [i, time] of calls.slice(1).entries()) assert.ok(time - calls[i] >= 200, `only ${time - calls[i]} ms apart`);
+});
+
 test('a busy Gemini and an unfinished answer share two retries', async () => {
   const unfinished: Reply = () => Response.json({ ...saved('gemini-check-pass'), status: 'incomplete' });
   const fine = setUp({ replies: [failed(503), unfinished] });
@@ -539,4 +548,26 @@ test('a wide video gives three tall frames', { skip: hasFfmpeg ? false : 'FFmpeg
     assert.equal(size.trim(), '720,1280');
   }
   rmSync(folder, { recursive: true });
+});
+
+test('a ranking leaves out a place no clip confirms, and this or that leaves out whole pairs', async () => {
+  const unsure = says({ confirmsPlace: false });
+  const inStyle = (style: string, shots: string[], named: boolean, replies: Reply[]) => {
+    const short = setUp({ shots, named, replies });
+    const file = join(short.folder, 'script.json');
+    saveJson(file, { ...readJson<object>(file), style });
+    return short;
+  };
+  const ranking = inStyle('ranking', ['a', 'b', 'c', 'd'], true, [says(), unsure]);
+  await ranking.run();
+  assert.equal(idsOf(ranking.result()), 'acd');
+  assert.deepEqual(ranking.result().leftOut.map(({ shot }) => shot), [2]);
+
+  const pick = inStyle('pick', ['a', 'b', 'c', 'd', 'e', 'f'], false, [says(), says(), says(), says(WRONG)]);
+  await pick.run();
+  assert.equal(idsOf(pick.result()), 'abef');
+  assert.deepEqual(pick.result().leftOut.map(({ shot }) => shot), [3, 4]);
+
+  const tooFew = inStyle('pick', ['a', 'b', 'c', 'd', 'e', 'f'], false, [says(WRONG), says(), says(WRONG)]);
+  await assert.rejects(tooFew.run(), /2 shots are too few for the style pick/);
 });
