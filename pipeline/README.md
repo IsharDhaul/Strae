@@ -256,7 +256,7 @@ Open the address it prints in Safari, and sign in with your email and the code, 
 - **Live** has the clips people can see now, newest first, with Take down. Neither Reject nor Take down can be undone.
 - The live list uses the app's own rules, so clips by people you blocked, or who blocked you, are missing from it.
 - The page runs on your Mac only, and other websites can't use it. But **anyone using your Mac can open it as you** while it runs. Press Control-C when you are done, which also signs you out. Your phone stays signed in.
-- Safari plays the videos. If your browser can't, the page says so.
+- Safari and a current Chrome play the videos. If your browser can't, the page says so.
 
 | File in `review/` | What it is |
 |---|---|

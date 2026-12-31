@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { ClipSheet } from '@/components/clip/clip-sheet';
 import { ClipTile } from '@/components/clip/clip-tile';
 import { ClipVideo } from '@/components/clip/clip-video';
 import { ClipWords } from '@/components/clip/clip-words';
+import { Shade } from '@/components/clip/shade';
 import { StraeCredits } from '@/components/clip/strae-badge';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
@@ -26,6 +27,7 @@ const ignore = () => {};
 export default function ClipTestScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { top, bottom } = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const progress = useSharedValue(0);
   const [clip, setClip] = useState<Clip | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export default function ClipTestScreen() {
   return (
     <View style={styles.screen}>
       {clip && <ClipVideo key={clip.id} clip={clip} isNear isCurrent isPaused={false} progress={progress} onWatched={ignore} />}
+      {clip && <Shade edge="bottom" height={height / 2} strength={0.75} />}
       <View style={[styles.corner, { top }]}>
         {clip && <ClipTile clip={clip} width={size.thumbnail * 2} onPress={ignore} />}
         {words && <Text type="subhead">{words}</Text>}
