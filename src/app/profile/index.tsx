@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenMargin,
   },
   tab: {
-    marginTop: space.s16,
+    marginTop: space.s12,
     paddingHorizontal: screenMargin,
   },
   failed: {

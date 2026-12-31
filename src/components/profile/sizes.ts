@@ -4,11 +4,12 @@
 import { radius, space } from '@/constants/layout';
 
 /** Shares of the screen's width: the mock is 393 wide. The page covers the foot of the globe. */
-export const globeShape = { height: 242 / 393, radius: 144 / 393, middle: 190 / 393 } as const;
+export const globeShape = { height: 249 / 393, radius: 144 / 393, middle: 190 / 393 } as const;
 export const avatar = {
   size: 86,
   /** How far it reaches up over the globe */
   rise: 55,
+  /** A ring in the page's colour around it, which sets it off from the globe */
   edge: 3,
   /** The initials are the system face, larger than any text style */
   initials: { fontSize: 28, lineHeight: 34 },

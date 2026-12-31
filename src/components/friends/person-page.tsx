@@ -181,16 +181,18 @@ export function PersonPage({ source, personId }: { source: FriendsSource; person
               />
             )
           }>
-          <View style={styles.notes}>
-            {error && <OfflineNotice message={whatHappened(error, 'This is the page as it was.')} />}
-            {!data.globe && (
-              <Text color="ink2">
-                {relation === 'friend'
-                  ? `${possessive(first)} globe is private, so there are no cities or counts to show.`
-                  : `Friends see each other’s cities, counts and scores, if they choose to share them.`}
-              </Text>
-            )}
-          </View>
+          {(error || !data.globe) && (
+            <View style={styles.notes}>
+              {error && <OfflineNotice message={whatHappened(error, 'This is the page as it was.')} />}
+              {!data.globe && (
+                <Text color="ink2">
+                  {relation === 'friend'
+                    ? `${possessive(first)} globe is private, so there are no cities or counts to show.`
+                    : 'Friends see each other’s cities, counts and scores, if they choose to share them.'}
+                </Text>
+              )}
+            </View>
+          )}
         </PersonHeader>
 
         {data.globe && data.globe.bothBeen.length > 0 && (

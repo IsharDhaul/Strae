@@ -117,14 +117,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginTop: -avatar.rise,
-    paddingHorizontal: screenMargin,
+    marginTop: -(avatar.rise + avatar.edge),
+    // The ring sits outside the photo, so the photo itself lines up with the text under it.
+    paddingLeft: screenMargin - avatar.edge,
+    paddingRight: screenMargin,
     // Touches pass through to the globe beside the photo.
     pointerEvents: 'box-none',
   },
   photo: {
-    width: avatar.size,
-    height: avatar.size,
+    width: avatar.size + avatar.edge * 2,
+    height: avatar.size + avatar.edge * 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -139,7 +141,7 @@ const styles = StyleSheet.create({
     gap: space.s8,
   },
   words: {
-    marginTop: space.s8,
+    marginTop: space.s8 - avatar.edge,
     paddingHorizontal: screenMargin,
   },
   counts: {
