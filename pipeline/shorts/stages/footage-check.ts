@@ -11,14 +11,14 @@ import { z } from 'zod';
 import { endCardSeconds, footage, footageCheck, shotSeconds, styles, video } from '../config.ts';
 import { cityInText, cityLabelFor, hasProof, proofText, type CityLabel } from '../lib/city-label.ts';
 import { ClipUnavailable, ShortsError, TopicDropped } from '../lib/errors.ts';
-import { CLOSE_UPS, CROP, frameTimes, runFfmpeg, saveCloseUps, saveFrames } from '../lib/ffmpeg.ts';
+import { CROP, frameTimes, runFfmpeg, saveFrames } from '../lib/ffmpeg.ts';
 import { fileExists, readJson, saveJson } from '../lib/files.ts';
 import { askGemini, jsonOf, type GeminiAnswer } from '../lib/gemini.ts';
 import { homeOf, isElsewhere } from '../lib/other-place.ts';
 import { namesPlace, readPlaces, sightsOf } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { clipKey, recentlyUsed } from '../lib/used-clips.ts';
-import { checkRequest, checkRules, logoRequest, logoRules } from '../prompts/footage-check.ts';
+import { checkRequest, checkRules } from '../prompts/footage-check.ts';
 import type { FoundClip } from '../sources/source.ts';
 import { downloadClip, type FootageResult } from './footage.ts';
 import type { ScriptResult } from './script.ts';
@@ -40,8 +40,6 @@ export const Verdict = z.object({
   reason: z.string(),
 });
 export type Verdict = z.infer<typeof Verdict>;
-/** The signs come first, so that Gemini has to look for them. */
-export const LogoCheck = z.object({ signs: z.array(z.string()), logos: z.boolean(), reason: z.string() });
 
 /** One look at one clip. `problems` is empty for a clip that passed. */
 export type ClipCheck = { shot: number; clip: string; url: string; problems: string[]; placeConfirmed: boolean; reason: string; /** What Gemini recognized the city by. Missing in older shorts. */ citySeen?: string | null };
@@ -53,19 +51,20 @@ export type FootageCheckResult = { shots: CheckedShot[]; leftOut: LeftOut[]; che
 
 const answerShape = (shape: z.ZodType) => JSON.stringify(z.toJSONSchema(shape));
 /** What every look has in common. */
-const LOOK = [footageCheck.name, footageCheck.thinking, String(footageCheck.frameWidth), CROP, CLOSE_UPS];
+const LOOK = [footageCheck.name, footageCheck.thinking, String(footageCheck.frameWidth), CROP];
 /** Everything that decides what Gemini is asked, apart from the clip and the shot. */
 export const QUESTION_PARTS = [
-  ...LOOK, frameTimes(1).join(), checkRules, checkRequest('', '', null), logoRules, logoRequest, answerShape(Verdict), answerShape(LogoCheck),
+  ...LOOK, frameTimes(1).join(), checkRules, checkRequest('', '', null), answerShape(Verdict),
 ];
 /** Stands for the questions as they are now, so the final check can tell when a clip passed older, easier ones. */
 export const QUESTIONS = createHash('sha256').update(QUESTION_PARTS.join('\n')).digest('hex').slice(0, 12);
 /**
- * Older questions that were just as strict, so clips that passed them still count. The first is from
- * before Gemini was asked if it recognizes the city, which only decides the label. If a question gets
- * stricter, empty this list.
+ * Older questions that were just as strict or stricter, so clips that passed them still count. The
+ * first is from before Gemini was asked if it recognizes the city, which only decides the label. The
+ * second is from when any logo, however small, rejected a clip. If a question gets stricter, empty
+ * this list.
  */
-export const STILL_GOOD_QUESTIONS = ['fb803ad77a30'];
+export const STILL_GOOD_QUESTIONS = ['fb803ad77a30', 'd073a55daf1f'];
 
 type Candidate = { clip: FoundClip; file: string; placeConfirmed: boolean; proven: boolean };
 
@@ -240,18 +239,13 @@ async function lookIfPossible(context: StageContext, tries: Tries, clip: FoundCl
   }
 }
 
-/** Looks at the whole frames. A clip that passes gets a closer look for logos, because small and dark ones are missed. */
+/** Shows Gemini three frames of a clip, and asks everything in one go. */
 async function look(context: StageContext, tries: Tries, file: string, seconds: number, name: string, ask: string): Promise<Verdict> {
   const run = context.runFfmpeg ?? runFfmpeg;
   const folder = join(context.folder, 'checks');
   mkdirSync(folder, { recursive: true });
   const clipFile = join(context.folder, file);
-  const about = { context, tries, seconds, folder };
-
-  const verdict = await askOnce(about, name, Verdict, checkRules, ask, () => saveFrames(run, clipFile, seconds, folder, name));
-  if (problemsOf(verdict).problems.length > 0) return verdict;
-  const closer = await askOnce(about, `${name}-logos`, LogoCheck, logoRules, logoRequest, () => saveCloseUps(run, clipFile, seconds, folder, name));
-  return closer.logos ? { ...verdict, logos: true, reason: closer.reason } : verdict;
+  return askOnce({ context, tries, seconds, folder }, name, Verdict, checkRules, ask, () => saveFrames(run, clipFile, seconds, folder, name));
 }
 
 type Asking = { context: StageContext; tries: Tries; seconds: number; folder: string };
@@ -298,7 +292,7 @@ export function citySeenIn({ couldBeCity, recognizesCity, cityClue, landmarks }:
 export function problemsOf(verdict: Verdict): { problems: string[]; wrongForAll: boolean } {
   const always = [
     !verdict.couldBeCity && 'could not be this city',
-    verdict.logos && 'shows a logo or advert',
+    verdict.logos && 'shows a prominent logo or advert',
     verdict.children && 'shows a child',
     verdict.clearFaces && 'shows a clear face',
     verdict.looksAiMade && 'looks AI-made',

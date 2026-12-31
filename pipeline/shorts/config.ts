@@ -22,8 +22,8 @@ export const footageCheck = {
   inputPrice: 0.3,
   outputPrice: 2.5,
   thinking: 'medium',
-  /** Three frames are about 3,400, and their twelve close-ups about 13,400. */
-  maxInputTokens: 20_000,
+  /** Three frames are about 3,400, and the questions are added to that. */
+  maxInputTokens: 8_000,
   maxOutputTokens: 4000,
   /**
    * Our own limits, below Google's. Its free plan allowed 500 calls a day for this model on 28 December 2026.
