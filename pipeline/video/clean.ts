@@ -1,5 +1,5 @@
 // Cleans up after clips: uploads nobody finished, clips their uploader deleted, videos of the wrong
-// length, and every file at Mux that belonged to a deleted clip.
+// length, videos of shorts a person rejected, and every file at Mux that belonged to a deleted clip.
 //
 //   npm run clean                       lists what it would delete in the private database on this computer
 //   npm run clean -- --delete           deletes it
@@ -42,18 +42,26 @@ export async function clean(args: string[], { env, log, now = new Date() }: Setu
   const old = await rows<{ clip_id: string; why: string }>('look for old clips', 'POST', 'rpc/clear_old_clips', { for_real: isDelete });
   for (const { clip_id: id, why } of old) log(`Clip ${id}, ${why}: ${isDelete ? 'deleted' : 'would be deleted, with its file'}`);
 
-  // Only our own length check. A clip a person rejected is for the review queue to decide about.
-  const isWrongLength =
-    `status=eq.rejected&status_reason=eq.${encodeURIComponent(wrongLength)}&reviewed_at=is.null&source=neq.strae-short&video_asset_id=not.is.null`;
-  const rejected = await rows<RejectedClip>('look for rejected clips', 'GET',
-    `clips?${isWrongLength}&select=id,video_upload_id,video_asset_id,created_at&order=created_at&limit=${MAX_ROWS}`);
-  for (const { id, created_at: listed_at, ...file } of rejected) {
-    await attempt(`File of clip ${id}, wrong length`, async () => {
-      await deleteFile(token, { ...file, listed_at }, now);
-      // Without its IDs the clip isn't found here again. The upload ID stays, so it can still be traced.
-      await rows('forget a deleted file', 'PATCH', `clips?id=eq.${id}&${isWrongLength}&select=id`, { video_asset_id: null, video_playback_id: null });
-      return 'deleted. The clip and its reason stay';
-    });
+  const hasVideo = 'status=eq.rejected&video_asset_id=not.is.null';
+  // Someone's own upload is only cleaned up after our length check. One that a person rejected is left alone.
+  const searches = [
+    { why: 'wrong length', filter: `${hasVideo}&status_reason=eq.${encodeURIComponent(wrongLength)}&reviewed_at=is.null&source=neq.strae-short` },
+    // Only the review sets reviewed_at. We still have the short itself, so its video is no loss.
+    { why: 'a short that was rejected', filter: `${hasVideo}&reviewed_at=not.is.null&source=eq.strae-short` },
+  ];
+  let rejected = 0;
+  for (const { why, filter } of searches) {
+    const clips = await rows<RejectedClip>('look for rejected clips', 'GET',
+      `clips?${filter}&select=id,video_upload_id,video_asset_id,created_at&order=created_at&limit=${MAX_ROWS}`);
+    rejected += clips.length;
+    for (const { id, created_at: listed_at, ...file } of clips) {
+      await attempt(`File of clip ${id}, ${why}`, async () => {
+        await deleteFile(token, { ...file, listed_at }, now);
+        // Without its IDs the clip isn't found here again. The upload ID stays, so it can still be traced.
+        await rows('forget a deleted file', 'PATCH', `clips?id=eq.${id}&${filter}&select=id`, { video_asset_id: null, video_playback_id: null });
+        return 'deleted. The clip and its reason stay';
+      });
+    }
   }
 
   const files = await rows<ListedFile>('read the list of files', 'GET', `files_to_delete?select=*&order=listed_at&limit=${MAX_ROWS}`);
@@ -65,7 +73,7 @@ export async function clean(args: string[], { env, log, now = new Date() }: Setu
     });
   }
 
-  if (old.length + rejected.length + files.length === 0) log('Nothing to clean up.');
+  if (old.length + rejected + files.length === 0) log('Nothing to clean up.');
   else if (!isDelete) log('Nothing was deleted. Add --delete to do it.');
   if (failures > 0) throw new ShortsError(`${failures} could not be finished. Nothing is lost: run it again later.`);
 }

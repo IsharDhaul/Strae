@@ -91,7 +91,7 @@ export const finalCheckStage: Stage = {
 };
 
 /** Shorts from before a shot could be left out have every shot, in order. */
-function readFootageCheck(file: string): FootageCheckResult {
+export function readFootageCheck(file: string): FootageCheckResult {
   const saved = readJson<FootageCheckResult>(file);
   return { ...saved, leftOut: saved.leftOut ?? [], shots: saved.shots.map((shot, i) => ({ ...shot, shot: shot.shot ?? i + 1 })) };
 }

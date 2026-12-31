@@ -5,6 +5,9 @@
 //
 // The clip's ID is worked out from the short's ID, and everything is saved before the file is sent. So
 // a run that stops anywhere can be run again, and it carries on with the same clip.
+//
+// The places and the "check by eye" marks came later. `strae_shorts` gets its marks last, so a row with
+// marks means the places are saved too, and one without them is an older short or a stopped run.
 
 import { createHash } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
@@ -13,19 +16,25 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
+import type { Area } from '../places/clean.ts';
 import { milesBetween } from '../../src/lib/cities/index.ts';
 import { findByName } from '../../src/lib/cities/names.ts';
 import type { ShortCredits } from '../../src/lib/shapes.ts';
 import { cancelUpload, createUploadLink, findUpload, videoStatus, type MuxToken } from '../../supabase/functions/_shared/mux.ts';
 import type { ClipStatus } from '../../supabase/functions/_shared/video-webhook.ts';
 import { codeOf, connect } from '../video/database.ts';
+import { video } from './config.ts';
 import { printable, ShortsError } from './lib/errors.ts';
 import { fileExists, readJson } from './lib/files.ts';
-import { readPlaces } from './lib/places.ts';
+import { homeOf } from './lib/other-place.ts';
+import { readPlaces, sightsOf } from './lib/places.ts';
 import { readSetting } from './lib/settings.ts';
+import { clipKey } from './lib/used-clips.ts';
 import type { ShotList } from './schema.ts';
 import type { ClipCredit } from './sources/source.ts';
-import { BLOCKED } from './stages/final-check.ts';
+import type { CutResult } from './stages/cut.ts';
+import type { FootageCheckResult } from './stages/footage-check.ts';
+import { BLOCKED, readFootageCheck, unprovenClips } from './stages/final-check.ts';
 import type { RenderResult } from './stages/render.ts';
 import type { ScriptResult } from './stages/script.ts';
 import type { ShortRequest } from './stages/stage.ts';
@@ -51,10 +60,16 @@ type Clip = { status: ClipStatus; status_reason: string | null; video_upload_id:
 /** The `strae_shorts` row. The app reads `footage`, so it has to hold what `ShortCredits` needs. */
 type ShortRow = {
   shot_list: ShotList;
-  footage: (ShortCredits['footage'][number] & Pick<ClipCredit, 'id'> & { license: string })[];
+  /** `checkByEye` is for the reviewer, and is missing on shorts sent before it was saved. */
+  footage: (ShortCredits['footage'][number] & Pick<ClipCredit, 'id'> & { license: string; checkByEye?: boolean })[];
   music_track_id: string;
   music_credit: ShortCredits['music'];
 };
+type NamedPlace = { overtureId: string; name: string; atSecond: number };
+type ClipPlace = { clip_id: string; place_id: string; at_second: number; is_confirmed: true };
+
+/** While a clip has one of these, a second run may add what is missing. After that a person has decided. */
+const OPEN: readonly ClipStatus[] = ['uploading', 'processing', 'in-review'];
 
 export async function sendShort(args: string[], { workFolder, placesFolder, env, log, wait }: Setup): Promise<void> {
   const { shortId, isReal } = readOptions(args);
@@ -65,19 +80,30 @@ export async function sendShort(args: string[], { workFolder, placesFolder, env,
 
   let link: { uploadId: string; url: string } | null = null;
   let clip = await database.findClip(id);
+  if (clip) {
+    log(`Clip: ${id}`);
+    stopIfRefused(clip);
+  }
+  const saved = clip && (await database.findShort(id));
+  if (saved) stopIfOther(saved, short.row);
+  if (clip && !OPEN.includes(clip.status)) {
+    log(`This short was already sent. Its clip is ${clip.status}, and nothing was changed.`);
+    return;
+  }
+  // Before anything is saved or sent, so a place we don't have stops the short here.
+  const places = saved && hasMarks(saved) ? [] : await placesOf(database, id, short);
   if (!clip) {
     // The upload ID is on the clip before the file is sent, so Mux's message always finds its clip.
     link = await createUploadLink(token);
     const isMine = await database.addClip({ id, source: 'strae-short', status: 'uploading', city_id: short.cityId, video_upload_id: link.uploadId });
     if (!isMine) throw new ShortsError('Another run is sending this short right now. Wait for it to finish.');
     clip = { status: 'uploading', status_reason: null, video_upload_id: link.uploadId, video_playback_id: null };
+    log(`Clip: ${id}`);
   }
-  log(`Clip: ${id}`);
-  stopIfRefused(clip);
-  await saveRecords(database, id, short);
+  const isAdded = await saveRecords(database, id, short.row, saved, places);
 
   if (clip.status !== 'uploading' && clip.status !== 'processing') {
-    log(`This short was already sent. Its clip is ${clip.status}, and nothing was changed.`);
+    log(`This short was already sent. Its clip is ${clip.status}, and ${isAdded ? 'its missing records were added' : 'nothing was changed'}.`);
     return;
   }
 
@@ -125,21 +151,46 @@ function readShort(workFolder: string, placesFolder: string, shortId: string) {
   if (!fileExists(join(folder, 'final-check.json'))) throw new ShortsError('This short has not passed the final check, so it can\'t be sent.');
 
   const request = readJson<ShortRequest>(join(folder, 'request.json'));
-  const { shotList } = readJson<ScriptResult>(join(folder, 'script.json'));
+  const { shotList, places: scriptPlaces } = readJson<ScriptResult>(join(folder, 'script.json'));
   const { file, credits, track } = readJson<RenderResult>(join(folder, 'render.json'));
   if (!fileExists(join(folder, file))) throw new ShortsError('The finished video is missing from the folder of this short.');
   if (credits.hasAiVoice) throw new ShortsError('Shorts with a voice can\'t be sent yet.');
+  const { area } = readPlaces(placesFolder, request.city, request.areaId);
+  const checked = readFootageCheck(join(folder, 'footage-check.json'));
   const footage = credits.footage.map(({ id, author, url, license }) => ({ id, author, url, license }));
   if (footage.length === 0 || footage.some((credit) => Object.values(credit).some((value) => !value?.trim()))) {
     throw new ShortsError('A clip in this short has no author, link or license on record.');
   }
-  const row: ShortRow = { shot_list: shotList, footage, music_track_id: track.file, music_credit: credits.music };
-  return { file: join(folder, file), cityId: cityIdFor(request, placesFolder), row };
+  if (footage.length !== checked.shots.length || footage.some(({ id }, i) => id !== checked.shots[i].clip.credit.id)) {
+    throw new ShortsError('The video was made from other clips than the footage check has. Delete cut.json and render.json from the folder of this short, and resume it.');
+  }
+  // The final check's own rule, asked about one shot at a time.
+  const [home, sights] = [homeOf(area, request.city), sightsOf(area)];
+  const marked = footage.map((credit, i) => ({ ...credit, checkByEye: unprovenClips({ ...checked, shots: [checked.shots[i]] }, home, sights).length > 0 }));
+  const nameOf = (id: string) => scriptPlaces.find((place) => place.id === id)?.name ?? id;
+  const row: ShortRow = { shot_list: shotList, footage: marked, music_track_id: track.file, music_credit: credits.music };
+  return { file: join(folder, file), cityId: cityIdFor(request.city, area), areaId: area.id, places: namedPlaces(checked, readJson<CutResult>(join(folder, 'cut.json')), nameOf), row };
+}
+
+/** Each place once, with the second its first picture starts. The script can still have a place that the footage check could not confirm, so it is not asked. */
+function namedPlaces({ shots }: FootageCheckResult, cut: CutResult, nameOf: (id: string) => string): NamedPlace[] {
+  // The same comparison as in render.ts. An old cut would put a place at the wrong second.
+  const ofShot = cut.shots.map(({ of }, i) => of ?? i);
+  if ((cut.music === undefined && shots.length !== cut.shots.length) || cut.shots.some(({ clip }, i) => !shots[ofShot[i]] || clip !== clipKey(shots[ofShot[i]].clip))) {
+    throw new ShortsError('The cut was made from other clips than the footage check has. Delete cut.json and render.json from the folder of this short, and resume it.');
+  }
+  const found = new Map<string, NamedPlace>();
+  let frames = 0;
+  for (const [i, picture] of cut.shots.entries()) {
+    const { placeId } = shots[ofShot[i]];
+    if (placeId !== null && !found.has(placeId)) found.set(placeId, { overtureId: placeId, name: nameOf(placeId), atSecond: frames / video.fps });
+    frames += picture.frames;
+  }
+  return [...found.values()];
 }
 
 /** The best known city of that name near the area the short was made for. */
-function cityIdFor({ city, areaId }: ShortRequest, placesFolder: string): number {
-  const { west, south, east, north } = readPlaces(placesFolder, city, areaId).area;
+function cityIdFor(city: string, { west, south, east, north }: Area): number {
   const middle = { latitude: (south + north) / 2, longitude: (west + east) / 2 };
   for (const match of findByName(city)) {
     if (match.kind === 'city' && milesBetween(match.city, middle) <= NEAR_MILES) return match.city.id;
@@ -154,12 +205,44 @@ export function clipIdFor(shortId: string): string {
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
-/** Adds what a stopped run left out. Nothing that is already saved is changed. */
-async function saveRecords(database: Database, id: string, { row }: { row: ShortRow }): Promise<void> {
-  const saved = await database.findShort(id);
-  if (!saved) await database.add('strae_shorts', { clip_id: id, ...row });
-  else if (!isDeepStrictEqual(saved, row)) {
-    throw new ShortsError('A clip with other footage, words or music was already sent under this ID. The short was made again since, or two shorts share the ID.');
+/** The places with our own IDs, or an error that says how to load the ones we don't have. */
+async function placesOf(database: Database, clipId: string, { places, areaId }: { places: NamedPlace[]; areaId: string }): Promise<ClipPlace[]> {
+  if (places.length === 0) return [];
+  const ids = new Map((await database.findPlaces(places.map(({ overtureId }) => overtureId))).map((place) => [place.overture_id, place.id]));
+  const missing = places.filter(({ overtureId }) => !ids.has(overtureId)).map(({ name }) => name);
+  if (missing.length > 0) {
+    throw new ShortsError(
+      `The database does not have ${missing.join(' or ')}, which this short names. Nothing was sent. Run: npm run load -- ${areaId}\n` +
+      'If it is still missing after that, "npm run sights" took it out as a wrong copy. Make a new short then.',
+    );
+  }
+  return places.map(({ overtureId, atSecond }) => ({ clip_id: clipId, place_id: ids.get(overtureId)!, at_second: atSecond, is_confirmed: true }));
+}
+
+const hasMarks = ({ footage }: ShortRow) => footage.every(({ checkByEye }) => checkByEye !== undefined);
+
+function stopIfOther(saved: ShortRow, row: ShortRow): void {
+  // Without the marks, because older shorts have none and our lists of cities can change.
+  const plain = ({ footage, ...rest }: ShortRow) => ({ ...rest, footage: footage.map(({ checkByEye: _, ...credit }) => credit) });
+  if (isDeepStrictEqual(plain(saved), plain(row))) return;
+  throw new ShortsError('A clip with other footage, words or music was already sent under this ID. The short was made again since, or two shorts share the ID.');
+}
+
+/** Adds what a stopped run or an older version of this command left out, and says if there was anything. Nothing else is changed. */
+async function saveRecords(database: Database, id: string, row: ShortRow, saved: ShortRow | null, places: ClipPlace[]): Promise<boolean> {
+  const isMissing = !saved || !hasMarks(saved);
+  if (isMissing) {
+    let there = new Set((await database.findClipPlaces(id)).map(({ place_id }) => place_id));
+    if (!saved && there.size > 0) {
+      // Left by a run that stopped before it sent anything. The short may have been made again since.
+      await database.removeClipPlaces(id);
+      there = new Set();
+    }
+    const missing = places.filter(({ place_id }) => !there.has(place_id));
+    if (missing.length > 0) await database.add('clip_places', missing);
+    // Last, because its marks say that the places are saved.
+    if (saved) await database.addMarks(id, row.footage);
+    else await database.add('strae_shorts', { clip_id: id, ...row });
   }
 
   const licenses = await database.findLicenses(id);
@@ -174,6 +257,7 @@ async function saveRecords(database: Database, id: string, { row }: { row: Short
   } else if (licenses.every(({ revoked_at }) => revoked_at !== null)) {
     throw new ShortsError('The license of this clip was ended, so it can\'t be sent.');
   }
+  return isMissing || licenses.length === 0;
 }
 
 function stopIfRefused({ status, status_reason }: Clip): void {
@@ -233,7 +317,17 @@ function openDatabase(env: NodeJS.ProcessEnv, isReal: boolean) {
       return found[0] ?? null;
     },
     findLicenses: (id: string) => rows<{ revoked_at: string | null }>('look for the license', 'GET', `licenses?clip_id=eq.${id}&select=revoked_at`),
-    async add(table: 'strae_shorts' | 'licenses', row: object): Promise<void> {
+    findPlaces: (overtureIds: string[]) =>
+      rows<{ id: string; overture_id: string }>('look for the places', 'GET', `places?overture_id=in.(${encodeURIComponent(overtureIds.map((one) => `"${one}"`).join(','))})&select=id,overture_id`),
+    findClipPlaces: (id: string) => rows<{ place_id: string }>('look for the places of the clip', 'GET', `clip_places?clip_id=eq.${id}&select=place_id`),
+    async removeClipPlaces(id: string): Promise<void> {
+      await rows('take off the places of a stopped run', 'DELETE', `clip_places?clip_id=eq.${id}&select=place_id`);
+    },
+    async addMarks(id: string, footage: ShortRow['footage']): Promise<void> {
+      await rows('save what to check by eye', 'PATCH', `strae_shorts?clip_id=eq.${id}&select=clip_id`, { footage });
+    },
+    /** One row, or several that are saved together or not at all. */
+    async add(table: 'strae_shorts' | 'licenses' | 'clip_places', row: object): Promise<void> {
       await rows(`save to ${table}`, 'POST', table, row);
     },
   };
