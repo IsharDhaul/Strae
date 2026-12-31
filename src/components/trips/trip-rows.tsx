@@ -1,6 +1,7 @@
 // The three ways a trip is drawn in a list: the next one as a photograph, the others as rows, and
 // the ones that are over as smaller rows.
 
+import { Camera } from 'phosphor-react-native/src/icons/Camera';
 import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -93,13 +94,16 @@ type TripLineProps = {
   hasChevron?: boolean;
   /** Left out, it is only something to read */
   onPress?: () => void;
+  /** Makes the picture a button of its own, with a camera on it while it is empty */
+  onPressPhoto?: () => void;
   children?: ReactNode;
 };
 
-export function TripLine({ photo, title, subtitle, isLarge = false, hasChevron = false, onPress, children }: TripLineProps) {
+export function TripLine({ photo, title, subtitle, isLarge = false, hasChevron = false, onPress, onPressPhoto, children }: TripLineProps) {
+  const picture = <Thumbnail photo={photo} {...(isLarge && tripThumbnail)} />;
   const content = (
     <>
-      <Thumbnail photo={photo} {...(isLarge && tripThumbnail)} />
+      {!onPressPhoto && picture}
       <View style={styles.words}>
         <Text type="headline" numberOfLines={1}>
           {title}
@@ -114,6 +118,26 @@ export function TripLine({ photo, title, subtitle, isLarge = false, hasChevron =
       {hasChevron && <CaretRight size={size.chevron} color={colors.ink} weight="bold" />}
     </>
   );
+  if (onPressPhoto) {
+    // Side by side, not one inside the other: VoiceOver can't reach a button within a button.
+    return (
+      <View style={styles.line}>
+        <PressScale
+          accessibilityLabel={photo ? `Change the photo for ${title}` : `Add a photo for ${title}`}
+          onPress={onPressPhoto}>
+          {picture}
+          {!photo && (
+            <View style={styles.camera}>
+              <Camera size={size.iconSmall} color={colors.ink2} />
+            </View>
+          )}
+        </PressScale>
+        <PressScale onPress={onPress} disabled={!onPress} style={[styles.line, styles.beside]}>
+          {content}
+        </PressScale>
+      </View>
+    );
+  }
   if (!onPress) return <View style={styles.line}>{content}</View>;
   return (
     <PressScale onPress={onPress} style={styles.line}>
@@ -164,6 +188,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rowPadding,
     paddingVertical: rowPadding,
+  },
+  beside: {
+    flex: 1,
+    paddingVertical: 0,
+  },
+  camera: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
   },
   words: {
     flex: 1,

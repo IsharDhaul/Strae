@@ -317,6 +317,8 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Where a trip starts** is the home seen in photos in the two weeks before it. With no such photo, it is the past home they had that month, or else the first current home. The phone keeps this, and the server never gets it.
 - A past home is not added to the counts or the boards because someone lived there. A trip to it counts as usual.
 
+**A photo for each past trip.** On Trips, each past trip shows one photo: the one the user picked, or else one of their own that the phone finds from that trip, or else the city's. Tapping it opens Apple's picker, where they can crop it to a square. A picked photo is copied into the app on the phone and is never uploaded. Trips doesn't ask for photo access.
+
 Past trips can be ranked and posted as a story card. They count for the globe, Been and the friends board only.
 
 ### 6.6 Story cards, trip books and design packs (R24, R32, R34)
@@ -1453,6 +1455,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2026-12-31 | Back from the phone or email step of sign-up opens the four ways in again, not the bare Welcome screen (section 6.2). Asked for by Alex |
+| 2026-12-31 | Each past trip on Trips shows a photo, which people can change (section 6.5). It stays on the phone |
 | 2026-12-31 | The review queue is built as a page on the reviewer's own computer. It shows every word of a short's video, and Approve waits until the whole video has played. Deleting a short's working files moves from publishing to the nightly run (section 11) |
 | 2026-12-31 | New function `review-clip` for the review queue (section 14). An upload can't be approved while its license is only for sample terms, and a clip that names a nightlife place can't be approved as showing none |
 | 2026-12-31 | **Rule 9 changed: animated shorts are allowed.** Clearly drawn, labeled "Made with AI", and never realistic AI video. Three formats (section 11), the label and credits (6.8, R25), and at most half of the Strae shorts in the feed (section 8). Also brought "Where the repo stands" (section 5), what is built in section 11 and the tests in section 16 up to date |
