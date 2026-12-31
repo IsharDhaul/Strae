@@ -7,6 +7,9 @@ export const textInset = space.s4;
 
 export const welcome = { wordmark: 64, wordmarkTop: 58, wordmarkInset: space.s8, wordmarkDelay: 0.4, wordmarkFade: 0.6 } as const;
 
+/** Seconds before the ways in open again, so the step someone left has faded out first. */
+export const waysInDelay = 0.4;
+
 /** Where the title starts, as a share of the screen. */
 export const horizon = { title: 0.22, stopTitle: 0.35 } as const;
 
