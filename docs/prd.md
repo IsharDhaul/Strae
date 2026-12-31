@@ -254,7 +254,7 @@ Creators who sign in with their license email get the badge automatically; if th
 
 ### 6.3 Trips, chats and votes (R11, R14, R28, R38)
 
-- **New trip:** three fields. A trip can start from a place you saved, from a clip, or from nothing. "Build the plan" asks Strae to turn the group's liked clips into days; "Start empty" skips that.
+- **New trip:** three fields. A trip can start from a place you saved, from a clip, or from nothing. "Build the plan" asks Strae to turn the group's liked clips into days; "Start empty" skips that. The dates can be in the past, with a list of years to jump to. A trip that is already over has nothing to plan, so it is saved as a past trip (section 6.5) and not as one of the trips ahead.
 - **The plan** is a sheet over a real map, with three heights: low (the map has the screen), half (the default) and full (the whole day, with real walking times between stops and the day's cost at the bottom). The day's stops are numbered on both.
 - **A stop** says why it is in the plan in the group's own terms: whose clip, who liked it, how the vote went. Moving a stop to another time or day is free. Removing one starts a vote in a group trip.
 - **One chat per trip,** up to 12 members, joined by invite link only. Links last seven days. A link stops early if the person who made it leaves, and all of a trip's links stop when someone is removed.
@@ -307,7 +307,7 @@ Creators who sign in with their license email get the badge automatically; if th
 **Past trips (R33).** Two ways to add one, both in onboarding and later in Settings:
 
 - **From photos:** with permission, `expo-media-library` reads the date and place of each photo on the phone. Photos are never opened or uploaded. Group them into trips by the rules below, name each place from a city list stored in the app, then show each trip for the user to confirm. Only confirmed cities, the month and the number of days leave the phone. Photos, exact dates and home stay on it; a past trip's page shows the user's photos straight from their library. iOS lets people share only some photos, so it must work with a partial library too. Settings shows what was read and what was skipped, and can undo all of it.
-- **By hand:** search for a city and add it in one tap.
+- **By hand:** search for a city and add it in one tap. Or pick dates that are already over on New trip. Only the city, the month and the number of days are saved, and a city within 50 miles of home is refused.
 
 **Homes, and what counts as a trip (R33, rule 20)**
 

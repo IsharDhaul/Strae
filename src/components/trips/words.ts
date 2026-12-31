@@ -22,7 +22,7 @@ export function weekdayOf(day: Day): number {
 }
 
 const dateOf = (day: Day) => Number(day.slice(8));
-const monthName = (day: Day | Month) => MONTHS[Number(day.slice(5, 7)) - 1];
+export const monthName = (day: Day | Month) => MONTHS[Number(day.slice(5, 7)) - 1];
 const shortMonth = (day: Day | Month) => monthName(day).slice(0, 3);
 const shortWeekday = (day: Day) => WEEKDAYS[weekdayOf(day)].slice(0, 3);
 
@@ -50,6 +50,13 @@ export function fullDates(startsOn: Day, endsOn: Day): string {
   if (startsOn === endsOn) return end;
   const start = `${shortWeekday(startsOn)} ${dateOf(startsOn)}`;
   return monthOf(startsOn) === monthOf(endsOn) ? `${start} to ${end}` : `${start} ${shortMonth(startsOn)} to ${end}`;
+}
+
+/** "Fri 12 to Sun 14 Feb 2021". The year is left out when it is this one. */
+export function datesWithYear(startsOn: Day, endsOn: Day): string {
+  const year = endsOn.slice(0, 4);
+  const dates = fullDates(startsOn, endsOn);
+  return year === today().slice(0, 4) ? dates : `${dates} ${year}`;
 }
 
 /** "2 to 6 Apr" */
