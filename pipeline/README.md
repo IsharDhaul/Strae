@@ -19,7 +19,7 @@ npm run places -- --areas places/fixtures/areas.json
 
 An area is a box on the map plus a few landmarks, spelled the way Overture spells them. If a landmark is missing from the result, that area is not saved.
 
-`npm run sights` then checks the famous sights against Wikidata, which is free and needs no key. Overture often lists a famous sight several times, some of them in the wrong part of the city. The result goes in `places/work/checked/`, with a list of everything it changed. The original files stay as they were. It also applies `places/wrong-copies.json`, a list of wrong copies found by reading the names, such as "Old Tower at Night" on the wrong side of town. That file names our launch cities, so git ignores it.
+`npm run sights` then checks the famous sights against Wikidata, which is free and needs no key. Overture often lists a famous sight several times, some of them in the wrong part of the city. The result goes in `places/work/checked/`, with a list of everything it changed. The original files stay as they were. An area where Wikidata has no famous sights is saved unchanged by that check, with a warning, and the next area is checked. If Wikidata fails or doesn't answer, the run stops. Run it again after every `npm run places`. It also applies `places/wrong-copies.json`, a list of wrong copies found by reading the names, such as "Old Tower at Night" on the wrong side of town. That file names our launch cities, so git ignores it.
 
 `npm run load` puts the city list and the checked places into the database. It is safe to run again: it updates what is there and never deletes. It needs `EXPO_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the `.env` file at the top of the repo.
 
@@ -40,9 +40,12 @@ The shorts builder makes our own travel videos ([PRD section 11](../docs/prd.md)
 
 ```sh
 npm run places -- --areas places/fixtures/areas.json      # once, for real places to name
+npm run sights                                            # after that, because shorts only name checked places
 npm run shorts -- --format quick --topic "Brooklyn Bridge at sunrise" --city "New York" --area sample-manhattan
 npm run shorts -- --resume <short-id>                     # carry on from the stage that failed
 ```
+
+A new short picks its places from `places/work/checked/`. If its area has no checked file, or one from an older `npm run places`, it stops before Claude is paid and says to run `npm run sights`. A short that already has its script keeps its places.
 
 `--area` is the area's ID in the areas file. Leave it out when the area is called the same as the city. `--style` sets the [style](#styles), and `--mood` the [music](#music).
 
@@ -216,7 +219,7 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 - The clip, its footage credits and its license are saved first, and the file is sent after that. If a run stops, run it again and it carries on with the same clip. One short never gets two clips.
 - The clip has no caption. The reviewer writes it.
 - The places the short names are saved with the clip, each with the second its first picture starts. Only places the footage check confirmed count, so a place that is only in the script is left out.
-- If the database doesn't have one of those places, the command stops before anything is sent and says which `npm run load` command adds it. That needs the checked places, so run `npm run sights` first if you haven't.
+- If the database doesn't have one of those places, the command stops before anything is sent and says which `npm run load` command adds it. That needs the checked places, so run `npm run sights` first if you haven't. If it is still missing after that, it is not in the checked places, because it was a wrong copy or a newer `npm run places` dropped it. Make a new short.
 - Each piece of footage is saved with `checkByEye`, which is true when the final check lists it under `lookAt`. Only the reviewer needs it, and the app never gets it.
 - A short you sent before places and `checkByEye` were saved is still the same short. Send it again while its clip is in review to add them. Once the clip is live, rejected or removed, the command changes nothing. Don't make its cut again before that: the seconds come from `cut.json`, and the command can't tell that Mux has the older cut.
 - If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
