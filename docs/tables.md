@@ -160,7 +160,7 @@ When someone leaves, the links they made stop working. When someone is removed, 
 - **`export_my_data`** is Settings, download a copy. It returns everything we hold about the person asking. Other people appear only by username. A test fails when a new table about people is added, until someone decides whether the copy needs it.
 - **`private.report_queue`** is every open report, oldest first, with what it is about and how many strikes that person has. The app can't reach it. We read it in the Supabase dashboard.
 - **`private.handle_report`** closes a report, and every other one about the same thing. It can take a clip down and give a strike or a warning. The person sees what we wrote as the reason.
-- **Not built:** ending upload rights after repeat strikes, which needs a number from us and the upload code (C3), and deleting an account (B9). Clip files are taken care of: deleting the clips' rows puts them on `files_to_delete`.
+- **Not built:** ending upload rights after repeat strikes, which needs a number from us, and deleting an account (B9). Clip files are taken care of: deleting the clips' rows puts them on `files_to_delete`.
 
 ## Search
 
