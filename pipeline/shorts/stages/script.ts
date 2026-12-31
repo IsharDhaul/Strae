@@ -15,7 +15,7 @@ import { ServiceError, ShortsError, TopicDropped } from '../lib/errors.ts';
 import { saveJson } from '../lib/files.ts';
 import { moodProblems, moodsToOffer, MOODS, MUSIC_FOLDER, type Mood } from '../lib/music.ts';
 import { homeOf } from '../lib/other-place.ts';
-import { choosePlaces, hasOurLetters, namesPlace, readPlaces, sightsOf, type PlaceChoice, type SavedPlaces } from '../lib/places.ts';
+import { choosePlaces, hasOurLetters, namesPlace, readCheckedPlaces, sightsOf, type PlaceChoice, type SavedPlaces } from '../lib/places.ts';
 import { Tries } from '../lib/retry.ts';
 import { readSetting } from '../lib/settings.ts';
 import { chooseStyle, lookalikesFor, markStyle, rankingSize, type Style } from '../lib/styles.ts';
@@ -62,7 +62,7 @@ export const scriptStage: Stage = {
     const { request, folder, log } = context;
     // First, because without music there is no point in paying for a script.
     const moods = moodsToOffer(request, context.musicFolder ?? MUSIC_FOLDER);
-    const saved = readPlaces(context.placesFolder, request.city, request.areaId);
+    const saved = readCheckedPlaces(context.placesFolder, request.city, request.areaId);
     const places = choosePlaces(saved, request.topic, request.city);
     const tries = new Tries(log, context.retryWaitMs);
     const { clips, style, count } = await findClips(context, tries, saved);

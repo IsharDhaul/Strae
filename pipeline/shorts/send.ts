@@ -213,7 +213,7 @@ async function placesOf(database: Database, clipId: string, { places, areaId }: 
   if (missing.length > 0) {
     throw new ShortsError(
       `The database does not have ${missing.join(' or ')}, which this short names. Nothing was sent. Run: npm run load -- ${areaId}\n` +
-      'If it is still missing after that, "npm run sights" took it out as a wrong copy. Make a new short then.',
+      'If it is still missing after that, it is not in our checked places: "npm run sights" took it out as a wrong copy, or a newer "npm run places" no longer has it. Make a new short then.',
     );
   }
   return places.map(({ overtureId, atSecond }) => ({ clip_id: clipId, place_id: ids.get(overtureId)!, at_second: atSecond, is_confirmed: true }));
