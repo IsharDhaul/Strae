@@ -28,7 +28,8 @@ const dayOf = (time: number): Day => {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 };
 
-async function findPhotos(trip: PastTrip, homes: Homes | null) {
+/** Needs photo access already given. */
+export async function findPhotos(trip: PastTrip, homes: Homes | null) {
   const [year, month] = (trip.month ?? '').split('-').map(Number);
   // A trip that starts late in its month runs on into the next.
   const window = {
