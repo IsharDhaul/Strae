@@ -11,7 +11,7 @@ import { Toast, useToast } from '@/components/clip/toast';
 import { boundsOf, pointsOf, type Point } from '@/components/map/route-line';
 import { TripMap } from '@/components/map/trip-map';
 import type { MapPin } from '@/components/map/trip-map-types';
-import { Reveal, type RevealVersion } from '@/components/reveal/reveal';
+import { Reveal } from '@/components/reveal/reveal';
 import { walkedDay } from '@/components/reveal/scenes';
 import { DayPlan } from '@/components/trip/day-plan';
 import { useLeaveTrip } from '@/components/trip/leave-trip';
@@ -43,8 +43,7 @@ type OpenSheet = { kind: 'people' } | { kind: 'stop' | 'move'; stop: Stop; day: 
 /** A trip: its plan over a real map (4.4 to 4.9, 9.7 to 9.9, 11.10 and 11.11). */
 export default function TripScreen() {
   // `reveal` plays the reveal over the plan (R38). Only a sample trip has a plan to reveal until
-  // the planner exists (C8). Two versions are being compared: strae://trips/sample?reveal=a and
-  // reveal=b. Anything else plays the first.
+  // the planner exists (C8): strae://trips/sample?reveal=1.
   const { trip: tripId, reveal } = useLocalSearchParams<{ trip: string; reveal?: string }>();
   const { top } = useSafeAreaInsets();
   const { toast, showToast } = useToast();
@@ -81,7 +80,6 @@ export default function TripScreen() {
     sheetBelow.set(reducedMotion ? 0 : withSpring(0, springConfig(springs.sheet)));
   }, [trip, reducedMotion, sheetBelow]);
   const closeReveal = useCallback(() => router.setParams({ reveal: undefined }), []);
-  const revealVersion: RevealVersion = reveal === 'b' ? 'b' : 'a';
   // The same room the map below keeps clear, so the reveal can end on that map's picture.
   const mapPadding = { top: top + size.navButton + space.s24, bottom: tops.screen - tops.low + space.s24 };
   const day =
@@ -311,7 +309,6 @@ export default function TripScreen() {
         <Reveal
           tripId={tripId}
           trip={loaded}
-          version={revealVersion}
           planFrame={mapPadding}
           getLikes={source.getLikes}
           onEnding={endReveal}

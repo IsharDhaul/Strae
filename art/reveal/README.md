@@ -1,10 +1,18 @@
 # The reveal's films
 
-The reveal (PRD section 6.3, R38) plays a short film of each way of travelling in a plan: a train, a boat, a plane, someone walking. The vehicles are built and animated in Blender with Python, rendered with Cycles, and played in the app as video. The words and the small map stay live app code, because they change with every plan.
+> **Paused on 30 December 2026.** Ishar paused the film and moved on. It is not in the app, nothing in the app leads to it, and nobody is building it. The reveal in the app is a short map animation that brings someone to their plan (`src/components/reveal/`, PRD section 6.3). Nothing here should be built on without a new decision in the PRD.
 
-Only finished clips go in the app, in `assets/reveal/`. This folder holds the scripts that make them. No frames, `.blend` files, downloaded materials or reference photographs are kept in the repo.
+The plan was for the reveal (PRD section 6.3, R38) to play a short film of each way of travelling in a plan: a train, a boat, a plane, someone walking. The vehicles are built and animated in Blender with Python, rendered with Cycles, and played in the app as video. The words and the small map stay live app code, because they change with every plan.
 
-**Where it stands (30 December 2026):** stage 1, proving the look, is with Ishar. The train is modelled, and the ferry and the airliner are roughed out. All three are held to the Black scheme. A draft of the plane, the train and the ferry passing into one another has been rendered at a small size. Nothing is in the app yet, and `assets/reveal/` does not exist yet.
+Only finished clips would go in the app, in `assets/reveal/`. This folder holds the scripts that make them. No frames, `.blend` files, downloaded materials or reference photographs are kept in the repo.
+
+**Where it stopped:** stage 1, proving the look. The train is modelled, and the ferry and the airliner are roughed out. All three are held to the Black scheme. A draft of the plane, the train and the ferry passing into one another was rendered at a small size. No clip was ever put in the app, and `assets/reveal/` does not exist.
+
+**Before picking it up again, from Ishar's notes on the last draft:**
+
+- The moves from place to place must be much quicker. The draft gave each vehicle five or six seconds
+- The point on the small map must travel its line naturally, speeding up and slowing down, never evenly. `preview.py` moves it with a plain ease; the app's reveal has the curve to copy (`covered` in `src/components/reveal/film.ts`)
+- The train's side and close views, the ferry and the airliner do not pass for footage yet. They need far more small things: lettering, displays, handles, doors, panel lines, people behind the glass
 
 ## How a clip is made
 
@@ -25,7 +33,7 @@ python art/reveal/render.py --out out
 python art/reveal/finish.py out/train assets/reveal/train.mp4
 ```
 
-On GitHub: change `art/reveal/render-list.json` on the branch `ishar/reveal-redo` and push. The workflow "Render the reveal" shares the frames between at most 12 machines and keeps the pictures for five days. Fetch them with `gh run download <run id>`. To carry on after a stop, list only the missing frames and push again.
+On GitHub: the workflow "Render the reveal" runs only for a branch named `ishar/reveal-redo`, so make a branch with that name (or change the name in `.github/workflows/reveal-render.yml`), change `art/reveal/render-list.json` on it and push. The workflow "Render the reveal" shares the frames between at most 12 machines and keeps the pictures for five days. Fetch them with `gh run download <run id>`. To carry on after a stop, list only the missing frames and push again.
 
 On a Mac with Blender installed, in place of the first two lines: `/Applications/Blender.app/Contents/MacOS/Blender -b -P art/reveal/render.py -- --out out`.
 

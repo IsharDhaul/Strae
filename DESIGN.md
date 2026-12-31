@@ -121,8 +121,9 @@ atmosphere. Places been are bone lights, places wanted are rings, each current h
 home is a smaller, open tide ring with "Lived in" and the city beside it, also only for the owner. Routes are true
 great circles lifted off the surface. It moves 1 to 1 with the finger and coasts when released (friction 0.955 per frame).
 
-**Vehicles.** The reveal plays a film of each way of travelling in a plan: a train, a boat, a plane, someone walking. They are made
-in Blender and played as video (`art/reveal/`). They are hyperrealistic: every shot should pass for footage from a cinema
+**Vehicles. Paused on 30 December 2026: not in the app, and nobody is building them (PRD section 6.3).** The rules below
+are kept for when the films come back. The plan was for the reveal to play a film of each way of travelling in a plan: a
+train, a boat, a plane, someone walking. They are made in Blender and played as video (`art/reveal/`). They are hyperrealistic: every shot should pass for footage from a cinema
 camera on a real night, in one dark world shared by every shot. If it looks like a render, a game or a product mock-up, it
 is not finished.
 
@@ -146,8 +147,9 @@ is not finished.
   `art/reveal/finish.py`) settles every clip's dark on bg and holds its colours to tide and bone, so the film melts into
   the screen round it
 
-On the reveal's screen the film has the middle, a small dark map has the top fifth and melts into black, and the plan's
-words sit at the bottom on plain dark ground. The words are set as a timetable: the time in B612 Mono, the place in
+On the film's screen, when it returns, the film has the middle, a small dark map has the top fifth and melts into black,
+and the plan's words sit at the bottom on plain dark ground. Its moves from place to place must be much quicker than the
+drafts were. The words are set as a timetable: the time in B612 Mono, the place in
 Newsreader, the service in the system face. Only the map's moving dot is tide.
 
 ## 6. Motion
@@ -165,6 +167,11 @@ Springs are given as duration and bounce (Apple's convention). Stiffness = (2π 
 
 Not springs: fade 0.15 s linear; slow fade 0.3 s ease out; routes drawn at constant speed (0.7 to 2.4 s); counts roll up
 in 0.4 s ease out.
+
+The reveal's traveller is the one line that is not drawn at constant speed. It pulls away, runs, and takes longer to
+settle into a place than it took to leave (a cubic Bézier through 0.4, 0 and 0.2, 1). A journey takes 0.9 s at most and a
+walk between two stops 0.6 s at most; the map goes from one leg to the next in about half a second, eased. One name leaves
+before the next arrives.
 
 Rules: movement shows travel or shows where something came from. Anything dragged follows the finger and can be reversed.
 A reveal can always be skipped with a tap. With Reduce Motion the globe does not turn by itself and reveals and zooms become

@@ -1,6 +1,6 @@
 // The map the reveal is filmed on. It takes orders for the camera and draws the way travelled in
 // bone, the traveller as one dot at its head, and the places reached. Everything is drawn by the map
-// itself, not as views laid over it, so it stays in step with a moving, leaning camera.
+// itself, not as views laid over it, so it stays in step with a moving camera.
 
 import Mapbox from '@rnmapbox/maps';
 import { useEffect, useRef, useState } from 'react';
@@ -16,8 +16,8 @@ import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { screenMargin, space } from '@/constants/layout';
 
-export function RevealMap({ move, moveIndex, frame, credits, onReady, onFailed }: RevealMapProps) {
-  const { top, bottom } = useSafeAreaInsets();
+export function RevealMap({ move, moveIndex, frame, onReady, onFailed }: RevealMapProps) {
+  const { bottom } = useSafeAreaInsets();
   const camera = useRef<Mapbox.Camera>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [first] = useState(move);
@@ -35,7 +35,8 @@ export function RevealMap({ move, moveIndex, frame, credits, onReady, onFailed }
 
   if (!hasMapToken) return null;
 
-  const edge = credits === 'top' ? { top: top + space.s8 } : { bottom: bottom + space.s8 };
+  // The words are at the top, so the map's credits go at the foot.
+  const edge = { bottom: bottom + space.s8 };
   return (
     <View style={styles.fill}>
       <Mapbox.MapView
@@ -60,23 +61,6 @@ export function RevealMap({ move, moveIndex, frame, credits, onReady, onFailed }
         {/* Road and station names would talk over the reveal's own words. */}
         <Mapbox.SymbolLayer id="road-label" existing style={{ visibility: 'none' }} />
         <Mapbox.SymbolLayer id="transit-label" existing style={{ visibility: 'none' }} />
-        {frame.raised > 0 && (
-          <Mapbox.FillExtrusionLayer
-            id="reveal-raised"
-            sourceID="composite"
-            sourceLayerID="building"
-            minZoomLevel={14}
-            maxZoomLevel={22}
-            filter={['==', ['get', 'extrude'], 'true']}
-            style={{
-              fillExtrusionColor: colors.s2,
-              fillExtrusionHeight: ['get', 'height'],
-              fillExtrusionBase: ['get', 'min_height'],
-              fillExtrusionOpacity: frame.raised,
-              fillExtrusionVerticalGradient: false,
-            }}
-          />
-        )}
         <Mapbox.ShapeSource id="reveal-faint" shape={lines(frame.faint.filter((faint) => !faint.isDashed).map(({ line }) => line))}>
           <Mapbox.LineLayer id="reveal-faint-line" style={faintStyle} />
         </Mapbox.ShapeSource>
@@ -114,8 +98,9 @@ function orderFor({ to, ms, curve }: Move) {
   return {
     centerCoordinate: to.center,
     zoomLevel: to.zoom,
-    pitch: to.pitch,
-    heading: to.heading,
+    // Straight down with north up, as the plan's own map is.
+    pitch: 0,
+    heading: 0,
     padding: {
       paddingTop: to.padding.top,
       paddingBottom: to.padding.bottom,
@@ -123,7 +108,7 @@ function orderFor({ to, ms, curve }: Move) {
       paddingRight: to.padding.side,
     },
     animationDuration: curve === 'cut' ? 0 : ms,
-    animationMode: curve === 'linear' ? ('linearTo' as const) : curve === 'ease' ? ('easeTo' as const) : ('moveTo' as const),
+    animationMode: curve === 'ease' ? ('easeTo' as const) : ('moveTo' as const),
   };
 }
 

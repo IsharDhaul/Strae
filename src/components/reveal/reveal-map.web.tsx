@@ -1,6 +1,5 @@
 // The map only runs on iPhone. A browser gets the reveal's own drawing on bare ground, seen from
-// straight above, so its order, timing and words can be checked there. The lean of the camera and
-// the map itself can't.
+// straight above, so its order, timing and words can be checked there. The map itself can't.
 
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -64,16 +63,11 @@ const mercator = ([longitude, latitude]: Point): Point => [
   (1 - Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360)) / Math.PI) / 2,
 ];
 
-function onScreen(point: Point, { center, zoom, heading, padding }: Camera, width: number, height: number): Point {
+function onScreen(point: Point, { center, zoom, padding }: Camera, width: number, height: number): Point {
   const world = 512 * 2 ** zoom;
   const [x, y] = mercator(point);
   const [cx, cy] = mercator(center);
-  const turn = (-heading * Math.PI) / 180;
-  const [dx, dy] = [(x - cx) * world, (y - cy) * world];
-  return [
-    width / 2 + dx * Math.cos(turn) - dy * Math.sin(turn),
-    padding.top + (height - padding.top - padding.bottom) / 2 + dx * Math.sin(turn) + dy * Math.cos(turn),
-  ];
+  return [width / 2 + (x - cx) * world, padding.top + (height - padding.top - padding.bottom) / 2 + (y - cy) * world];
 }
 
 const styles = StyleSheet.create({

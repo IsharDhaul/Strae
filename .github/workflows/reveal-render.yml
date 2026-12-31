@@ -1,5 +1,8 @@
 name: Render the reveal
 
+# Paused with the reveal's films on 30 December 2026 (art/reveal/README.md). It does nothing unless
+# a branch with the name below exists again.
+#
 # Renders the frames named in art/reveal/render-list.json. It runs only when that file changes on
 # the reveal's branch, and uses at most 12 machines, so the checks never wait behind it.
 

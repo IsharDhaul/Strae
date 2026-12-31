@@ -6,9 +6,7 @@ export type RevealMapProps = {
   moveIndex: number;
   /** Where the camera is this frame. Only a browser needs it: the iPhone's map moves by itself */
   camera: Camera;
-  frame: Pick<Frame, 'faint' | 'drawn' | 'head' | 'dots' | 'raised'>;
-  /** The map's credits go where the words are not */
-  credits: 'top' | 'bottom';
+  frame: Pick<Frame, 'faint' | 'drawn' | 'head' | 'dots'>;
   onReady: () => void;
   onFailed: () => void;
 };

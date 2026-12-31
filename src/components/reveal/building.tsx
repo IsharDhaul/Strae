@@ -13,11 +13,11 @@ import { screenMargin, space } from '@/constants/layout';
 import type { City, Day, PlanCounts } from '@/lib/shapes';
 
 /** The shortest this screen shows, long enough to read it and watch the globe turn. */
-export const BUILDING_MS = 2800;
+export const BUILDING_MS = 2200;
 /** A backdrop VoiceOver skips, so its counts are never read. */
 const noCounts = { cities: 0, countries: 0, daysAway: null, miles: 0 };
 /** The globe is up and still before it starts to turn. */
-const TURN_AFTER_MS = 700;
+const TURN_AFTER_MS = 500;
 /** How far round the globe starts from where it is going, in degrees. Never from home (PRD rule 20). */
 const TURN = 70;
 

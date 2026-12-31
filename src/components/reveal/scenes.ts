@@ -3,24 +3,15 @@
 // leg that starts or ends at Home is skipped, because Home has no place on a map (PRD rule 20).
 
 import { pointsOf, type Point } from '@/components/map/route-line';
-import { clock, distanceText, moneyText, weekdayName } from '@/components/trip/words';
-import { counted, joined } from '@/components/trips/words';
+import { clock } from '@/components/trip/words';
 import type { Day, JourneyLeg, Plan, TransportMode } from '@/lib/shapes';
 
 export type Journey = {
   id: string;
   mode: TransportMode;
   line: Point[];
-  /** A boat across one city: its piers name the ends, not the city */
-  isWithinCity: boolean;
-  day: Day;
-  title: string;
-  /** "Frecciarossa 9420" */
-  service: string;
   departs: { time: string; name: string };
   arrives: { time: string; name: string };
-  /** "3 h 10 min · 336 km" */
-  facts: string;
   /** Named places on the way, with how far along the line each is, 0 to 1 */
   passes: { name: string; at: Point; share: number }[];
 };
@@ -30,12 +21,8 @@ export type WalkedStop = {
   at: Point;
   name: string;
   time: string;
-  /** "Stop 2 of 6", counting the stops the reader can't see too */
-  count: string;
   /** From the stop before, when that one was shown and the way is known */
   way: Point[] | null;
-  /** "15 min on foot" */
-  wayText: string | null;
 };
 
 export type Walked = { day: Day; stops: WalkedStop[] };
@@ -60,33 +47,13 @@ function journeyOf(leg: JourneyLeg): Journey | null {
   const line = thinned(pointsOf(leg.routeLine));
   if (line.length < 2) return null;
 
-  const isWithinCity = leg.from.city.id === leg.to.city.id;
-  const from = leg.fromStop ?? leg.from.city.name;
-  const to = leg.toStop ?? leg.to.city.name;
-
-  const facts = isWithinCity
-    ? joined(leg.stopCount === null ? null : counted(leg.stopCount, 'stop'), leg.fare && `about ${moneyText(leg.fare)}`)
-    : joined(
-        durationText(leg.departsAt, leg.arrivesAt),
-        // A long way is read in whole kilometres.
-        leg.distanceMeters === null
-          ? null
-          : leg.distanceMeters < 10_000
-            ? distanceText(leg.distanceMeters)
-            : `${Math.round(leg.distanceMeters / 1000)} km`,
-      );
-
   return {
     id: leg.id,
     mode: leg.mode,
     line,
-    isWithinCity,
-    day: leg.day,
-    title: leg.title ?? (isWithinCity ? `${MODE_WORDS[leg.mode]} to ${to}` : `${leg.from.city.name} to ${leg.to.city.name}`),
-    service: leg.serviceName ?? MODE_WORDS[leg.mode],
-    departs: { time: clock(leg.departsAt), name: from },
-    arrives: { time: clock(leg.arrivesAt), name: to },
-    facts,
+    // The station, pier or airport when the plan names one. A boat across one city has only those.
+    departs: { time: clock(leg.departsAt), name: leg.fromStop ?? leg.from.city.name },
+    arrives: { time: clock(leg.arrivesAt), name: leg.toStop ?? leg.to.city.name },
     passes: (leg.passes ?? [])
       .map(({ name, latitude, longitude }) => {
         const at: Point = [longitude, latitude];
@@ -112,43 +79,10 @@ export function walkedOf(plan: Plan): Walked | null {
         at: [place.longitude, place.latitude],
         name: place.name,
         time: clock(stop.startsAt),
-        count: `Stop ${index + 1} of ${day.stops.length}`,
         way: way?.routeLine ? thinned(pointsOf(way.routeLine)) : null,
-        wayText: way ? `${way.minutes} min ${MODE_PHRASES[way.mode]}` : null,
       };
     }),
   };
-}
-
-/** "Saturday" */
-export const dayName = weekdayName;
-
-const MODE_WORDS: Record<TransportMode, string> = {
-  walk: 'Walk',
-  transit: 'Transit',
-  train: 'Train',
-  bus: 'Bus',
-  car: 'Drive',
-  boat: 'Boat',
-  plane: 'Flight',
-};
-
-const MODE_PHRASES: Record<TransportMode, string> = {
-  walk: 'on foot',
-  transit: 'by transit',
-  train: 'by train',
-  bus: 'by bus',
-  car: 'by car',
-  boat: 'by boat',
-  plane: 'by plane',
-};
-
-function durationText(departsAt: string, arrivesAt: string): string {
-  const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-  // Arriving before leaving means after midnight.
-  const total = (minutesOf(arrivesAt) - minutesOf(departsAt) + 24 * 60) % (24 * 60);
-  const hours = Math.floor(total / 60);
-  return hours > 0 ? `${hours} h ${total % 60} min` : `${total} min`;
 }
 
 // ---------- Lines ----------
@@ -161,14 +95,7 @@ export function metersBetween([ax, ay]: Point, [bx, by]: Point): number {
   return Math.hypot(x, rad(by - ay)) * EARTH;
 }
 
-export const metersAlong = (line: Point[]) =>
-  line.slice(1).reduce((sum, point, i) => sum + metersBetween(line[i], point), 0);
-
-/** The compass direction from one point to another, in degrees. */
-export function headingTo([ax, ay]: Point, [bx, by]: Point): number {
-  const x = rad(bx - ax) * Math.cos(rad((ay + by) / 2));
-  return ((Math.atan2(x, rad(by - ay)) * 180) / Math.PI + 360) % 360;
-}
+const metersAlong = (line: Point[]) => line.slice(1).reduce((sum, point, i) => sum + metersBetween(line[i], point), 0);
 
 /** The part of a line already travelled, `share` of the way along it by length. */
 export function travelled(line: Point[], share: number): Point[] {
@@ -195,18 +122,6 @@ function shareNearest(line: Point[], point: Point): number {
   }
   const whole = metersAlong(line);
   return whole === 0 ? 0 : metersAlong(line.slice(0, nearest + 1)) / whole;
-}
-
-/** How far a line strays from the straight way between its ends, in metres. */
-export function strayOf(line: Point[]): number {
-  const [first, last] = [line[0], line[line.length - 1]];
-  const whole = metersBetween(first, last);
-  if (whole === 0) return Math.max(0, ...line.map((point) => metersBetween(first, point)));
-  const straight = rad(headingTo(first, last));
-  return Math.max(
-    0,
-    ...line.map((point) => Math.abs(Math.sin(rad(headingTo(first, point)) - straight)) * metersBetween(first, point)),
-  );
 }
 
 /** A real rail line has thousands of corners. The map is sent the line again every frame, so it gets fewer. */
