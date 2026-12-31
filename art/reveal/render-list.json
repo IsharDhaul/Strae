@@ -1,9 +1,7 @@
 {
-  "note": "Third draft at a small size: the train and the rough boat in the Black scheme, and the rough plane.",
+  "note": "The rough plane again at a small size, with its glazing the right way out and a rounder cloud deck.",
   "jobs": 12,
   "renders": [
-    { "shot": "plane", "frames": "1-150", "width": 354, "height": 600, "samples": 40 },
-    { "shot": "train", "frames": "1-180", "width": 354, "height": 600, "samples": 40 },
-    { "shot": "boat", "frames": "1-150", "width": 354, "height": 600, "samples": 40 }
+    { "shot": "plane", "frames": "1-150", "width": 354, "height": 600, "samples": 40 }
   ]
 }
