@@ -413,7 +413,7 @@ test('stops when the cut was made from other clips than the footage check has', 
 test('stops before anything is sent when the database lacks a place, and says what loads it', async (t) => {
   const world = setUp(t);
   world.tables.places.shift();
-  await assert.rejects(world.send(), /does not have Old Tower.*Nothing was sent.*npm run load -- sample/);
+  await assert.rejects(world.send(), /does not have Old Tower.*Nothing was sent.*npm run load -- sample\n.*not in our checked places.*Make a new short then/);
   assert.deepEqual(world.steps, []);
   world.tables.places.push({ id: 'our-tower', overture_id: TOWER.id });
   await world.send();

@@ -425,6 +425,18 @@ test('a short from before shots could be left out still passes', async () => {
   assert.equal(passed(), true);
 });
 
+test('a finished short still passes when its area is unchecked, or a place of it was taken out since', async () => {
+  const { run, folder, passed } = setUp();
+  await run();
+  assert.equal(passed(), true);
+
+  const checked = join(folder, '..', 'places', 'checked');
+  mkdirSync(checked);
+  saveJson(join(checked, 'sample.json'), { area: SAMPLE_AREA, places: [] });
+  await run();
+  assert.equal(passed(), true);
+});
+
 test('every run ends with the clips to check by eye, also when the short is held back', async () => {
   const { run, folder, lines } = setUp();
   await run();

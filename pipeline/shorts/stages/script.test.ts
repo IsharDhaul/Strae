@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -44,6 +44,8 @@ const HITS = [
   hit(3, 'Skyline at dawn', 'New York, bridge, sunrise, dawn, water'),
 ];
 
+const WRONG_COPY = { overtureId: 'wrong-copy', name: 'Brooklyn Bridge', kind: 'sight', confidence: 1 };
+
 type Sent = { headers: Headers; body: Anthropic.MessageCreateParamsNonStreaming };
 
 /** A run in its own folder, with a stand-in for Claude that gives these answers in order. */
@@ -54,8 +56,12 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}, hits: 
   const musicFolder = join(root, 'music');
   for (const folder of [placesFolder, musicFolder]) mkdirSync(folder);
   for (const { file } of readTracks()) writeFileSync(join(musicFolder, file), 'music');
-  const { places } = readJson<{ places: object[] }>(join(fixtures, 'places.json'));
-  saveJson(join(placesFolder, 'sample.json'), { area: SAMPLE_AREA, places });
+  const { release, places } = readJson<{ release: string; places: object[] }>(join(fixtures, 'places.json'));
+  // "npm run sights" took the wrong copy out, so it is only in the unchecked file, where it is the most trusted.
+  saveJson(join(placesFolder, 'sample.json'), { release, area: SAMPLE_AREA, places: [...places, WRONG_COPY] });
+  mkdirSync(join(placesFolder, 'checked'));
+  const checkedFile = join(placesFolder, 'checked', 'sample.json');
+  saveJson(checkedFile, { release, area: SAMPLE_AREA, places });
   const searched: string[] = [];
   const sent: Sent[] = [];
   const lines: string[] = [];
@@ -81,7 +87,7 @@ function setUp(answers: (object | number)[], env: NodeJS.ProcessEnv = {}, hits: 
     }) as typeof fetch,
   };
   const saved = <T>(id: string, name: string) => readJson<T>(join(workFolder, id, `${name}.json`));
-  return { setup, sent, lines, saved, workFolder, searched };
+  return { setup, sent, lines, saved, workFolder, searched, checkedFile };
 }
 
 const args = ['--format', 'quick', '--topic', 'Brooklyn Bridge at sunrise', '--city', 'New York', '--area', 'sample', '--style', 'reveal'];
@@ -144,6 +150,21 @@ test('busy answers and bad answers together never make more than three calls', a
   await assert.rejects(runShort(args, setup), /no tries are left/);
   assert.equal(sent.length, 3);
   assert.equal(lines.filter((line) => line.includes('error 529')).length, 2);
+});
+
+test('Claude is offered no wrong copy, and is not paid until the places are checked', async () => {
+  const { setup, sent, checkedFile } = setUp([good]);
+  const checked = readFileSync(checkedFile);
+  rmSync(checkedFile);
+  await assert.rejects(runShort(args, setup), /npm run sights/);
+  assert.equal(sent.length, 0);
+
+  writeFileSync(checkedFile, checked);
+  await runShort(['--resume', 'brooklyn-bridge-at-sunrise-20261228'], setup);
+  assert.equal(sent.length, 1);
+  const message = String(sent[0].body.messages[0].content);
+  assert.ok(message.includes(`${bridge.id} | ${bridge.name}`));
+  assert.ok(!message.includes(WRONG_COPY.overtureId));
 });
 
 test('--resume starts at the stage that failed, and skips finished ones', async () => {
