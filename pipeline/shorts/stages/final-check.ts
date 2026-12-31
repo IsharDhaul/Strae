@@ -83,7 +83,7 @@ export const finalCheckStage: Stage = {
       saveJson(join(folder, HELD_BACK), { checks, lookAt });
       throw new ShortsError(`This short is held back. It failed: ${failed.map(({ name }) => name).join(', ')}. The reasons are in ${HELD_BACK}.`);
     }
-    if (!render.cityLabel && cityLabelFor(footage, home, sights).text !== null) {
+    if (!render.cityLabel && cityLabelFor(footage, home, sights, footage.cityLabel?.onLast).text !== null) {
       log(`This video has no city label, but it could have one now. To make it again, delete footage-check.json, cut.json and render.json from its folder and resume it. That may ask Gemini about more clips.`);
     }
     return { checks, lookAt };
@@ -308,15 +308,15 @@ export function placesCheck({ segments }: ShotList, footage: FootageCheckResult,
 
 /** The clips that could be of another city, for a person to look at. */
 export function unprovenClips(footage: FootageCheckResult, home: Home, sights: string[]): string[] {
-  return cityLabelFor(footage, home, sights).proofs.flatMap((proof, i) =>
+  return cityLabelFor(footage, home, sights, footage.cityLabel?.onLast).proofs.flatMap((proof, i) =>
     hasProof(proof) ? [] : [`Shot ${proof.shot}, ${footage.shots[i].clip.credit.url}: no proof that it is ${home.city}`],
   );
 }
 
-/** The city's name is only on screen if the first shot and more than half of the clips are proven to be of it. Shorts from before the label have none saved and none drawn. */
+/** The city's name is only on screen if the shot it is on and more than half of the clips are proven to be of it. Shorts from before the label have none saved and none drawn. */
 export function cityLabelCheck(footage: FootageCheckResult, { cityLabel: drawn = null }: RenderResult, home: Home, sights: string[]): Check {
   const saved = footage.cityLabel;
-  const expected = saved ? cityLabelFor(footage, home, sights) : null;
+  const expected = saved ? cityLabelFor(footage, home, sights, footage.cityLabel?.onLast) : null;
   const found = saved ? `${saved.text ?? `none, because ${saved.reason}`}. ${saved.proofs.map(proofText).join('. ')}` : 'none, from before there was a label';
   return check('City label', found, [
     drawn !== (saved?.text ?? null) && `the video shows ${drawn ?? 'no city'}, and its record says ${saved?.text ?? 'none'}`,
@@ -341,11 +341,12 @@ export function scriptShotsCheck({ segments }: ShotList, { shots, leftOut }: Foo
 }
 
 /** The same rules the script had to pass, on the words left after the footage check. recordsCheck makes sure the video has the same ones. */
-export function factsCheck(shotList: ShotList, { shots }: FootageCheckResult, places: ScriptResult['places'], wording?: Wording): Check {
+export function factsCheck(shotList: ShotList, { shots, cityLabel }: FootageCheckResult, places: ScriptResult['places'], wording?: Wording): Check {
   // A shot that isn't in the script is reported by scriptShotsCheck.
   const segments = shots.filter(({ shot }) => shotList.segments[shot - 1]).map(({ shot, screenText, placeId }) => ({ ...shotList.segments[shot - 1], screenText, placeId }));
   return check('No facts stated', 'no numbers, claims or voice', [
-    wording?.style !== 'switch' && !segments.some(({ screenText }) => screenText?.trim()) && 'the video has no words',
+    // The reveal can do with only the city's name.
+    wording?.style !== 'switch' && !(wording?.style === 'reveal' && cityLabel?.text) && !segments.some(({ screenText }) => screenText?.trim()) && 'the video has no words',
     // It is the one place we name without an ID, so it has to come from our own list.
     wording?.style === 'switch' && !lookalikesFor(wording.city).includes(wording.notCity ?? '') && `"${wording.notCity}" is not on our list of places a city can be taken for`,
     ...quickClipProblems({ ...shotList, segments }, places, wording?.style),

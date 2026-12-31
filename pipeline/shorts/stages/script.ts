@@ -229,6 +229,7 @@ export function styleProblems({ city, segments }: ShotList, style: Style, notCit
   const middle = has.slice(1, -1);
   const isSecond = (i: number) => i % 2 === 1;
   const startsWithOr = segments.map(({ screenText }) => /^or /i.test(screenText ?? ''));
+  const lines = segments.flatMap(({ screenText }) => normalizeName(screenText ?? '') || []);
   const firstWords = segments.filter((_, i) => style !== 'pick' || !isSecond(i)).flatMap(({ screenText }) => normalizeName(screenText ?? '').split(' ')[0] || []);
   return [
     (segments.length < min || segments.length > max) && `There are ${segments.length} shots. This style has ${min} to ${max}`,
@@ -239,8 +240,9 @@ export function styleProblems({ city, segments }: ShotList, style: Style, notCit
     style === 'drop' && middle.includes(true) && 'Only the first and the last shot have words',
     style === 'pick' && startsWithOr.some((starts, i) => starts !== isSecond(i)) && 'The second line of each pair starts with "Or", and no other line does',
     ['day', 'ranking', 'pick'].includes(style) && has.includes(false) && 'Every shot needs words',
-    style === 'reveal' && !last && 'The last shot needs words',
-    new Set(firstWords).size < firstWords.length && 'Two lines start with the same word',
+    new Set(lines).size < lines.length && 'Two lines are the same',
+    // A ranking compares things of one kind, so "Beach with palm trees" can follow "Beach at night".
+    style !== 'ranking' && new Set(firstWords).size < firstWords.length && 'Two lines start with the same word',
   ].filter((problem) => problem !== false);
 }
 

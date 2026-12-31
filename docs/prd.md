@@ -866,14 +866,14 @@ Every quick clip makes someone want to go to one city, so that they like it or a
 | The switch | Pictures people take for somewhere else, faster and faster, then the city's name as the music drops, then about one picture a second | "This is not Bali", "This is…", then the city. Our code writes them | 6–9, each up to twice |
 | The drop | One quiet picture, then the music drops and the city comes at you, about one picture a second | On the first and the last picture only | 5–8, those in the middle twice |
 | One day | A day in the city from first light to night, like a tiny itinerary | On every picture, each something to do there | 3–6 |
-| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | An opening line that says it is ranked, "3. Rooftops", then "Wrong order?" at the end | 3–5 |
-| This or that | Three quick questions of two pictures each | An opening line, "Up above the towers", "Or down by the water?", then "Now ask your group chat" | 6, or 4 if a pair is left out |
-| The slow reveal | Starts too close to tell where it is, and every picture is wider | On the last picture, and on others if they help | 2–4 |
+| The ranking | Counts down 3 to 5 views or sights of the city. Number one comes as the music drops | "Views, ranked", "3. Taxis at night", then "What's your number 1?" at the end | 3–5 |
+| This or that | Three quick questions of two pictures each | "Which one?", "Rooftop", "Or street level?", then "Send your answers" | 6, or 4 if a pair is left out |
+| The slow reveal | Starts too close to tell where it is, and every picture is wider | A line in between, such as "Wait for it". The last picture has only the city's name | 2–4 |
 
 - **Which style:** the one used longest ago, among those the city has enough clips for. A person can set it with `--style`.
 - **Cuts follow the music.** Our code listens to the track, starts it so that its drop comes with the right picture, and moves the other cuts onto its hits, by at most a fifth of a second. If a track has no drop, it starts at its beginning.
 - **One clip can fill two pictures,** at two moments that are at least two seconds apart, with others in between. The footage check looks at the whole part both come from.
-- **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They joke, invite, hint or tease, and never describe the picture.
+- **Words** are at most 6 a picture, in the middle of the screen, and there from the first frame. They are plain, like a caption someone would write on their own video for friends: no jokes, teasing, slogans or feelings about the view.
 - **"This is not Bali"** is the one place a short names without an ID from our `places` table. Claude picks it from a fixed list in our code. The switch is only made if the city itself has the proof the city label needs.
 - **A ranking is our opinion, never a fact.** Its opening line has to have the word "ranked" or "ranking", and "best" and other claims stay banned. Nothing about money may decide an order. Claude ranks what the footage shows, mostly kinds of views. A sight that can't be confirmed is left out, and the numbers count what is left. A person can set how many with `--count`. Without it, the city's footage decides.
 - **Planned:** two styles with a voice, the complaint and the friend. A person reads the lines, and an AI voice is the backup.
@@ -902,7 +902,7 @@ The voice comes before the footage so that shots are cut to the real narration, 
 
 **Ending.** Every quick clip ends with a small stræ wordmark over the last second of its last picture, so it can start again without a pause. It replaces the 2 seconds of wordmark on Black. The mock draws neither, so Ishar still has to look at it.
 
-**City label.** The first shot of a quick clip shows the city's name in small letters above the words. The switch says the city in its words instead, as the music drops, and needs the same proof. Our code adds it, never Claude. It shows only if the first shot in the video, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
+**City label.** The first shot of a quick clip shows the city's name in small letters above the words. The slow reveal shows it on its last shot instead. The switch says the city in its words instead, as the music drops, and needs the same proof. Our code adds it, never Claude. It shows only if the shot it is on, and more than half of all its clips, are proven to be of the city. A clip is proven in at least one of two ways: the footage check recognizes the city by a landmark, or the clip's own Pixabay text names the city or one of its landmarks and no other city or country that our lists can recognize. "Could be this city" is not enough. A clip with no proof is allowed only if the footage check says it could be the city. Between clips that fit a shot equally well, one with a proof is used. How each clip passed is saved with the short, and every run ends with a list of the clips that have no proof, with their links, for a person to check by eye. The mock doesn't draw it, so Ishar still has to look at it.
 
 **Music.** Every quick clip has one of four moods, and gets a track with that mood:
 
@@ -961,7 +961,7 @@ A short that fails any of these is held back with the reason, and never reaches 
 - Every fact has a source link, and every named place has an ID from our `places` table. The one exception is the place the switch says it is not, which has to be on our own list.
 - Footage of a named place is confirmed as that place. If it can't be confirmed, the shot stays neutral and the place isn't named on screen.
 - No black, frozen or blank frames, and no clip used for two shots of the script. The wordmark is there at the end.
-- The city label is the saved one, and the first shot and more than half of the clips still have a proof of the city.
+- The city label is the saved one, and the shot it is on and more than half of the clips still have a proof of the city.
 - Every shot of the script is in the video, or was left out for a reason.
 - The video shows the clips and words that were checked, in the order its style sets, and the footage check has not changed since.
 - Captions match the narration. Quick clips have none, so this waits for lists.
@@ -1424,6 +1424,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | Strae shorts: plainer words on screen, new closing lines, and the slow reveal shows the city's name on its last picture (section 11) |
 | 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
 | 2026-12-30 | "I have an account" opens the same four ways in as signing up, where it went straight to the phone number (section 6.2) |
 | 2026-12-30 | **The reveal as a film of vehicles is paused and hidden.** The reveal is now a short animation that brings someone to their itinerary: quick from place to place, about six seconds for the sample trip, with a point that never moves at one even speed. Both earlier map versions are gone. The film's scripts are kept in `art/reveal/` (section 6.3, R38) |

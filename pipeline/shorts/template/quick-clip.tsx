@@ -13,7 +13,7 @@ import { colors, fadeSeconds, FONTS, label, middle, shade, smallWordmark, text, 
 void loadFont({ family: 'Newsreader', url: staticFile(FONTS.text), weight: '200 800' });
 void loadFont({ family: 'Newsreader Italic', url: staticFile(FONTS.brand), weight: '200 800' });
 
-export function QuickClip({ shots, endCardFrames, cityLabel, isStyled = false }: VideoProps) {
+export function QuickClip({ shots, endCardFrames, cityLabel, isLabelOnLast = false, isStyled = false }: VideoProps) {
   const { durationInFrames, fps } = useVideoConfig();
   const WordsOver = isStyled ? MiddleWords : Words;
   return (
@@ -22,7 +22,7 @@ export function QuickClip({ shots, endCardFrames, cityLabel, isStyled = false }:
         {shots.map((shot, index) => (
           <Series.Sequence key={shot.file} durationInFrames={shot.frames}>
             <Video src={staticFile(shot.file)} muted disallowFallbackToOffthreadVideo style={{ width: '100%', height: '100%' }} />
-            <WordsOver text={shot.text} city={index === 0 ? cityLabel : null} />
+            <WordsOver text={shot.text} city={index === (isLabelOnLast ? shots.length - 1 : 0) ? cityLabel : null} />
           </Series.Sequence>
         ))}
         {endCardFrames > 0 && (

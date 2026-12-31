@@ -171,10 +171,14 @@ export const footageCheckStage: Stage = {
       log(`Left out shot ${failed.join(' and shot ')}, because no clip passed. The video goes on with the rest.`);
     }
     const leftOut = failed.map((shot) => ({ shot, reason: style === 'pick' ? 'no clip passed the footage check for it or its other half' : 'no clip passed the footage check' }));
-    const cityLabel = cityLabelFor({ shots, checks }, home, sights);
+    const cityLabel = cityLabelFor({ shots, checks }, home, sights, style === 'reveal');
     if (style === 'switch' && cityLabel.text === null) {
       saveJson(join(folder, 'rejected-clips.json'), checks);
       throw new TopicDropped(`The switch says which city it is, and ${cityLabel.reason}, so this topic is dropped. Try it with another --style.`);
+    }
+    if (style === 'reveal' && cityLabel.text === null && !shots.some(({ screenText }) => screenText?.trim())) {
+      saveJson(join(folder, 'rejected-clips.json'), checks);
+      throw new TopicDropped(`The shots that are left have no words, and ${cityLabel.reason}, so this topic is dropped. Try another one.`);
     }
     log(`City label: ${cityLabel.text ?? 'none'}, because ${cityLabel.reason}. ${cityLabel.proofs.map(proofText).join('. ')}.`);
     return { shots, leftOut, checks, questions: QUESTIONS, cityLabel };
@@ -194,8 +198,8 @@ async function problemWithRest(context: StageContext, tries: Tries, shots: Check
   if (shots.length === 0) return '';
   const { shotList, places, style } = readJson<ScriptResult>(join(context.folder, 'script.json'));
   if (style && shots.length < styles[style].keep) return `, and ${shots.length} shots are too few for the style ${style}`;
-  // The switch gets its words from our code.
-  if (style === 'switch') return null;
+  // The switch gets its words from our code, and so does the big view of the reveal.
+  if (style === 'switch' || style === 'reveal') return null;
   if (!shots.some(({ screenText }) => screenText?.trim())) return ', and the other shots have no words';
   // The cut makes each style long enough, from the part that was looked at.
   if (style) return null;
