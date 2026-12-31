@@ -15,6 +15,7 @@
     "shorts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=../.env shorts/run.ts",
     "send": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=../.env shorts/send.ts",
     "clean": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=../.env video/clean.ts",
+    "review": "node --disable-warning=ExperimentalWarning --env-file=../.env review/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"**/*.test.ts\""
   },
