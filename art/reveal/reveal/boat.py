@@ -105,9 +105,9 @@ def build(parent=None):
 
     # Navigation lamps: white at the masthead, green to starboard, red to port.
     for at, colour in (((-9.0, 0, DECK + cabin_h + 4.65), (1.0, 0.95, 0.85)), ((-8.2, -1.95, DECK + cabin_h + 1.95), (0.1, 1.0, 0.4)), ((-8.2, 1.95, DECK + cabin_h + 1.95), (1.0, 0.05, 0.03))):
-        mesh.lathe("Lamp", [(0.0, -0.05), (0.05, -0.05), (0.05, 0.05), (0.0, 0.05)], at, "Z", 16, material=m.light("Navigation lamp", colour, 120.0), parent=root)
+        mesh.lathe("Lamp", [(0.0, -0.05), (0.05, -0.05), (0.05, 0.05), (0.0, 0.05)], at, "Z", 16, material=m.light("Navigation lamp", colour, 45.0), parent=root)
         point = bpy.data.lights.new("Navigation light", "POINT")
-        point.energy, point.color, point.shadow_soft_size = 60, colour, 0.05
+        point.energy, point.color, point.shadow_soft_size = 10, colour, 0.05
         holder = bpy.data.objects.new("Navigation light", point)
         mesh.link(holder, root)
         holder.location = at

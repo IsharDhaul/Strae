@@ -208,6 +208,11 @@ def body(kind, mats):
         lamps.append(mesh.prism("Joint cutter", [(-3, 0), (3, 0), (3, 6), (-3, 6)], (HALF - NOSE + 0.03, 0, 0), (0, 1, 0), (0, 0, 1), 0.002))
         mesh.cut(skin, mesh.merged(lamps, "Nose cutters"))
         mesh.remove(bpy.data.objects["Nose cutters"])
+        # A second joint runs round the front below the lamps, where the lower valance is a separate piece.
+        # It crosses the coupler's opening, so it is cut on its own.
+        joint = mesh.prism("Joint cutter", [(HALF - 3.1, -2), (HALF + 0.4, -2), (HALF + 0.4, 2), (HALF - 3.1, 2)], (0, 0, 1.36), (1, 0, 0), (0, 1, 0), 0.002)
+        mesh.cut(skin, joint)
+        mesh.remove(joint)
 
     # The second slot marked the cutters' faces. It now holds the lining, and the inside of the wall takes it.
     skin.data.materials[1] = mats["lining"]
@@ -295,8 +300,9 @@ def body(kind, mats):
         mesh.remove(bpy.data.objects["Lens cutters"])
         lenses.data.materials.clear()
         lenses.data.materials.append(mats["lens"])
+        for bead in mesh.boundary_bead(lenses, "Lens seal", 0.008, mats["rubber"]):
+            bead.parent = root
         mesh.solidify(lenses, 0.005)
-        _beads(root, whole, mats)
     mesh.remove(whole)
     return root
 
@@ -340,7 +346,7 @@ def materials_for():
     m = materials
     return {
         "paint": m.train_paint("Coach paint"),
-        "paint_end": m.train_paint("Driving car paint", face_from=HALF - NOSE + 1.35),
+        "paint_end": m.train_paint("Driving car paint", face_from=HALF - NOSE + 1.35, front_from=HALF - 2.6),
         "glass": m.glass("Glass"),
         "tinted": m.glass("Tinted glass", (0.6, 0.68, 0.66)),
         "screen": m.glass("Windscreen glass", (0.84, 0.9, 0.88), grime=0.35),
@@ -585,12 +591,12 @@ def underfloor(root, mats, seed, kind="mid"):
     x = -7.1
     kinds = ["case", "tanks", "case", "grille", "case", "case", "tanks", "case"]
     rng.shuffle(kinds)
-    for kind in kinds:
-        length = rng.uniform(1.25, 2.3) if kind != "tanks" else 1.5
+    for item in kinds:
+        length = rng.uniform(1.25, 2.3) if item != "tanks" else 1.5
         if x + length > 7.1:
             break
         cx = x + length / 2
-        if kind == "tanks":
+        if item == "tanks":
             for y in (-0.85, 0.85):
                 tank = [(0.0, -0.7), (0.12, -0.7), (0.19, -0.64), (0.2, -0.55), (0.2, 0.55), (0.19, 0.64), (0.12, 0.7), (0.0, 0.7)]
                 parts.append(mesh.lathe("Air tank", tank, (cx, y, 0.66), "X", 32))
@@ -603,7 +609,7 @@ def underfloor(root, mats, seed, kind="mid"):
             for i in range(doors):
                 dx = x + (i + 0.5) * length / doors
                 for s in (-1, 1):
-                    if kind == "grille":
+                    if item == "grille":
                         for k in range(9):
                             slat = mesh.box("Slat", (length / doors - 0.14, 0.03, 0.012), (dx, s * 1.25, low + 0.12 + k * 0.045), 0.002)
                             slat.rotation_euler = (s * math.radians(35), 0, 0)

@@ -142,7 +142,7 @@ def scanned(name, asset, scale=1.0, size="4k", wet=0.0, tint=(1, 1, 1), bump=1.0
     return g.material
 
 
-def train_paint(name, body=BONE, band=GRAPHITE, stripe=TIDE, band_low=1.93, band_high=3.02, stripe_at=1.78, dirt=1.0, face_from=None):
+def train_paint(name, body=BONE, band=GRAPHITE, stripe=TIDE, band_low=1.93, band_high=3.02, stripe_at=1.78, dirt=1.0, face_from=None, front_from=None):
     """Coach paint under a clear coat: a faint ripple, a dark window band, one thin tide line,
     and the road film that builds up low on the body and runs down from every joint."""
     g = Graph(name)
@@ -167,6 +167,12 @@ def train_paint(name, body=BONE, band=GRAPHITE, stripe=TIDE, band_low=1.93, band
     film = g.math("MULTIPLY", film, 0.85 * dirt)
     thin = g.math("MULTIPLY", g.ramp(runs, 0.5, 0.8), 0.22 * dirt)
     film = g.math("MAXIMUM", film, thin)
+    if front_from is not None:
+        # The front of a train meets the weather and the insects first: a fine spatter, thickest at the very front.
+        ahead = g.ramp(xyz["X"], front_from, front_from + 2.4)
+        specks = g.ramp(g.noise(here, 240.0, 2.0, 0.9), 0.66, 0.72)
+        smears = g.ramp(g.noise(g.coords("Object", (1.2, 9.0, 9.0)), 1.0, 5.0, 0.65), 0.5, 0.85, 0.0, 0.3)
+        film = g.math("MAXIMUM", film, g.math("MULTIPLY", ahead, g.math("ADD", g.math("MULTIPLY", specks, 0.55), smears)))
     colour = g.mix(film, colour, (0.055, 0.047, 0.04))
 
     fine = g.noise(here, 900.0, 2.0, 0.5)

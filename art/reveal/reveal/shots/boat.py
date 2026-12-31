@@ -10,8 +10,8 @@ from mathutils import Vector
 from reveal import assets, boat, common, materials, mesh, train, weather
 
 SPEED = 5.0  # metres a second, about ten knots
-BOW_AT = 70  # the frame on which the bow draws level with the camera
-PUSH = (112, 146)
+BOW_AT = 84  # the frame on which the bow draws level with the camera
+PUSH = (122, 148)
 
 
 def _water(scene):
@@ -50,7 +50,7 @@ def _water(scene):
 def build(width=590, height=1000, samples=48, view=None, mist=True, **_):
     scene = common.empty_scene()
     common.renderer(scene, width, height, samples)
-    common.sky(scene, assets.sky("shark_rock_pier", "4k" if width > 500 else "2k"), strength=0.2, turn=150, tint=(0.5, 0.74, 1.0))
+    common.sky(scene, assets.sky("shark_rock_pier", "4k" if width > 500 else "2k"), strength=0.26, turn=150, tint=(0.36, 0.6, 1.0))
     _water(scene)
     ferry = boat.build()
     weather.mist(scene, (-200.0, -80.0, -0.5), (120.0, 80.0, 25.0), density=0.0025 if mist else 0.0)
@@ -78,7 +78,7 @@ def build(width=590, height=1000, samples=48, view=None, mist=True, **_):
         return t * t * (3 - 2 * t)
 
     for frame in range(1, 151, 3):
-        follow = ease(BOW_AT - 20, 118, frame)
+        follow = ease(BOW_AT - 20, 126, frame)
         push = ease(PUSH[0], PUSH[1], frame)
         cam.location = here + Vector((0.6 * follow, 1.55 * push, 0.3 * push + 0.03 * math.sin(frame * 0.11)))
         cam.rotation_euler = (math.radians(94.0 + 10.0 * follow + 20.0 * push), math.radians(1.2 * math.sin(frame * 0.07)), math.radians(66.0 - 40.0 * follow - 20.0 * push))

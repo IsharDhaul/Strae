@@ -19,10 +19,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import finish  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-BG, BLACK, LAND = (11, 12, 14), (0, 0, 0), (19, 21, 24)
+BG, BLACK, LAND, SEA = (11, 12, 14), (0, 0, 0), (27, 30, 34), (9, 10, 12)
 INK, INK2, INK3, TIDE = (236, 230, 216), (188, 195, 204), (149, 159, 172), (143, 180, 200)
 SCREEN = (390, 844)
-FILM_TOP, MAP_FOOT, WORDS_TOP = 150, 214, 672
+FILM_TOP, MAP_FOOT, WORDS_TOP = 96, 214, 664
 
 
 def font(kind: str, size: float, scale: float) -> ImageFont.FreeTypeFont:
@@ -63,7 +63,7 @@ class Map:
         cx, cy = (min(lons) + max(lons)) / 2, mid_lat
         self.at = lambda lat, lon: ((box[0] + box[2]) / 2 + (lon - cx) * squeeze * zoom, (box[1] + box[3]) / 2 - (lat - cy) * zoom)
         self.line = [self.at(lat, lon) for lat, lon in line]
-        base = Image.new("RGB", self.size, BLACK)
+        base = Image.new("RGB", self.size, SEA)
         draw = ImageDraw.Draw(base)
         if land_file and Path(land_file).exists():
             span = max(width / squeeze, height) * 3 + 0.5
@@ -78,7 +78,7 @@ class Map:
                     draw.polygon(near, fill=LAND)
         else:
             draw.rectangle((0, 0, *self.size), fill=LAND)
-        self.base = base.filter(ImageFilter.GaussianBlur(0.4 * scale))
+        self.base = base.filter(ImageFilter.GaussianBlur(0.7 * scale))
         lengths = [math.dist(a, b) for a, b in zip(self.line, self.line[1:])]
         self.lengths, self.total = lengths, sum(lengths) or 1.0
 
@@ -100,14 +100,14 @@ class Map:
         if len(done) > 1:
             draw.line(done, fill=INK, width=round(1.5 * s), joint="curve")
         for end in (self.line[0], self.line[-1]):
-            draw.ellipse((end[0] - 2.5 * s, end[1] - 2.5 * s, end[0] + 2.5 * s, end[1] + 2.5 * s), outline=INK, width=round(1 * s), fill=BLACK)
+            draw.ellipse((end[0] - 2.5 * s, end[1] - 2.5 * s, end[0] + 2.5 * s, end[1] + 2.5 * s), outline=INK, width=round(1 * s), fill=SEA)
         x, y = self.point(share)
         draw.ellipse((x - 3.5 * s, y - 3.5 * s, x + 3.5 * s, y + 3.5 * s), fill=TIDE)
         small = font("sans", 9, s)
         # Where Mapbox's own logo and credit sit on a real map.
-        draw.text((20 * s, (MAP_FOOT - 58) * s), "mapbox", font=font("sans", 11, s), fill=(120, 126, 134))
+        draw.text((20 * s, (MAP_FOOT - 76) * s), "mapbox", font=font("sans", 11, s), fill=(150, 156, 164))
         credit = "© Mapbox © OpenStreetMap"
-        draw.text(((SCREEN[0] - 20) * s - draw.textlength(credit, font=small), (MAP_FOOT - 56) * s), credit, font=small, fill=(120, 126, 134))
+        draw.text(((SCREEN[0] - 20) * s - draw.textlength(credit, font=small), (MAP_FOOT - 74) * s), credit, font=small, fill=(150, 156, 164))
         return np.asarray(image).astype(np.float32) / 255.0
 
 
@@ -119,16 +119,21 @@ def words_layer(words, scale):
     y = WORDS_TOP * s
     for row in words:
         if row["kind"] == "place":
-            serif, mono = font("serif", 28, s), font("mono", 12, s)
-            draw.text((left, y + 15 * s), row["time"], font=mono, fill=INK3)
+            serif, mono = font("serif", 28, s), font("mono", 13, s)
+            # The time sits on the place's own baseline, as in a timetable.
+            draw.text((left, y + 12.5 * s), row["time"], font=mono, fill=INK2)
             draw.text((column, y), row["name"], font=serif, fill=INK)
-            y += 36 * s
+            y += 35 * s
         elif row["kind"] == "line":
-            draw.text((column, y + 1 * s), row["text"], font=font("sans", 15, s), fill=INK2)
-            y += 27 * s
+            draw.text((column, y + 2 * s), row["text"], font=font("sans", 15, s), fill=INK2)
+            y += 31 * s
         elif row["kind"] == "facts":
-            draw.text((column, y + 3 * s), row["text"], font=font("mono", 12, s), fill=INK3)
-            y += 22 * s
+            sans = font("sans", 13, s)
+            x = column
+            for part in row["parts"]:
+                draw.text((x, y + 5 * s), part, font=sans, fill=INK3)
+                x += draw.textlength(part, font=sans) + 18 * s
+            y += 24 * s
     array = np.asarray(image).astype(np.float32) / 255.0
     return array[:, :, :3], array[:, :, 3:4]
 
@@ -159,16 +164,16 @@ def main() -> None:
                 picture = np.asarray(picture.resize((width, tall), Image.LANCZOS)).astype(np.float32) / 255.0
                 top = round(FILM_TOP * s)
                 room = min(tall, height - top)
-                # The film melts into black under the map and under the words.
-                rise = np.clip((rows[top : top + room] - FILM_TOP - 14) / 70.0, 0, 1)
-                fall = np.clip((WORDS_TOP - 10 - rows[top : top + room]) / 80.0, 0, 1)
+                # The film rises out of black at the top and sinks into it under the words.
+                rise = np.clip((rows[top : top + room] - FILM_TOP) / 86.0, 0, 1)
+                fall = np.clip((WORDS_TOP - 6 - rows[top : top + room]) / 84.0, 0, 1)
                 veil = (rise * rise * (3 - 2 * rise)) * (fall * fall * (3 - 2 * fall))
                 screen[top : top + room] = screen[top : top + room] * (1 - veil) + picture[:room] * veil
-                # The map: quiet, and gone to black before the film begins.
+                # The map lies over the film's sky and melts into it: full at the top, gone by its foot.
                 progress = _ease(i / max(1, len(paths) - 1))
                 chart = the_map.picture(progress)
-                fade = np.clip((MAP_FOOT - 26 - rows[: chart.shape[0]]) / 64.0, 0, 1)
-                fade = fade * fade * (3 - 2 * fade) * 0.9
+                fade = np.clip((MAP_FOOT - 8 - rows[: chart.shape[0]]) / 96.0, 0, 1)
+                fade = fade * fade * (3 - 2 * fade) * 0.92
                 screen[: chart.shape[0]] = screen[: chart.shape[0]] * (1 - fade) + chart * fade
                 # Words change inside the pass, never in the middle of a shot.
                 show = _ease((i - finish.CLEAR + 3) / 9.0) * _ease((len(paths) - 1 - i - 2) / (finish.SETTLE - 2))

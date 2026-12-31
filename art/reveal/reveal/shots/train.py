@@ -48,7 +48,8 @@ def build(width=590, height=1000, samples=48, view=None, cars=6, mist=True, rain
         mesh.box("Lamp head", (0.5, 0.22, 0.03), (x - 0.2, 13.4, 11.16), 0.0, material=head)
     # On the near side, two lamps behind the camera rake the train's flank, so its paint and glass have something to answer.
     for x in (26.0, -46.0):
-        lamp = _lamp("Path lamp", "SPOT", (x, -10.5, 7.8), 9000, (0.7, 0.86, 1.0), 0.3, aim=(x - 10, -1.0, 1.5), spot=110)
+        # In the film they are dimmed, so the flank going by is dark between its lit windows.
+        lamp = _lamp("Path lamp", "SPOT", (x, -10.5, 7.8), 9000 if view else 2800, (0.7, 0.86, 1.0), 0.3, aim=(x - 10, -1.0, 1.5), spot=110)
         lamp.data.volume_factor = 0.15
         mesh.pipe("Lamp pole", [(x, -11.0, -0.8), (x, -11.0, 8.0), (x - 0.15, -10.5, 8.05)], 0.06, material=pole)
         mesh.box("Lamp head", (0.45, 0.2, 0.03), (x - 0.15, -10.5, 7.96), 0.0, material=head)
