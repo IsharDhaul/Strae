@@ -1,30 +1,31 @@
-// Turns a plan into what the reveal travels: each journey in order, then one day stop to stop (R38).
-// Only what the plan holds is shown. A way with no line is not drawn, and an 18+ stop is left out.
+// What the reveal reads from a plan (R38): each journey in order, then one day stop to stop. Only
+// facts the plan holds are kept. A way with no line is not travelled, an 18+ stop is left out, and a
+// leg that starts or ends at Home is skipped, because Home has no place on a map (PRD rule 20).
 
-import { boundsOf, pointsOf, type Bounds, type Point } from '@/components/map/route-line';
-import { clock, distanceText, moneyText, weekdayName } from '@/components/trip/words';
-import type { JourneyLeg, Photo, Plan, StartsFrom, TransportMode } from '@/lib/shapes';
+import { pointsOf, type Point } from '@/components/map/route-line';
+import { clock } from '@/components/trip/words';
+import type { Day, JourneyLeg, Plan, TransportMode } from '@/lib/shapes';
 
-export type Fact = [label: string, value: string];
-
-export type RevealPin = { id: string; at: Point; name: string | null; number: number | null };
-
-export type Card =
-  | { kind: 'journey'; mode: TransportMode; title: string; detail: string; facts: Fact[] }
-  | { kind: 'stop'; title: string; over: string; detail: string; photo: Photo | null };
-
-/** One stretch of line, and the card that shows once the traveller reaches its end. */
-export type Hop = { line: Point[] | null; card: Card };
-
-export type Scene = {
+export type Journey = {
   id: string;
   mode: TransportMode;
-  bounds: Bounds;
-  pins: RevealPin[];
-  /** Shown while the map moves in, before anything travels */
-  opening: Card;
-  hops: Hop[];
+  line: Point[];
+  departs: { time: string; name: string };
+  arrives: { time: string; name: string };
+  /** Named places on the way, with how far along the line each is, 0 to 1 */
+  passes: { name: string; at: Point; share: number }[];
 };
+
+export type WalkedStop = {
+  id: string;
+  at: Point;
+  name: string;
+  time: string;
+  /** From the stop before, when that one was shown and the way is known */
+  way: Point[] | null;
+};
+
+export type Walked = { day: Day; stops: WalkedStop[] };
 
 /** The day after you arrive with somewhere to go between, or else the first day with a stop. */
 export function walkedDay(plan: Plan): Plan['days'][number] | null {
@@ -37,139 +38,69 @@ export function walkedDay(plan: Plan): Plan['days'][number] | null {
   );
 }
 
-export function scenesOf(plan: Plan): Scene[] {
-  const journeys = plan.journey.flatMap((leg) => journeyScene(leg) ?? []);
-  const day = dayScene(plan);
-  return day ? [...journeys, day] : journeys;
+export function journeysOf(plan: Plan): Journey[] {
+  return plan.journey.flatMap((leg) => journeyOf(leg) ?? []);
 }
 
-const nameOf = (end: StartsFrom) => (end.kind === 'home' ? 'Home' : end.city.name);
-
-function journeyScene(leg: JourneyLeg): Scene | null {
-  if (!leg.routeLine) return null;
-  const line = pointsOf(leg.routeLine);
-  const bounds = boundsOf(line);
-  if (!bounds) return null;
-
-  // A boat across one city has two ends with the same name, so its stops tell them apart.
-  const isWithinCity = leg.from.kind === 'city' && leg.to.kind === 'city' && leg.from.city.id === leg.to.city.id;
-  const from = leg.fromStop ?? nameOf(leg.from);
-  const to = leg.toStop ?? nameOf(leg.to);
-  const service = leg.serviceName ?? MODE_WORDS[leg.mode];
-
-  const facts: Fact[] = [
-    [from, clock(leg.departsAt)],
-    [to, clock(leg.arrivesAt)],
-  ];
-  if (isWithinCity) {
-    if (leg.stopCount !== null) facts.push(['Stops', String(leg.stopCount)]);
-    if (leg.fare) facts.push(['Fare', `about ${moneyText(leg.fare)}`]);
-  } else {
-    facts.push(['Journey', durationText(leg.departsAt, leg.arrivesAt)]);
-    if (leg.distanceMeters !== null) {
-      const { distanceMeters } = leg;
-      // A long way is read in whole kilometres.
-      facts.push(['Distance', distanceMeters < 10_000 ? distanceText(distanceMeters) : `${Math.round(distanceMeters / 1000)} km`]);
-    }
-  }
-
-  const card: Card = {
-    kind: 'journey',
-    mode: leg.mode,
-    title: leg.title ?? (isWithinCity ? `${MODE_WORDS[leg.mode]} to ${to}` : `${nameOf(leg.from)} to ${nameOf(leg.to)}`),
-    detail: isWithinCity ? `${service}, from ${from}` : `${service}, ${weekdayName(leg.day)} ${clock(leg.departsAt)}`,
-    facts,
-  };
+function journeyOf(leg: JourneyLeg): Journey | null {
+  if (!leg.routeLine || leg.from.kind === 'home' || leg.to.kind === 'home') return null;
+  const line = thinned(pointsOf(leg.routeLine));
+  if (line.length < 2) return null;
 
   return {
     id: leg.id,
     mode: leg.mode,
-    bounds,
-    pins: [
-      { id: `${leg.id}-from`, at: line[0], name: isWithinCity ? from : nameOf(leg.from), number: null },
-      ...(leg.passes ?? []).map(({ name, latitude, longitude }): RevealPin => ({
-        id: `${leg.id}-${name}`,
-        at: [longitude, latitude],
-        name,
-        number: null,
-      })),
-      { id: `${leg.id}-to`, at: line[line.length - 1], name: isWithinCity ? to : nameOf(leg.to), number: null },
-    ],
-    opening: card,
-    hops: [{ line, card }],
+    line,
+    // The station, pier or airport when the plan names one. A boat across one city has only those.
+    departs: { time: clock(leg.departsAt), name: leg.fromStop ?? leg.from.city.name },
+    arrives: { time: clock(leg.arrivesAt), name: leg.toStop ?? leg.to.city.name },
+    passes: (leg.passes ?? [])
+      .map(({ name, latitude, longitude }) => {
+        const at: Point = [longitude, latitude];
+        return { name, at, share: shareNearest(line, at) };
+      })
+      .sort((a, b) => a.share - b.share),
   };
 }
 
-function dayScene(plan: Plan): Scene | null {
+export function walkedOf(plan: Plan): Walked | null {
   const day = walkedDay(plan);
   if (!day) return null;
-  const stops = day.stops.flatMap((stop, index) => (stop.place ? [{ stop, place: stop.place, index }] : []));
-  if (stops.length === 0) return null;
-
-  const at = stops.map(({ place }): Point => [place.longitude, place.latitude]);
-  const hops = stops.map(({ stop, place, index }, i): Hop => {
-    // The way here is only known when the stop before it is the one just shown.
-    const before = stops[i - 1]?.index === index - 1 ? stops[i - 1] : undefined;
-    const way = before ? stop.travel : null;
-    const detail =
-      before && way
-        ? `${way.minutes} min ${MODE_PHRASES[way.mode]} from ${before.place.name}`
-        : `Planned for ${clock(stop.startsAt)}`;
-    return {
-      line: way?.routeLine ? pointsOf(way.routeLine) : null,
-      card: {
-        kind: 'stop',
-        over: `${weekdayName(day.day)}, stop ${index + 1} of ${day.stops.length}`,
-        title: place.name,
-        detail,
-        photo: place.photo,
-      },
-    };
-  });
+  const shown = day.stops.flatMap((stop, index) => (stop.place ? [{ stop, place: stop.place, index }] : []));
+  if (shown.length === 0) return null;
 
   return {
-    id: `day-${day.day}`,
-    mode: stops[1]?.stop.travel?.mode ?? 'walk',
-    // Not null: there is at least one stop.
-    bounds: boundsOf(at.concat(hops.flatMap(({ line }) => line ?? []))) as Bounds,
-    pins: stops.map(({ stop, index }, i) => ({ id: stop.id, at: at[i], name: null, number: index + 1 })),
-    opening: hops[0].card,
-    hops,
+    day: day.day,
+    stops: shown.map(({ stop, place, index }, i) => {
+      // The way here is only known when the stop before it is the one just shown.
+      const way = shown[i - 1]?.index === index - 1 ? stop.travel : null;
+      return {
+        id: stop.id,
+        at: [place.longitude, place.latitude],
+        name: place.name,
+        time: clock(stop.startsAt),
+        way: way?.routeLine ? thinned(pointsOf(way.routeLine)) : null,
+      };
+    }),
   };
 }
 
-const MODE_WORDS: Record<TransportMode, string> = {
-  walk: 'Walk',
-  transit: 'Transit',
-  train: 'Train',
-  bus: 'Bus',
-  car: 'Drive',
-  boat: 'Boat',
-  plane: 'Flight',
-};
+// ---------- Lines ----------
 
-const MODE_PHRASES: Record<TransportMode, string> = {
-  walk: 'on foot',
-  transit: 'by transit',
-  train: 'by train',
-  bus: 'by bus',
-  car: 'by car',
-  boat: 'by boat',
-  plane: 'by plane',
-};
+const EARTH = 6_371_000;
+const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
-function durationText(departsAt: string, arrivesAt: string): string {
-  const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-  // Arriving before leaving means after midnight.
-  const total = (minutesOf(arrivesAt) - minutesOf(departsAt) + 24 * 60) % (24 * 60);
-  const hours = Math.floor(total / 60);
-  return hours > 0 ? `${hours} h ${total % 60} min` : `${total} min`;
+export function metersBetween([ax, ay]: Point, [bx, by]: Point): number {
+  const x = rad(bx - ax) * Math.cos(rad((ay + by) / 2));
+  return Math.hypot(x, rad(by - ay)) * EARTH;
 }
+
+const metersAlong = (line: Point[]) => line.slice(1).reduce((sum, point, i) => sum + metersBetween(line[i], point), 0);
 
 /** The part of a line already travelled, `share` of the way along it by length. */
 export function travelled(line: Point[], share: number): Point[] {
   if (share >= 1) return line;
-  const lengths = line.slice(1).map(([x, y], i) => Math.hypot(x - line[i][0], y - line[i][1]));
+  const lengths = line.slice(1).map((point, i) => metersBetween(line[i], point));
   let left = Math.max(0, share) * lengths.reduce((sum, length) => sum + length, 0);
   for (let i = 0; i < lengths.length; i++) {
     if (left <= lengths[i]) {
@@ -181,4 +112,23 @@ export function travelled(line: Point[], share: number): Point[] {
     left -= lengths[i];
   }
   return line;
+}
+
+/** How far along a line its nearest corner to a point is, 0 to 1. */
+function shareNearest(line: Point[], point: Point): number {
+  let nearest = 0;
+  for (let i = 1; i < line.length; i++) {
+    if (metersBetween(line[i], point) < metersBetween(line[nearest], point)) nearest = i;
+  }
+  const whole = metersAlong(line);
+  return whole === 0 ? 0 : metersAlong(line.slice(0, nearest + 1)) / whole;
+}
+
+/** A real rail line has thousands of corners. The map is sent the line again every frame, so it gets fewer. */
+const MOST_CORNERS = 240;
+
+function thinned(line: Point[]): Point[] {
+  if (line.length <= MOST_CORNERS) return line;
+  const step = (line.length - 1) / (MOST_CORNERS - 1);
+  return Array.from({ length: MOST_CORNERS }, (_, i) => line[Math.round(i * step)]);
 }

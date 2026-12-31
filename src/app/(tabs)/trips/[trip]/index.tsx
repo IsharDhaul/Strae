@@ -43,7 +43,7 @@ type OpenSheet = { kind: 'people' } | { kind: 'stop' | 'move'; stop: Stop; day: 
 /** A trip: its plan over a real map (4.4 to 4.9, 9.7 to 9.9, 11.10 and 11.11). */
 export default function TripScreen() {
   // `reveal` plays the reveal over the plan (R38). Only a sample trip has a plan to reveal until
-  // the planner exists (C8): strae://trips/sample?reveal=1
+  // the planner exists (C8): strae://trips/sample?reveal=1.
   const { trip: tripId, reveal } = useLocalSearchParams<{ trip: string; reveal?: string }>();
   const { top } = useSafeAreaInsets();
   const { toast, showToast } = useToast();
@@ -80,6 +80,8 @@ export default function TripScreen() {
     sheetBelow.set(reducedMotion ? 0 : withSpring(0, springConfig(springs.sheet)));
   }, [trip, reducedMotion, sheetBelow]);
   const closeReveal = useCallback(() => router.setParams({ reveal: undefined }), []);
+  // The same room the map below keeps clear, so the reveal can end on that map's picture.
+  const mapPadding = { top: top + size.navButton + space.s24, bottom: tops.screen - tops.low + space.s24 };
   const day =
     days.find((other) => other.day === pickedDay) ??
     days.find((other) => other.day === today()) ??
@@ -178,7 +180,7 @@ export default function TripScreen() {
           pins={pins}
           routes={routes}
           bounds={bounds}
-          padding={{ top: top + size.navButton + space.s24, bottom: tops.screen - tops.low + space.s24 }}
+          padding={mapPadding}
           creditsBottom={tops.screen - (height === 'low' ? tops.low : tops.half)}
           onPressPin={(id) => {
             const stop = day?.stops.find((other) => other.id === id);
@@ -304,7 +306,14 @@ export default function TripScreen() {
       {leaving.sheet}
       <Toast toast={toast} />
       {isRevealing && (
-        <Reveal tripId={tripId} trip={loaded} myId={myId} getLikes={source.getLikes} onEnding={endReveal} onDone={closeReveal} />
+        <Reveal
+          tripId={tripId}
+          trip={loaded}
+          planFrame={mapPadding}
+          getLikes={source.getLikes}
+          onEnding={endReveal}
+          onDone={closeReveal}
+        />
       )}
     </View>
   );

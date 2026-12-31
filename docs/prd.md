@@ -270,7 +270,16 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Casinos and adult venues** stay hidden from everyone under 18, in trips too. There they see "This place is 18+" on the stop, idea or vote, with no name, photo, pin or other detail. It is drawn calm, not as an error.
 - **A vote on a bar or club** has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both kinds of yes count the same, and so does everyone's vote. Someone under 18 isn't offered "Yes, I'm in".
 - Until screens 11.10 to 11.13 are redrawn and built, the app keeps hiding all nightlife under 18.
-- **The reveal (R38).** A new plan is not handed over as a list. A building screen says what is being worked on in real counts while the globe turns to where the trip starts. Then the trip is travelled on the map by each real means of transport in turn, such as the train in, then a boat, then the day on foot, and it ends on the plan. A tap skips it at any point. With Reduce Motion it is a cross-fade. The day travelled on foot is the first one after arriving that has more than one stop, and the plan opens on that day. Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
+- **The reveal (R38).** A new plan is not handed over as a list. A building screen names the place, its dates and what is being worked on in real counts while the globe turns to where the trip starts. The globe is the only sign of work: there is no bar. Then a short animation brings the person to their itinerary. Seen from straight above, a point runs the trip on the map from place to place, each journey in turn and then one day stop to stop, and names each place as it reaches it. The picture settles on the plan's own map and the plan comes up over it. It is quick on purpose: about six seconds for the sample trip after the building screen, and about nine at most. A long trip is run more briskly, and no journey or stop is left out. The point never moves at one even speed: it pulls away, runs, and settles into each place. The words are a time and a name, set on the picture. No cards, icons, chips, progress bars or made-up lines. A leg that starts or ends at Home is not shown, because Home has no place on a map (rule 20). A tap skips it at any point. With Reduce Motion nothing travels: the building screen cross-fades to the plan. VoiceOver is told the whole way once, at the start. If the map fails to load, the plan opens: nobody waits on the reveal. The day run stop to stop is the first one after arriving that has more than one stop, and the plan opens on that day. Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
+
+  > **PAUSED ON 30 DECEMBER 2026: THE REVEAL AS A FILM IS HIDDEN FOR NOW.**
+  >
+  > We planned a longer reveal in which each part of a trip is a large, hyperrealistic film of how it is travelled (a train, a boat, a plane, someone walking), with a small map above and the plan's words below. **It is not in the app, nothing in the app leads to it, and nobody is building it.** Until we pick it up again, the reveal is only the short animation described above, and its one job is to bring someone to their itinerary.
+  >
+  > Nothing was thrown away. The scripts that make the films, the method, a storyboard and what was learnt are in `art/reveal/`, and the look is in `DESIGN.md` section 5. Do not build on any of it without a new decision here.
+  >
+  > When we come back to it: the moves from place to place must be much quicker than the drafts were, and the point on the map must travel its line naturally, never at one even speed. Ishar's decision.
+
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
 - Members under 18 never see booking links; an adult in the chat books.
 
@@ -709,10 +718,17 @@ Section 11 covers how Strae shorts are made.
 
 ### R38 · The trip reveal · *Phase 1*
 
+**The reveal as a film of vehicles is paused and hidden (30 December 2026). See the note in section 6.3. What follows is the reveal as it is built.**
+
 - The new-trip screen counts only your own likes ("You've liked 23 Venice clips"), because nobody has joined yet. The plan uses every member's
-- A building screen with real counts (liked clips, places, days) while the plan is made
-- The trip is then travelled on the map by each real means of transport, with real times, and ends on the plan
-- A tap skips it; with Reduce Motion it becomes a cross-fade
+- A building screen with the place, its dates and real counts (liked clips, places, days) while the plan is made. No progress bar
+- Then a short animation that brings the person to their itinerary: a point runs the trip on the map from place to place, each journey and then one day stop to stop, and it ends on the plan
+- Quick: about six seconds for the sample trip after the building screen, about nine at most. No journey or stop is left out to save time
+- The point pulls away, runs and settles. It never moves at one even speed
+- Its words are a time and a name. No cards, icons, chips or progress bars, and no lines written to fill space
+- A leg that starts or ends at Home is not shown (rule 20). A stop that is 18+ stays hidden as it is in the plan
+- A tap skips it; with Reduce Motion it becomes a cross-fade; VoiceOver is told the whole way once
+- If the map fails to load, the plan opens
 - Never a recap in the style of a year-in-review
 
 ### R39 · Offline trips · *Phase 1*
@@ -1412,6 +1428,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
+| 2026-12-30 | **The reveal as a film of vehicles is paused and hidden.** The reveal is now a short animation that brings someone to their itinerary: quick from place to place, about six seconds for the sample trip, with a point that never moves at one even speed. Both earlier map versions are gone. The film's scripts are kept in `art/reveal/` (section 6.3, R38) |
 | 2026-12-30 | Profile and friends as built: the Clips tab shows a reason and can delete a clip (R3), what is typed on Find friends is never kept and a friend's link opens their page (R36), and what changing home does to past trips (R40) |
 | 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |
 | 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |
