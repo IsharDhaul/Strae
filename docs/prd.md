@@ -269,6 +269,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Nightlife in a trip with someone under 18.** Inside their own group's trip, they see a bar's or club's name, time and map pin, with an age label that follows the rules where the place is. Its clips and photos stay hidden, and it never shows for them in Reels, search or suggestions. They can't propose one, and the planner never adds one by itself to a trip with someone under 18. If nobody in the trip is 18 or over, nightlife stays hidden.
 - **Casinos and adult venues** stay hidden from everyone under 18, in trips too. There they see "This place is 18+" on the stop, idea or vote, with no name, photo, pin or other detail. It is drawn calm, not as an error.
 - **A vote on a bar or club** has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both kinds of yes count the same, and so does everyone's vote. Someone under 18 isn't offered "Yes, I'm in".
+- **Where the rule is 21.** A 21+ bar or club shows its 21+ label to everyone in the trip. The label only tells people: anyone 18 or over sees the place in full and has all three answers, the same as someone who is 21.
 - Until screens 11.10 to 11.13 are redrawn and built, the app keeps hiding all nightlife under 18.
 - **The reveal (R38).** A new plan is not handed over as a list. A building screen names the place, its dates and what is being worked on in real counts while the globe turns to where the trip starts. The globe is the only sign of work: there is no bar. Then a short animation brings the person to their itinerary. Seen from straight above, a point runs the trip on the map from place to place, each journey in turn and then one day stop to stop, and names each place as it reaches it. The picture settles on the plan's own map and the plan comes up over it. It is quick on purpose: about six seconds for the sample trip after the building screen, and about nine at most. A long trip is run more briskly, and no journey or stop is left out. The point never moves at one even speed: it pulls away, runs, and settles into each place. The words are a time and a name, set on the picture. No cards, icons, chips, progress bars or made-up lines. A leg that starts or ends at Home is not shown, because Home has no place on a map (rule 20). A tap skips it at any point. With Reduce Motion nothing travels: the building screen cross-fades to the plan. VoiceOver is told the whole way once, at the start. If the map fails to load, the plan opens: nobody waits on the reveal. The day run stop to stop is the first one after arriving that has more than one stop, and the plan opens on that day. Before the first plan Strae asks once what it may send (screen 4.15); "Not now" keeps the form as it was, and it asks again at the next "Build the plan".
 
@@ -615,7 +616,7 @@ Section 11 covers how Strae shorts are made.
 - Add to trip on every reel, listing the user's trips nearest first
 - In a group trip it starts a vote and tells all members; a clip with several places puts all of them to the vote
 - Passes once more than half of members say yes, or by the majority of votes cast after 48 hours, with ties left out
-- A vote on a bar or club has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both yeses count the same, and someone under 18 isn't offered the first (section 6.3)
+- A vote on a bar or club has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both yeses count the same, and someone under 18 isn't offered the first. Anyone 18 or over is, even at a 21+ place (section 6.3)
 - Solo trips add at once
 - With no dates yet, places go to the trip's ideas list instead of a day
 - The agent places the stop, and its own suggestions go through the same vote
@@ -1452,6 +1453,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | At a 21+ bar or club, anyone 18 or over sees the place and votes like someone who is 21. The 21+ label stays on it (section 6.3, R28) |
 | 2026-12-31 | New function `review-clip` for the review queue (section 14). An upload can't be approved while its license is only for sample terms, and a clip that names a nightlife place can't be approved as showing none |
 | 2026-12-31 | **Rule 9 changed: animated shorts are allowed.** Clearly drawn, labeled "Made with AI", and never realistic AI video. Three formats (section 11), the label and credits (6.8, R25), and at most half of the Strae shorts in the feed (section 8). Also brought "Where the repo stands" (section 5), what is built in section 11 and the tests in section 16 up to date |
 | 2026-12-31 | Noted an idea for later, not agreed: local creators could suggest places missing from our list (R16) |
