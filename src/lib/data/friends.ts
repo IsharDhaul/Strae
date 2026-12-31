@@ -1,5 +1,5 @@
 // Friends, following, blocking, and other people's pages. Nothing here lists strangers (PRD rule
-// 23): finding someone by name is in search.ts.
+// 23). The Search tab finds people with `search` in search.ts, and Find friends with `findPeople` here.
 
 import { linkTo } from '../links';
 import { ask, myId } from '../request';
@@ -76,6 +76,19 @@ export async function findFriendsFromContacts(hashedPhones: string[]): Promise<P
   ]);
   const friendIds = new Set(friends.map((friend) => friend.id));
   return found.filter((person) => !friendIds.has(person.id)).map(toPerson);
+}
+
+/**
+ * For the search field on Find friends: people the user has a link to, by part of a name or username,
+ * and anyone else only by their whole username (PRD rule 23). At most 20.
+ *
+ * `search` in search.ts finds the same people, but it counts a search that finds nothing, and keeps
+ * its words for the shorts topic picker. What is typed here is someone's name, so it must never be
+ * kept or reach an AI model (hard rule 6). This asks about people only and counts nothing.
+ */
+export async function findPeople(text: string): Promise<Person[]> {
+  if (text.trim() === '') return [];
+  return (await ask(supabase.rpc('search_people', { query: text }))).map(toPerson);
 }
 
 export async function getMyFriendLink(): Promise<{ url: string }> {
