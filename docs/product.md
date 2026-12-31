@@ -39,7 +39,7 @@ Already ruled out:
 
 ## Open questions
 
-- **Will our own shorts be good enough?** Strae shorts from the automated builder are the main source of clips in Phase 1. They use licensed footage, so the risk is that they look generic or don't show the city they name.
+- **Will our own shorts be good enough?** Strae shorts from the automated builder are the main source of clips in Phase 1. Most use licensed footage, so the risk is that they look generic or don't show the city they name. Animated shorts, agreed but not built, are for places with too little footage. The risk there is that people skip anything made with AI.
 - **How do we sign creators, and record it?** Signed creators' uploads are the second source, and every clip needs a license record before it reaches the feed.
 - **How sure do we need to be about age?** The under-18 rules depend on it, and today's plan is to ask at sign-up.
 - **When do we test the privacy and under-18 rules automatically?** For now, only the itinerary validator and the ranking rule get tests.
