@@ -2,38 +2,75 @@
 // (../chat/sample-chat.ts), so a vote that passes changes the plan. They live in memory and start
 // again with the app. Only a development build has them.
 
-import { ana } from '@/lib/sample/people';
+import { ana, ben } from '@/lib/sample/people';
+import { belemTower, nameOnly, sampleCasino, sampleRooftop, sampleWineBar, senhoraDoMonte } from '@/lib/sample/places';
+import { hoursFromNow, sampleLine } from '@/lib/sample/tools';
 import { sampleTrips } from '@/lib/sample/trips';
-import type { Stop, Trip } from '@/lib/shapes';
+import type { Place, PlaceOr18Plus, Stop, Trip } from '@/lib/shapes';
 
 const [lisbonTrip, aloneTrip] = sampleTrips;
 
-/** Where the pin of an 18+ stop goes. A real trip never sends this: PRD open question 17. */
-export const HIDDEN_PIN: [number, number] = [-9.1262, 38.7118];
-
-/** The last stop of the first evening, as someone under 18 receives it. */
-export const hiddenStop: Stop = {
-  id: 'sample-stop-18-plus',
-  place: null,
-  startsAt: '21:30',
-  endsAt: '23:00',
-  travel: null,
-  cost: null,
-  hoursNotConfirmed: false,
-  why: { text: '', clip: null, likedBy: [], vote: null },
+/** Who you are on a sample trip with nightlife in it. */
+type Reader = 'adult' | 'under-18' | 'all-under-18';
+const readers: Record<string, Reader> = {
+  'sample-nightlife': 'adult',
+  'sample-member': 'under-18',
+  'sample-all-under-18': 'all-under-18',
 };
+/** Undefined on a trip with no nightlife. */
+export const readerOf = (tripId: string): Reader | undefined => readers[tripId];
 
-function withHiddenStop(trip: Trip): Trip {
+/** Stands in for the database (B13): what that person gets of a bar, a club or a casino. */
+export function seenBy(reader: Reader, place: Place): PlaceOr18Plus {
+  if (reader === 'adult') return place;
+  return reader === 'under-18' && place.minimumAge !== undefined ? nameOnly(place) : null;
+}
+
+type Way = { from: Place; minutes: number; distanceMeters: number };
+
+function nightStop(reader: Reader, full: Place, startsAt: string, endsAt: string, way: Way | null): Stop {
+  const place = seenBy(reader, full);
+  const line = way && sampleLine([[way.from.latitude, way.from.longitude], [full.latitude, full.longitude]]);
+  return {
+    id: `sample-stop-${full.id}`,
+    place,
+    startsAt,
+    endsAt,
+    travel: place && way && { mode: 'walk', minutes: way.minutes, distanceMeters: way.distanceMeters, routeLine: line },
+    cost: null,
+    hoursNotConfirmed: place !== null && !place.isNameOnly,
+    why: {
+      text: reader === 'adult' ? 'Sample: the group voted for it' : '',
+      clip: null,
+      likedBy: place ? [ana, ben] : [],
+      vote: place && { yes: 3, no: 0, closedAt: hoursFromNow(-60) },
+    },
+  };
+}
+
+/** An 18+ bar and a casino on the first evening, and a 21+ bar on the second. */
+function withNightlife(trip: Trip, reader: Reader): Trip {
   if (!trip.plan) return trip;
-  const days = trip.plan.days.map((day, index) => (index === 0 ? { ...day, stops: [...day.stops, hiddenStop] } : day));
-  return { ...trip, plan: { ...trip.plan, days } };
+  const evenings = [
+    [
+      nightStop(reader, sampleWineBar, '20:15', '21:15', { from: senhoraDoMonte, minutes: 10, distanceMeters: 740 }),
+      nightStop(reader, sampleCasino, '23:15', '00:30', null),
+    ],
+    [nightStop(reader, sampleRooftop, '21:00', '22:30', { from: belemTower, minutes: 18, distanceMeters: 1300 })],
+  ];
+  const days = trip.plan.days.map((day, index) => ({ ...day, stops: [...day.stops, ...(evenings[index] ?? [])] }));
+  return { ...trip, openVotes: 3, plan: { ...trip.plan, days } };
 }
 
 const makeTrips = (): Record<string, Trip> => ({
   /** You own it, with three others on it. */
   sample: lisbonTrip,
-  /** Ana owns it, you are under 18, and one stop is 18+. */
-  'sample-member': { ...withHiddenStop(lisbonTrip), ownerId: ana.id, contributorIds: [] },
+  /** Ana owns it and you are under 18. It has bars and a casino. */
+  'sample-member': { ...withNightlife(lisbonTrip, 'under-18'), ownerId: ana.id, contributorIds: [] },
+  /** The same bars and casino when you are 18 or over. */
+  'sample-nightlife': withNightlife(lisbonTrip, 'adult'),
+  /** And when nobody on the trip is 18 or over. */
+  'sample-all-under-18': withNightlife(lisbonTrip, 'all-under-18'),
   /** Only you, and nothing set. */
   'sample-alone': aloneTrip,
   /** Has dates, and nobody has built the plan. */

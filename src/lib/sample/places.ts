@@ -88,16 +88,21 @@ export const domLuisBridge = place('dom-luis', 'Ponte Luís I', 'sight', porto, 
 export const fushimiInari = place('fushimi', 'Fushimi Inari Taisha', 'worship', kyoto, 34.9671, 135.7727, 'Fushimi', 'red gates all the way up a hill', always);
 export const monteAlban = place('monte-alban', 'Monte Albán', 'sight', oaxaca, 17.0436, -96.7677, null, 'ruins on a flattened hilltop', museum);
 
-/** Made up, so no real bar is named. Kept out of `samplePlaces`, which search and the clips draw on. */
-export const sampleBar: Place = {
-  ...place('bar', 'Sample Bar', 'nightlife', lisbon, 38.7118, -9.1262, 'Alfama', 'small tables on the steps', null),
-  minimumAge: 18,
-};
-/** Where the local rule is 21. */
-export const sampleClub: Place = {
-  ...place('club', 'Sample Club', 'nightlife', lisbon, 38.7075, -9.1458, 'Cais do Sodré', 'a dance floor by the river', null),
-  minimumAge: 21,
-};
+function bar(id: string, name: string, minimumAge: number, latitude: number, longitude: number, neighborhood: string, description: string): Place {
+  return { ...place(id, name, 'nightlife', lisbon, latitude, longitude, neighborhood, description, null), minimumAge };
+}
+
+// Made up, so no real bar is named. Kept out of `samplePlaces`, which search and the clips draw on.
+export const sampleBar = bar('bar', 'Sample Bar', 18, 38.7118, -9.1262, 'Alfama', 'small tables on the steps');
+export const sampleWineBar = bar('wine-bar', 'Sample Wine Bar', 18, 38.7131, -9.129, 'Alfama', 'wine by the glass');
+export const sampleJazzBar = bar('jazz-bar', 'Sample Jazz Bar', 18, 38.7139, -9.1452, 'Bairro Alto', 'a band most nights');
+// As if the local rule were 21 there.
+export const sampleClub = bar('club', 'Sample Club', 21, 38.7075, -9.1458, 'Cais do Sodré', 'a dance floor by the river');
+export const sampleRooftop = bar('rooftop', 'Sample Rooftop', 21, 38.6968, -9.2031, 'Belém', 'drinks with a view of the river');
+export const sampleLateBar = bar('late-bar', 'Sample Late Bar', 21, 38.7069, -9.1441, 'Cais do Sodré', 'open after everything else');
+export const sampleNightlife = [sampleBar, sampleWineBar, sampleJazzBar, sampleClub, sampleRooftop, sampleLateBar];
+/** It has no `minimumAge`: that is only for bars and clubs. */
+export const sampleCasino = place('casino', 'Sample Casino', 'nightlife', lisbon, 38.7092, -9.1335, 'Baixa', 'card tables and slot machines', null);
 
 /** A bar or club as someone under 18 receives it in their own group's trip. */
 export const nameOnly = (bar: Place): Place => ({ ...bar, description: null, photo: null, hours: null, isNameOnly: true });

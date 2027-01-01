@@ -1,6 +1,6 @@
 // What a trip's chat says about votes, people and times.
 
-import { clock, firstName, listed, moneyText, shortDay, weekdayName } from '@/components/trip/words';
+import { clock, firstName, moneyText, peopleNames, shortDay, weekdayName } from '@/components/trip/words';
 import { joined } from '@/components/trips/words';
 import { localDay, today } from '@/lib/dates';
 import { VOTE_HOURS, type Answer, type Person, type Price, type Timestamp, type Trip, type Vote } from '@/lib/shapes';
@@ -38,21 +38,28 @@ export const yesLabel: Record<Vote['change']['kind'], string> = {
   swap: 'Yes, swap it',
 };
 
+/** "Yes, I'm in", "Yes, go without me" and "No". Only for adding a bar or club (PRD section 6.3). */
+export const hasThreeAnswers = ({ change, place }: Vote) => change.kind === 'add' && place?.minimumAge !== undefined;
+
 /**
- * Who is asked. Someone under 18 isn't asked about an 18+ place, so they aren't counted on their own
- * card (11.13). The server still counts every member: PRD open question 18.
+ * Who is asked. Someone under 18 isn't asked about a casino or adult venue, so they aren't counted on
+ * their own card (11.13). The server still counts every member.
  */
 export const askedBallots = ({ place, ballots }: Vote, myId: string | null): Vote['ballots'] =>
   place ? ballots : ballots.filter(({ person }) => person.id !== myId);
 
-export const countOf = (ballots: Vote['ballots'], answer: Answer | null) =>
-  ballots.filter((ballot) => ballot.answer === answer).length;
+/** Both kinds of yes count the same. */
+export const isYes = (answer: Answer | null) => answer === 'yes' || answer === 'yes-without-me';
+
+export const yesCount = (ballots: Vote['ballots']) => ballots.filter(({ answer }) => isYes(answer)).length;
+
+const countOf = (ballots: Vote['ballots'], answer: 'no' | null) => ballots.filter((ballot) => ballot.answer === answer).length;
 
 /** "2 yes · 2 still to vote" */
 export function countLine(ballots: Vote['ballots']): string {
   const no = countOf(ballots, 'no');
   const left = countOf(ballots, null);
-  return joined(`${countOf(ballots, 'yes')} yes`, no > 0 ? `${no} no` : null, left > 0 ? `${left} still to vote` : null);
+  return joined(`${yesCount(ballots)} yes`, no > 0 ? `${no} no` : null, left > 0 ? `${left} still to vote` : null);
 }
 
 /** "Closes in 46 h", then "Closes in 12 min" */
@@ -66,7 +73,7 @@ export const hasPassed = ({ result }: Vote) => result !== null && result.kind !=
 
 /** "Passed, 3 of 4". When time ran out first, the votes cast decided, so those are what it counts. */
 export function resultLine(vote: Vote, ballots: Vote['ballots']): string {
-  const yes = countOf(ballots, 'yes');
+  const yes = yesCount(ballots);
   const no = countOf(ballots, 'no');
   if (hasPassed(vote)) return yes * 2 > ballots.length ? `Passed, ${yes} of ${ballots.length}` : `Passed, ${yes} yes and ${no} no`;
   if (yes + no === 0) return 'Nobody voted';
@@ -127,10 +134,7 @@ export function placeFinder(trip: Trip | null, votes: Vote[]): (placeId: string)
 }
 
 /** "Liked by Jonah and you" */
-export function likedBy(people: Person[], myId: string | null): string {
-  const others = people.filter(({ id }) => id !== myId).map(firstName);
-  return `Liked by ${listed(others.length < people.length ? [...others, 'you'] : others)}`;
-}
+export const likedBy = (people: Person[], myId: string | null) => `Liked by ${peopleNames(people, myId)}`;
 
 export const priceText = (price: Price | null) =>
   price && (price.amount === 0 ? 'free' : `about ${moneyText(price)}`);

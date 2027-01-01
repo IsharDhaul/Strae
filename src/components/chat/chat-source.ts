@@ -7,7 +7,7 @@ import { search } from '@/lib/data/search';
 import { addPlaces, getTripLikes, getWantToGo } from '@/lib/data/trips';
 import type { Place, TripLikes } from '@/lib/shapes';
 
-/** A place from clips the group liked. Null is one that is 18+, for someone under 18 (11.12). */
+/** A place from clips the group liked. Under 18, a bar or club is only a name, and null is 18+ (11.12). */
 export type LikedPlace = TripLikes['places'][number];
 
 export type ChatSource = {
@@ -19,7 +19,8 @@ export type ChatSource = {
   addPlaces: typeof addPlaces;
   getLikedPlaces: (tripId: string) => Promise<LikedPlace[]>;
   getWantToGo: typeof getWantToGo;
-  searchPlaces: (text: string, cityId: number) => Promise<Place[]>;
+  /** The trip only matters to the sample: a real account never finds what it may not see. */
+  searchPlaces: (text: string, cityId: number, tripId: string) => Promise<Place[]>;
 };
 
 const realSource: ChatSource = {

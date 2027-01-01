@@ -5,7 +5,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Avatar } from '@/components/clip/avatar';
 import { bubble, ruleLabel } from '@/components/chat/sizes';
 import { passesLine, startedLine } from '@/components/chat/words';
-import { firstName } from '@/components/trip/words';
+import { PlaceName } from '@/components/trip/age-label';
+import { firstName, spokenName } from '@/components/trip/words';
 import { Row, RowGroup, RowList } from '@/components/ui/row';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -14,6 +15,7 @@ import { VOTE_HOURS, type Vote } from '@/lib/shapes';
 
 type VoteSheetProps = { visible: boolean; vote: Vote; myId: string | null; now: number; onClose: () => void; onClosed: () => void };
 
+// Which kind of yes it was isn't drawn on 4.11, so it isn't shown.
 const words = { yes: 'Yes', 'yes-without-me': 'Yes', no: 'No' } as const;
 
 export function VoteSheet({ visible, vote, myId, now, onClose, onClosed }: VoteSheetProps) {
@@ -27,14 +29,12 @@ export function VoteSheet({ visible, vote, myId, now, onClose, onClosed }: VoteS
   return (
     <Sheet
       visible={visible}
-      title={place.name}
+      title={spokenName(place)}
       onClose={onClose}
       onClosed={onClosed}
       header={
         <View style={styles.header}>
-          <Text type="title2" accessibilityRole="header">
-            {place.name}
-          </Text>
+          <PlaceName place={place} type="title2" accessibilityRole="header" />
           <Text type="subhead" color="ink2">
             {startedLine(vote, myId, now)}
           </Text>

@@ -2,7 +2,7 @@
 
 import { counted, shortDates } from '@/components/trips/words';
 import { localDay, today } from '@/lib/dates';
-import type { ClockTime, Day, DayHours, Money, OpeningHours, Person, Stop, Timestamp, Weekday } from '@/lib/shapes';
+import type { ClockTime, Day, DayHours, Money, OpeningHours, Person, Place, Stop, Timestamp, Weekday } from '@/lib/shapes';
 
 const WEEKDAYS: Weekday[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -69,6 +69,18 @@ export function fitsHours(hours: OpeningHours | null, day: Day, startsAt: ClockT
   return hoursOn(hours, day).some(({ opens, closes }) => opens <= startsAt && (closes < opens || endsAt <= closes));
 }
 
+// ---------- Bars and clubs ----------
+
+/**
+ * "18+" or "21+", after a bar's or club's name. Someone under 18 always gets it. From 18 it only shows
+ * where the rule is higher, as 11.13 draws it.
+ */
+export const ageText = ({ minimumAge, isNameOnly }: Place): string | null =>
+  minimumAge !== undefined && (isNameOnly || minimumAge > 18) ? `${minimumAge}+` : null;
+
+/** The name as VoiceOver reads it: "Attaboy, 21+" */
+export const spokenName = (place: Place) => [place.name, ageText(place)].filter(Boolean).join(', ');
+
 // ---------- Why a stop is in the plan ----------
 
 /** "A clip by @slowferry that Maya and Tess liked" */
@@ -76,11 +88,15 @@ export function fromLine({ clip, likedBy }: Stop['why'], myId: string | null): s
   if (!clip) return null;
   const from = clip.by === null ? 'A clip by Strae' : `A clip by @${clip.by}`;
   if (likedBy.length === 0) return from;
-  const others = likedBy.filter(({ id }) => id !== myId).map(firstName);
-  return `${from} that ${listed(others.length < likedBy.length ? [...others, 'you'] : others)} liked`;
+  return `${from} that ${peopleNames(likedBy, myId)} liked`;
 }
 
 /** "Ana, Ben and you" */
+export function peopleNames(people: Person[], myId: string | null): string {
+  const others = people.filter(({ id }) => id !== myId).map(firstName);
+  return listed(others.length < people.length ? [...others, 'you'] : others);
+}
+
 export function listed(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }

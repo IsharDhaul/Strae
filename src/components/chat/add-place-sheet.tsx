@@ -10,8 +10,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ChatSource, LikedPlace } from '@/components/chat/chat-source';
 import { addIcon, searchField } from '@/components/chat/sizes';
 import { hiddenPlace, likedBy } from '@/components/chat/words';
-import { MoonTile } from '@/components/trip/hidden-place';
-import { Thumbnail } from '@/components/trips/photo';
+import { PlaceName } from '@/components/trip/age-label';
+import { PlacePhoto } from '@/components/trip/hidden-place';
+import { spokenName } from '@/components/trip/words';
 import { sheetTop } from '@/components/trips/sizes';
 import { toDataError, whatHappened } from '@/components/trips/use-load';
 import { Button } from '@/components/ui/button';
@@ -91,7 +92,7 @@ function AddPlace({ tripId, trip, myId, source, whereItIs, onAdd }: Omit<AddPlac
     if (query === '') return;
     let isCurrent = true;
     const timer = setTimeout(() => {
-      source.searchPlaces(query, city.id).then(
+      source.searchPlaces(query, city.id, tripId).then(
         (places) => {
           if (!isCurrent) return;
           setSearchFailed(false);
@@ -106,7 +107,7 @@ function AddPlace({ tripId, trip, myId, source, whereItIs, onAdd }: Omit<AddPlac
       isCurrent = false;
       clearTimeout(timer);
     };
-  }, [query, source, city.id]);
+  }, [query, source, city.id, tripId]);
 
   const add = async (place: Place, clipId: string | null) => {
     setAdding(place.id);
@@ -235,9 +236,9 @@ type PlaceRowProps = {
 function PlaceRow({ place, line, already, isAdding, disabled, onAdd }: PlaceRowProps) {
   const content = (
     <>
-      {place ? <Thumbnail photo={place.photo} /> : <MoonTile size={size.thumbnail} radius={radius.thumbnail} />}
+      <PlacePhoto place={place} size={size.thumbnail} radius={radius.thumbnail} />
       <View style={styles.words}>
-        <Text color={place ? 'ink' : 'ink2'}>{place?.name ?? hiddenPlace}</Text>
+        {place ? <PlaceName place={place} /> : <Text color="ink2">{hiddenPlace}</Text>}
         {line !== null && (
           <Text type="subhead" color="ink2" numberOfLines={2}>
             {line}
@@ -246,8 +247,8 @@ function PlaceRow({ place, line, already, isAdding, disabled, onAdd }: PlaceRowP
       </View>
     </>
   );
-  // Someone under 18 can't put an 18+ place to a vote, so it has no plus.
-  if (!place || already !== null) {
+  // Someone under 18 can't put a bar, a club or an 18+ place to a vote, so it has no plus.
+  if (!place || place.isNameOnly || already !== null) {
     return (
       <View accessible style={styles.row}>
         {content}
@@ -261,7 +262,7 @@ function PlaceRow({ place, line, already, isAdding, disabled, onAdd }: PlaceRowP
   }
   return (
     <PressScale
-      accessibilityLabel={['Add', place.name, line].filter(Boolean).join(', ')}
+      accessibilityLabel={['Add', spokenName(place), line].filter(Boolean).join(', ')}
       pointerEvents={disabled ? 'none' : 'auto'}
       onPress={onAdd}
       style={styles.row}>

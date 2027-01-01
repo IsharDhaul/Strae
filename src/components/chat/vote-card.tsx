@@ -1,4 +1,5 @@
-// A vote in the chat: one bar per person, the count in words, Yes and No (4.10, 4.12, 9.10, 11.13).
+// A vote in the chat: one bar per person, the count in words, Yes and No (4.10, 4.12, 9.10). A bar
+// or club has two kinds of yes, and someone under 18 is offered one of them (11.13).
 
 import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
 import { MinusCircle } from 'phosphor-react-native/src/icons/MinusCircle';
@@ -15,14 +16,17 @@ import {
   closesLine,
   countLine,
   hasPassed,
+  hasThreeAnswers,
   hiddenPlace,
+  isYes,
   outcomeLine,
   resultLine,
   yesLabel,
 } from '@/components/chat/words';
-import { MoonTile } from '@/components/trip/hidden-place';
+import { PlaceName } from '@/components/trip/age-label';
+import { PlacePhoto } from '@/components/trip/hidden-place';
+import { spokenName } from '@/components/trip/words';
 import { Avatars } from '@/components/trips/avatars';
-import { Thumbnail } from '@/components/trips/photo';
 import { Button } from '@/components/ui/button';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
@@ -44,26 +48,31 @@ type VoteCardProps = {
 };
 
 export function VoteCard({ vote, trip, myId, now, sent, onOpen, onAnswer }: VoteCardProps) {
-  const { place, result, change } = vote;
+  const { place, result } = vote;
   const saved = askedBallots(vote, myId);
   const hasFailed = sent?.hasFailed ?? false;
   // Your answer shows at once, and goes back if it didn't arrive.
   const ballots = sent && !hasFailed ? saved.map((ballot) => (ballot.person.id === myId ? { ...ballot, answer: sent.answer } : ballot)) : saved;
   const mine = ballots.find(({ person }) => person.id === myId)?.answer ?? null;
   const isOpen = result === null;
+  const yeses = yesesFor(vote);
   const outcome = outcomeLine(vote, trip);
   const inOrder = [...ballots].sort((a, b) => rank[a.answer ?? 'none'] - rank[b.answer ?? 'none']);
 
   const top = (
     <>
-      {place ? <Thumbnail photo={place.photo} size={card.photo} radius={card.photoRadius} /> : <MoonTile size={card.photo} radius={card.photoRadius} />}
+      <PlacePhoto place={place} size={card.photo} radius={card.photoRadius} />
       <View style={styles.words}>
         <Text type="footnote" color="ink3">
           {askLine(vote, myId)}
         </Text>
-        <Text type="headline" color={place ? 'ink' : 'ink2'}>
-          {place?.name ?? hiddenPlace}
-        </Text>
+        {place ? (
+          <PlaceName place={place} type="headline" />
+        ) : (
+          <Text type="headline" color="ink2">
+            {hiddenPlace}
+          </Text>
+        )}
         {place?.description && (
           <Text type="subhead" color="ink2" numberOfLines={2}>
             {place.description}
@@ -77,7 +86,7 @@ export function VoteCard({ vote, trip, myId, now, sent, onOpen, onAnswer }: Vote
     <View style={styles.card}>
       {place ? (
         <PressScale
-          accessibilityLabel={`${askLine(vote, myId)} ${place.name}. ${isOpen ? countLine(ballots) : resultLine(vote, ballots)}`}
+          accessibilityLabel={`${askLine(vote, myId)} ${spokenName(place)}. ${isOpen ? countLine(ballots) : resultLine(vote, ballots)}`}
           accessibilityHint="Shows who has voted"
           onPress={onOpen}
           style={styles.top}>
@@ -99,7 +108,7 @@ export function VoteCard({ vote, trip, myId, now, sent, onOpen, onAnswer }: Vote
         <View accessibilityRole="alert" style={styles.line}>
           <WarningCircle size={resultIcon} color={colors.red} />
           <Text type="subhead" color="red" style={styles.words}>
-            Your {sent?.answer} didn’t send
+            Your {sent?.answer === 'no' ? 'no' : 'yes'} didn’t send
           </Text>
           <Button label="Try again" kind="secondary" size="small" onPress={() => sent && onAnswer(sent.answer)} />
         </View>
@@ -113,7 +122,7 @@ export function VoteCard({ vote, trip, myId, now, sent, onOpen, onAnswer }: Vote
               {closesLine(vote.closesAt, now)}
             </Text>
           ) : (
-            hasPassed(vote) && <Avatars people={ballots.flatMap(({ person, answer }) => (answer === 'yes' ? [person] : []))} size="small" on="s1" />
+            hasPassed(vote) && <Avatars people={ballots.flatMap(({ person, answer }) => (isYes(answer) ? [person] : []))} size="small" on="s1" />
           )}
         </View>
       )}
@@ -138,27 +147,36 @@ export function VoteCard({ vote, trip, myId, now, sent, onOpen, onAnswer }: Vote
       )}
       {isOpen && place && !hasFailed && (
         <View pointerEvents={sent ? 'none' : 'auto'} style={styles.buttons}>
-          {/* The filled button is the one still open to you, so after a yes there is only No to change to. */}
-          <Button
-            label={mine === 'yes' ? 'You said yes' : yesLabel[change.kind]}
-            size="medium"
-            kind={mine === 'yes' ? 'secondary' : 'primary'}
-            disabled={mine === 'yes'}
-            onPress={() => onAnswer('yes')}
-            style={styles.button}
-          />
+          {/* The first yes is filled until you have said one. Then there is only something else to change to. */}
+          {yeses.map(({ answer, label }, index) => (
+            <Button
+              key={answer}
+              label={mine === answer ? 'You said yes' : label}
+              size="medium"
+              kind={index === 0 && !isYes(mine) ? 'primary' : 'secondary'}
+              disabled={mine === answer}
+              onPress={() => onAnswer(answer)}
+              style={styles.button}
+            />
+          ))}
           <Button
             label={mine === 'no' ? 'You said no' : 'No'}
             size="medium"
             kind="secondary"
             disabled={mine === 'no'}
             onPress={() => onAnswer('no')}
-            style={styles.button}
+            style={[styles.button, yeses.length > 1 && styles.ownRow]}
           />
         </View>
       )}
     </View>
   );
+}
+
+function yesesFor(vote: Vote): { answer: Answer; label: string }[] {
+  if (!hasThreeAnswers(vote)) return [{ answer: 'yes', label: yesLabel[vote.change.kind] }];
+  const without = { answer: 'yes-without-me', label: 'Yes, go without me' } as const;
+  return vote.place?.isNameOnly ? [without] : [{ answer: 'yes', label: 'Yes, I’m in' }, without];
 }
 
 const rank = { yes: 0, 'yes-without-me': 0, no: 1, none: 2 };
@@ -242,5 +260,10 @@ const styles = StyleSheet.create({
   button: {
     flexGrow: 1,
     flexBasis: '40%',
+    // So that "Yes, go without me" fits on one line in half a card.
+    paddingHorizontal: space.s8,
+  },
+  ownRow: {
+    flexBasis: '100%',
   },
 });

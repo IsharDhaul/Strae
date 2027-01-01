@@ -2,7 +2,7 @@
 // them: open strae://trips/sample.
 
 import { openSampleRemoval, resetSampleChats } from '@/components/chat/sample-chat';
-import { changeSample, HIDDEN_PIN, hiddenStop, readSample, resetSamples } from '@/components/trip/sample-trips';
+import { changeSample, readSample, resetSamples } from '@/components/trip/sample-trips';
 import type { TripSource } from '@/components/trip/trip-source';
 import { fitsHours } from '@/components/trip/words';
 import { me } from '@/lib/sample/people';
@@ -23,7 +23,6 @@ export const sampleSource: TripSource = {
     return readSample(tripId);
   },
   getLikes: (tripId) => respond(readSample(tripId).members.length > 1 ? sampleTripLikes : noLikes),
-  hiddenPins: (tripId) => (tripId === 'sample-member' ? { [hiddenStop.id]: HIDDEN_PIN } : {}),
   updateTrip: (tripId, { startsFrom, dates, ...changes }) =>
     change(tripId, (trip) => ({
       ...trip,
