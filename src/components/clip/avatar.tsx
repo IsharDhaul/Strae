@@ -12,15 +12,17 @@ type AvatarProps = {
   person: Person;
   size: number;
   type?: TypeName;
+  /** The photo could not be loaded. Pass the person without it to show their initials */
+  onPhotoError?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
 /** A person's photo, or their initials. The name is always written beside it. */
-export function Avatar({ person, size, type = 'caption2', style }: AvatarProps) {
+export function Avatar({ person, size, type = 'caption2', onPhotoError, style }: AvatarProps) {
   return (
     <View accessible={false} style={[styles.circle, { width: size, height: size }, style]}>
       {person.photo ? (
-        <Image source={person.photo.url} style={StyleSheet.absoluteFill} />
+        <Image source={person.photo.url} style={StyleSheet.absoluteFill} onError={onPhotoError} />
       ) : (
         <Text type={type} allowFontScaling={false}>
           {initialsOf(person)}

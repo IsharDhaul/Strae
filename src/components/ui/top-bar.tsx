@@ -1,17 +1,17 @@
 import { router } from 'expo-router';
 import { CaretLeft } from 'phosphor-react-native/src/icons/CaretLeft';
 import { User } from 'phosphor-react-native/src/icons/User';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { initialsOf } from '@/components/clip/words';
+import { Avatar } from '@/components/clip/avatar';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
-import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
 import { navMargin, radius, screenMargin, size, space } from '@/constants/layout';
 import { useEntry } from '@/hooks/use-entry';
+import type { Photo } from '@/lib/shapes';
 
 type TopBarProps = {
   left?: ReactNode;
@@ -46,21 +46,28 @@ export function BackButton() {
   );
 }
 
-/** Top right of Home and Search: their initials, or a person until the account is read. */
+/** Top right of Home and Search: their photo or initials, or a person until the account is read. */
 export function ProfileButton() {
   const { account } = useEntry();
+  // The photo itself and not its address, so each time the account is read the photo gets another try.
+  const [failedPhoto, setFailedPhoto] = useState<Photo | null>(null);
+  const photo = account && account.photo !== failedPhoto ? account.photo : null;
   return (
     <PressScale
       accessibilityLabel="Profile"
       hitSlop={(size.touch - size.profileButton) / 2}
-      onPress={() => router.push('/profile')}
-      style={styles.profile}>
+      onPress={() => router.push('/profile')}>
       {account ? (
-        <Text type="footnoteStrong" allowFontScaling={false}>
-          {initialsOf({ ...account, photo: null })}
-        </Text>
+        <Avatar
+          person={{ ...account, photo }}
+          size={size.profileButton}
+          type="footnoteStrong"
+          onPhotoError={() => setFailedPhoto(photo)}
+        />
       ) : (
-        <User size={size.iconSmall} color={colors.ink} />
+        <View style={styles.profile}>
+          <User size={size.iconSmall} color={colors.ink} />
+        </View>
       )}
     </PressScale>
   );
