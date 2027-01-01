@@ -17,7 +17,8 @@ Travel ideas come from short videos, but a pile of liked clips is not a plan. So
 3. **Like.** Each like says what you want to do and teaches the feed your taste.
 4. **Plan.** The trip agent picks stops that match your likes and says why it chose each one. It only uses places from our own database.
 5. **Check.** Our own code checks opening hours, travel time and budget. You never see a plan that has not passed. If we could not confirm the hours of a place you liked, the plan says so.
-6. **Go, alone or with friends.**
+6. **Book.** A stop can link to a partner's page for its tour or ticket. Planned for Phase 1, not built yet.
+7. **Go, alone or with friends.**
 
 ## What is in and out
 
@@ -25,7 +26,7 @@ Travel ideas come from short videos, but a pile of liked clips is not a plan. So
 
 Already ruled out:
 
-- Booking links in Phase 1
+- Taking bookings or payments for them in the app. Booking links open the partner's own page
 - Google Places data
 - Scraping, or re-hosting a clip without its creator's license. The one exception is reading hours and ticket prices from a venue's own website
 - Plans that include a place we do not have in our database

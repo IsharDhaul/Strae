@@ -195,7 +195,8 @@ The two search indexes take about 43 MB with every city and place we have now.
 - **The server writes stops, ideas and votes,** where the PRD says trip members. Otherwise the app could skip the vote or our plan check.
 - **Someone you block is not told.** The PRD lets both people read a block.
 - **Anyone signed in can send a report.** The PRD says server only. Nobody can read one back.
-- **Left out until they are designed:** `trip_books`, `trip_photos`, `purchases`, `schools`, `booking_clicks`, `earnings` and `payouts`, plus booking fields on places and stops.
+- **Left out until they are designed:** `trip_books`, `trip_photos`, `purchases`, `schools`, `earnings` and `payouts`.
+- **Coming with booking links (B14):** `booking_options` and `booking_clicks`, in a `finance` schema that ranking and the planner can't read. Places and stops get no booking fields, and a database test already fails if one is added.
 
 ## Guesses to check
 

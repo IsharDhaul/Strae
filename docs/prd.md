@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** December 31, 2026 · **Status:** in development
+**Last updated:** January 1, 2027 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -67,7 +67,7 @@ When trading off effort, protect the links between the three over extra depth in
 | Travel creator | "Get my clips seen by people who will actually go, with my name on them" |
 | Local creator (lives where they film) | "Get credited and seen for showing my city" |
 
-**Price:** every feature is free. Later, the app links out to booking partners, and people can buy optional design packs (R34). Nothing is ever locked behind a purchase.
+**Price:** every feature is free. The app links out to booking partners, and later people can buy optional design packs (R34). Nothing is ever locked behind a purchase.
 
 ## 3. Rules that never change
 
@@ -114,7 +114,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 
 ## 4. Scope
 
-**Phase 1** is the first build: every screen drawn in the mock, with the backend in its simplest form (section 5). **Later** completes it with the features in this file that the mock doesn't draw yet. Phase 0, the setup before any feature code, is in `docs/phase-0.md`. The Phase 1 build plan, split by person, is in `docs/phase-1.md`. Use the requirement IDs in `docs/now.md`, branches and pull requests.
+**Phase 1** is the first build: every screen drawn in the mock, plus booking links (section 6.10), with the backend in its simplest form (section 5). **Later** completes it with the features in this file that the mock doesn't draw yet. Phase 0, the setup before any feature code, is in `docs/phase-0.md`. The Phase 1 build plan, split by person, is in `docs/phase-1.md`. Use the requirement IDs in `docs/now.md`, branches and pull requests.
 
 | Feature | Requirements | Build |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 | Home globe, stats and past trips | R15, R29, R33 | Phase 1 |
 | Travel-only video feed: For You and Following | R1, R2, R6, R8 | Phase 1 |
 | Likes and shares | R8 | Phase 1 |
-| Places in a clip | R10 | Phase 1; booking details later |
+| Places in a clip | R10 | Phase 1; a place opens its page, which has the booking links. Booking details on the clip itself later |
 | Search and place pages | R7 | Phase 1 |
 | Trips tab: list, calendar, plan over the map | R11 | Phase 1 |
 | Trip planning agent | R11, R35 | Plan and in-chat suggestions in Phase 1; the rest later |
@@ -138,7 +138,8 @@ These are product promises, legal limits or platform rules. Changing one needs a
 | Profile and settings | R40 | Phase 1; light mode later |
 | Offline trips | R39 | Phase 1 |
 | Traveler type | R9 | Phase 1 |
-| Booking links, checklist and live prices | R11, R35 | Later |
+| Booking links on a stop and a place page | R7, R11, R26 | Phase 1 (section 6.10) |
+| Booking checklist and live prices | R10, R11, R35 | Later |
 | Online trip book | R32 | Later |
 | Design packs: optional looks for story cards and trip books | R34 | Later |
 | Creator applications, local creators, earnings labels | R16, R18 | Later |
@@ -147,7 +148,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 
 Safety, consent, onboarding and age rules (R18, R19, R26, R31, R37) are part of every release and are never cut.
 
-**Not designed yet.** Everything marked Later has no screens in the mock. Design it, and add it to the mock and this file, before building it.
+**Not designed yet.** Everything marked Later has no screens in the mock, and neither do booking links, which are in Phase 1. Design it, and add it to the mock and this file, before building it.
 
 **Proposed, so don't build:** Home Screen widgets, a trip-day Live Activity, a shared trip roll and Compare globes. They are drawn in the mock and marked Proposed.
 
@@ -161,17 +162,18 @@ Safety, consent, onboarding and age rules (R18, R19, R26, R31, R37) are part of 
 
 ### What Phase 1 includes
 
-Phase 1 is every screen in the mock. The backend behind each one starts simple.
+Phase 1 is every screen in the mock, plus booking links. The backend behind each one starts simple.
 
 | In Phase 1 | Comes later |
 | --- | --- |
 | **Onboarding:** Apple, Google, email or phone; birth date; name and username; home; two question screens; photo import or places by hand; who can see it | Apple's age signal read at sign-up (before public launch) |
 | **Home globe:** a light per past city, a line per past route, the plane on those that were flights, four counts, rank among friends, the next trip, and a scroll down into rankings and friends' activity | Background tracking |
 | **Reels:** For You and Following, likes, share, a creator page, report | |
-| **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place |
+| **Places in a clip:** each clip lists its tagged places; tap one to open it or save it, or flag a wrong tag | Live prices, reserve links and opening hours on each place, without leaving the clip |
 | **Strae shorts, the main source of clips:** quick clips, lists, guides and animated shorts from the automated builder, a review queue where a person approves each one, and a nightly run, with the "From Strae" badge and credits | Publishing a format without a person, which would mean changing rule 9 |
 | **Feed ranking** from likes, shares and onboarding answers | Watch time, saves and freshness in the ranking; the full formula in section 8, tuned with testers |
-| **Search** across places, people and clips; place pages | Booking links and prices on place pages |
+| **Search** across places, people and clips; place pages | A city's top places with prices |
+| **Booking links** to Viator and GetYourGuide on a plan's stops and on place pages, for people 18 or older, with a "from" price when the partner gives one (section 6.10) | The booking checklist, live prices and free times, comparing partners, more partners |
 | **Trips:** list, calendar, new trip, plan as a sheet over the real map, move and remove stops, trip settings, offline copy | Swap from three alternatives, lock, typed changes, booking checklist |
 | **Plan v1:** candidate pool, scoring, one model pass, validator, then the reveal | Live prices, group fairness rules, replanning |
 | **Trip chat:** invite link, messages, add to trip, votes, Strae's place suggestions, report and block | Trip suggestions and destination votes (R35) |
@@ -186,13 +188,13 @@ Phase 1 is every screen in the mock. The backend behind each one starts simple.
 
 ### Where the repo stands
 
-As of December 31, 2026, most Phase 1 screens are built, and the database is in the real Supabase project with the city list and places filled in. The shorts builder makes quick clips. Uploading, playing, deleting and reviewing clips is built but not switched on in the real project. There is no feed ranking or trip planner yet, so Reels shows sample clips and a real trip gets no plan. `docs/now.md` says how far each piece is. Check that something exists before building on it.
+As of December 31, 2026, most Phase 1 screens are built, and the database is in the real Supabase project with the city list and places filled in. The shorts builder makes quick clips. Uploading, playing, deleting and reviewing clips is built but not switched on in the real project. There is no feed ranking, trip planner or booking link yet, so Reels shows sample clips and a real trip gets no plan. `docs/now.md` says how far each piece is. Check that something exists before building on it.
 
 ### Build order
 
 `docs/phase-1.md` has the order: a short shared foundation, then three tracks that run at the same time. Ishar takes screens, Alex takes accounts, trips and data, and Ishaan takes the shorts builder, clips, the feed and the trip agent. It names every piece of work one person needs from another.
 
-When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: booking links and the checklist · ranking individual places and verified visits · trusted uploaders and the creator program · the trip book · more story designs and design packs · campus boards.
+When Phase 1 is done, the Later features come in roughly this order, each after it has been designed: the booking checklist and live prices · ranking individual places and verified visits · trusted uploaders and the creator program · the trip book · more story designs and design packs · campus boards.
 
 ## 6. How the app works
 
@@ -282,7 +284,7 @@ Creators who sign in with their license email get the badge automatically; if th
   > When we come back to it: the moves from place to place must be much quicker than the drafts were, and the point on the map must travel its line naturally, never at one even speed. Ishar's decision.
 
 - **Offline (R39).** A trip saves its plan and map to the phone a week ahead, and says how fresh the copy is.
-- Members under 18 never see booking links; an adult in the chat books.
+- Members under 18 never see booking links; an adult in the chat books (section 6.10).
 
 ### 6.4 Been and rankings (R22, R23)
 
@@ -380,7 +382,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 
 ### 6.8 Labels
 
-Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels arrive with the features behind them.
+Phase 1 uses "Posted by", the Creator badge, "From Strae", "Made with AI" and the commission line on booking buttons. The other labels arrive with the features behind them.
 
 | Label | When |
 | --- | --- |
@@ -391,7 +393,7 @@ Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels a
 | Made with AI | On every animated short, for its whole length. It is part of the video |
 | Earns if you book | The creator gets a share of bookings from this clip |
 | Paid partnership | A venue or brand paid the creator |
-| "Strae and the creator may earn a commission" | On booking buttons |
+| "Strae may earn a commission" | Beside every tracked booking button, from Phase 1. Once creators earn from bookings, it says "Strae and the creator may earn a commission" |
 
 ### 6.9 Where clips come from (R1, R25)
 
@@ -403,6 +405,21 @@ Phase 1 uses "Posted by", the Creator badge and "From Strae". The other labels a
 | Local creators | Later. Same pipeline, plus subtitles and a residence check |
 
 Section 11 covers how Strae shorts are made.
+
+### 6.10 Booking links (R7, R11, R26)
+
+Someone who likes the look of a tour or a ticket can go and book it. Strae links out and never takes the booking (rule 2).
+
+- **Where.** On a stop in a plan, and on a place page. Nowhere in the feed, in chat or on a story card. The buttons are not in the mock, so Ishar designs them first.
+- **What a tap does.** It opens the partner's own page for that tour or ticket. The button names the partner. Strae never says a place is booked, because it can't know.
+- **Partners.** Viator first, then GetYourGuide. Links and prices come from their APIs or their own link tools, never from reading their pages (rule 6).
+- **Which tour belongs to which place.** Our code suggests a match, and a person checks it before it shows. A place with no checked match has no button, and no space where one would be.
+- **Price.** A "from" price only when the partner's API gives one, with when it was checked (rule 3). Otherwise there is no price. It never counts towards the trip's budget or the plan's check.
+- **Commission line.** Every tracked link has "Strae may earn a commission" beside its button, where it is seen before the tap. An ordinary link that earns nothing doesn't have it.
+- **Under 18.** No button, price or hint that one is hidden. The server refuses too, so this doesn't rest on the screen (rule 14). In a group trip, adults still see theirs.
+- **Blind to money.** The feed, search and the planner can't read whether a place has a link (rule 1, section 9). The app asks for links only after the plan is final, and the plan looks the same with them off.
+- **What we keep.** A tap saves who, which stop or place, which partner and when. It is used to count, never to rank, and it is in the copy under Your data. The partner is sent no name, email or Strae account ID.
+- **Two switches in config,** one for the links and one for tracking. Until a partner has accepted us, and everything in section 18 is in place, its links are ordinary ones that earn nothing. With links off, the buttons are gone and nothing else changes.
 
 
 ## 7. Requirements
@@ -458,7 +475,8 @@ Section 11 covers how Strae shorts are made.
 - A city page shows its best months, with a one-line reason and a link to the source. An agent researches each launch city once in the background and again each year, and a person approves it. The trip agent reads the same answer and never makes up its own
 - A country page has one photograph that best stands for the country. An agent suggests three from photos we have the right to show, such as Wikimedia Commons, and a person picks one. Its credit is kept
 - Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels, and back returns to the page
-- Later: top places with prices and booking links
+- A place with a checked partner match shows its booking link to people 18 or older (section 6.10)
+- Later: a city's top places with prices
 
 ### R8 · Ranking · *Phase 1, completed later*
 
@@ -494,7 +512,8 @@ Section 11 covers how Strae shorts are made.
 - Gives each stop a reason tied to the clip behind it
 - Asks permission the first time, saying exactly what is sent (the places liked and saved for the trip, the dates and the travel style) and what never is (photos and location)
 - Users move a stop freely; removing one in a group trip goes to a vote
-- Never sees commission data
+- A stop with a checked partner match shows its booking link once the plan is final (section 6.10)
+- Never sees commission data, or which places have a booking link
 - Later: live prices and availability, swap from three alternatives, lock, typed changes that replan only the affected days, and a plan shared as a link
 
 ### R14 · Trip chats · *Phase 1, completed later*
@@ -611,7 +630,8 @@ Section 11 covers how Strae shorts are made.
 - Every acceptance of terms is stored with version and time
 - Permission is asked before personal data goes to an AI provider
 - Account deletion works inside the app, and the confirmation names what goes and what stays for other people
-- Later: clips show "Earns if you book" when the creator earns, and booking buttons say Strae and the creator may earn a commission
+- Every tracked booking button says Strae may earn a commission, and a published notice says how ranking works and that commission never affects it
+- Later: clips show "Earns if you book" when the creator earns, and booking buttons say so too
 
 ### R28 · Add to trip and group votes · *Phase 1*
 
@@ -791,7 +811,7 @@ Watching shapes the feed. A like is still what puts a clip's places into a plan.
 
 **Banned everywhere we rank or recommend:** commission rate, booking revenue, partner payout, creator earnings or payout size, and whether a place can be booked through a partner.
 
-- Earnings and payouts live in a separate `finance` schema that the ranking and planning roles have no permission to read.
+- Earnings, payouts, partner matches, booking links and booking taps live in a separate `finance` schema that the ranking and planning roles have no permission to read.
 - A CI test fails the build if a ranking or planning query can read a banned field. Whoever builds ranking writes this test in the same pull request.
 - The same test runs on everything passed to the planning agent.
 
@@ -806,7 +826,7 @@ Watching shapes the feed. A like is still what puts a clip's places into a plan.
 | Spark | Suggests a trip when a person has liked 10+ clips from one place, or a group's likes overlap | Starts or ignores it | Later |
 | Decide | Offers 2–3 destinations with a rough cost and the clips behind each | Votes | Later |
 | Plan | Steps 1–8 below, then place suggestions in the chat | Moves stops, votes | Phase 1, then later |
-| Book | Orders the checklist by what sells out first; opens partner pages | Books there, ticks it off | Later |
+| Book | Phase 1: a link on each stop we have a checked match for. Later: a checklist ordered by what sells out first | Books on the partner's page; later, ticks it off | Phase 1 in part |
 | Remember | Drafts the trip book and story designs, lines up places to rank | Edits, posts | Later |
 
 The agent never books, pays or posts by itself. Rule 1 applies at every stage: the checklist order can't use commission.
@@ -819,12 +839,12 @@ The agent never books, pays or posts by itself. Rule 1 applies at every stage: t
 4. **Skeleton.** Code groups places by neighborhood, sets timed stops first, adds meals, and caps stops by pace: relaxed 3, balanced 4–5, packed 6–7. Leave 20–30% of each day free.
 5. **Model pass.** At most 12 tool calls: `get_place_details`, `get_hours`, `travel_time`, `check_availability_and_price`, `find_events`, and add, remove, move or swap a stop. Output must match the schema and use only known place IDs.
 6. **Validate.** Every stop exists, is open or is marked "Hours not confirmed", is reachable in time and fits the budget; no repeats; pace and under-18 rules hold. Failures go back to the model with reasons, up to two retries, then fall back to the skeleton minus the failing stops.
-7. **Show.** The reveal (R38), then the plan: timeline, map, walking times, daily cost and reasons. Later: booking links and one backup per day.
+7. **Show.** The reveal (R38), then the plan: timeline, map, walking times, daily cost and reasons. The app then adds booking links to stops that have one, outside the agent (section 6.10). Later: one backup per day.
 8. **Edit.** Move a stop freely; remove one by vote in a group trip. Validate again after every change. Later: lock, swap (three alternatives) or type a change, replanning only unlocked stops on affected days.
 
 **Hours are open, closed or unknown.** Closed at the planned time: the validator rejects the stop. Unknown: only a place the user or a group member liked or saved may stay, marked "Hours not confirmed". Places that never close, such as a bridge or a viewpoint, are stored as always open, not unknown.
 
-**Costs in Phase 1.** There are no partner prices yet. A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Ticket prices come from the venue's own page. Meals use a typical price for the city, set by hand. Rule 3 still holds: a model never supplies a price.
+**Costs in Phase 1.** A partner's "from" price shows beside its link and is never used in the plan (section 6.10). A stop's cost comes from our `places` table with the date it was checked, and is shown as "about". Ticket prices come from the venue's own page. Meals use a typical price for the city, set by hand. Rule 3 still holds: a model never supplies a price.
 
 **Signal weight:** share > save > like > long watch. Recent signals count more. Every edit is also a signal.
 
@@ -1085,7 +1105,7 @@ npm test                                  # uses fixtures, needs no keys
 | Place data | Foursquare Open Source Places and Overture, loaded into our `places` table |
 | Hours and ticket prices | Hours from OpenStreetMap first, kept in their own table because of its license. Then venues' own websites, for the hours it lacks and for ticket prices: Gemini Flash-Lite copies them out, our code checks them, and a person handles the rest. If the two disagree, the venue's own site wins. Never from Mapbox, whose terms rule out storing hours, bulk lookups and use with AI |
 | Travel times | OSRM, run by a job of our own and never called by the app, saved in `travel_times`. Until a pair has a real time, an estimate from distance. Transit is always an estimate in Phase 1 |
-| Tours and prices | Viator and GetYourGuide partner APIs |
+| Tours and prices | Viator's affiliate API, whose basic level opens as soon as we join. GetYourGuide by partner links at first: its API asks an app for 50,000 downloads. From their partner pages; confirm both when we join |
 | Events and weather | Ticketmaster Discovery, Open-Meteo |
 | Phone codes / email | Twilio Verify with Fraud Guard / Resend or Postmark |
 | Analytics, errors, AI traces | PostHog, Sentry, Langfuse |
@@ -1109,14 +1129,15 @@ The Phase 1 tables as built are in [tables.md](tables.md), with what differs fro
 | `strae_shorts` | clip, shot list, fact sources, stock clip IDs and authors, voice ID, music track ID, reviewer, approved_at | Proof of rights and facts for every team-made short |
 | `consents` | user or creator, document, version, accepted_at, withdrawn_at | Terms, privacy policy, AI data sharing, marketing messages |
 | `creators` | platform handles, connected accounts, verified flag, local badge, license signed, country | Local badge requires ID and residence check |
-| `places` | Foursquare or Overture ID, OpenStreetMap ID, Mapbox ID, location, category, hours, hours source, last verified, confidence, booking method, partner product IDs, rating score | One place can map to several partner products |
+| `places` | Foursquare or Overture ID, OpenStreetMap ID, Mapbox ID, location, category, hours, hours source, last verified, confidence, rating score | How a place is booked is kept in `booking_options`, so ranking and the planner can't read it |
 | `clip_places` | clip, place, confidence, flagged_wrong | Powers "Places in this video" |
 | `interactions` | user, clip, like, share, watch seconds, skip | Ranking input |
 | `trips` | owner, name, destination, dates, starts from, arrival and departure times, base area, traveler type, budget, pace, must-dos, Strae may suggest | Solo or chat-based. The owner and contributors change dates and budget |
 | `trip_chats` | trip, members, roles, invite token and when it expires | Realtime channel per chat; messages and clip shares stored in chat_messages. Invite links last seven days |
-| `trip_items` | trip, place, day, start and end time, price snapshot and when checked, booking link, votes, reason, source clip, locked by user | The itinerary itself |
+| `trip_items` | trip, place, day, start and end time, price snapshot and when checked, votes, reason, source clip, locked by user | The itinerary itself |
 | `plan_runs` | trip, trigger (new, edit), brief snapshot, candidate pool size, model and prompt version, tool calls, validation errors, retries, latency, cost | Debugging and the test set for the planning agent |
-| `booking_clicks` | user, trip item, partner, attributed creator, affiliate ID | Kept apart from ranking |
+| `booking_options` | place, partner, partner's product ID, link, "from" price and when checked, who checked the match and when | In the `finance` schema. One place can have several |
+| `booking_clicks` | user, trip item or place, partner, tracked or not, time; later, the creator to credit | In the `finance` schema, kept apart from ranking |
 | `earnings` | creator, period, amount, status | In the `finance` schema, outside the ranking service |
 | `rankings` | user, place or destination, category, reaction (loved, fine, didn't like), list position, score out of 10, trip, verified flag and method | Replaces star ratings; feeds taste profiles and the three place scores |
 | `comparisons` | user, winning place, losing place, category, time | Lets scores be recalculated as lists grow |
@@ -1145,8 +1166,8 @@ Create tables in this order, since later ones point to earlier ones:
 2. places, clips, clip_places, interactions
 3. trips, trip_chats, trip_chat_members, chat_messages, trip_items, trip_ideas, trip_polls, plan_runs
 4. visits, rankings, comparisons, want_to, story_cards, notifications, trip_photos, trip_books
-5. licenses, code_requests, reports, booking_clicks, consents, strae_shorts
-6. purchases, earnings and payouts, in the `finance` schema
+5. licenses, code_requests, reports, consents, strae_shorts
+6. booking_options, booking_clicks, purchases, earnings and payouts, in the `finance` schema
 
 ## 14. Backend conventions
 
@@ -1163,7 +1184,7 @@ Create tables in this order, since later ones point to earlier ones:
 | Trips, chats, polls | Trip members | Trip members |
 | Trip photos (later) | The user and friends | The user |
 | Trip books | Trip members, plus anyone with a live link through the server | Trip members |
-| Licenses, code requests, earnings, reports, removal requests | Server | Server |
+| Licenses, code requests, earnings, partner matches, booking taps, reports, removal requests | Server | Server |
 
 Friends never read the `visits` table itself, because it holds the month of each trip. They read a view with the month, the dates and the number of days per trip left out (rule 21).
 
@@ -1182,6 +1203,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `play-clip` | Checks the person may see the clip, then returns short-lived signed links for its video and picture. A removed or rejected clip gets none, even for its uploader |
 | `get-feed` | Returns ranked clips |
 | `build-plan` | Runs the planning agent |
+| `booking-links` | Checks the person is 18 or older and may see the trip or place, then returns its checked links. Saves a tap. Shares no code with ranking or planning |
 | `cast_vote` | Records votes and adds or removes the stop when a poll passes. A database function, like `complete_signup` |
 | `join_trip` | Checks an invite link, its seven-day limit and the 12-member cap, then adds the member. A database function, like `complete_signup` |
 | `match_contacts` | Finds friends from hashed phone numbers sent by the phone; stores none of them. A database function, like `complete_signup` |
@@ -1208,7 +1230,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | --- | --- |
 | Planning model | Use the second provider, then the skeleton |
 | Gemini | Leave new clips in the queue as `pending`; the feed keeps working |
-| Viator or GetYourGuide | Keep the stop and mark its price as not available |
+| Viator or GetYourGuide | Keep the stop and its link, and leave out the price |
 | OSRM | Use saved travel times; estimate missing ones from distance |
 | Twilio | Hide the phone button |
 | Mux | Clips can't play; keep trips, chats and the globe working |
@@ -1227,6 +1249,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Place embeddings | Nightly, on the same machine |
 | Travel times | Nightly, on the same machine |
 | Opening hours refresh | Weekly for places with OpenStreetMap hours or a readable website, and again for trips starting within 14 days |
+| Partner links and "from" prices | Daily, on the same machine, and by command until there is one. Drops a link whose tour is gone |
 | Post-trip ranking prompt | The day after a trip ends |
 
 **Realtime:** chat and poll channels are private and use the trip membership rule.
@@ -1304,7 +1327,7 @@ The `--remote` flag is from version 3 of the Supabase CLI; older tutorials leave
 2. Two-strangers access test (section 14)
 3. 50-trip planner test set, for planner changes (section 10)
 4. Under-18 test accounts (16 and 17): no booking links, no nightlife outside their own group's trip, invite-only chats, no posting, no Everyone choice or board
-5. Partner links and prices checked in the Viator and GetYourGuide test environments
+5. Partner links and prices checked in Viator's test environment, and GetYourGuide's links by hand, before booking links are switched on
 
 ## 17. Analytics events
 
@@ -1341,7 +1364,7 @@ None of this changes rule 1 in section 3: money never affects ranking.
 | Terms, privacy policy and community rules accepted at sign-up; report, block and account deletion; AI permission screen | Any outside tester |
 | Public copyright page and takedown form | Any clip from outside the team |
 | Upload terms, both removal forms, the review queue and the child-safety reporting process | Any tester can post, in Phase 1 |
-| Commission lines on booking buttons; ranking notice published | Tracked booking links |
+| Commission lines on booking buttons; ranking notice published; the legal check in the private PRD answered in writing; an account with that partner | Tracked booking links, in Phase 1 |
 | Apple's age signal read at sign-up | Public launch |
 | Purchase checks, refunds and Restore purchases | Selling design packs |
 
@@ -1364,7 +1387,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Decision | Why |
 | --- | --- |
 | The mock decides screens, layout and wording; this file decides rules | One place to look for each kind of question |
-| Phase 1 is every screen in the mock | We designed the whole app first so the build can be split three ways |
+| Phase 1 is every screen in the mock, plus booking links | We designed the whole app first so the build can be split three ways. Booking links were added on January 1, 2027, so a plan can lead to a booking from the first release |
 | The dock is Home, Search, plus, Trips, Reels | Chosen in the redesign; plus is in the centre and opens a sheet |
 | Everything starts private, and home never leaves the phone | Where someone lives and where they are must not be guessable |
 | Past trips come from the photo library, read on the phone | A full globe on day one without typing |
@@ -1421,6 +1444,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
 21. Closed: Ishar's proposal, agreed by all three of us (decided December 27, 2026). The rule is in section 6.3. A lawyer checks it before launch.
+22. Who builds booking links, and who holds the partner accounts? Not agreed. `docs/phase-1.md` has a suggestion (B14, S19, D11).
 
 ## 20. Changing this file
 
@@ -1458,6 +1482,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2027-01-01 | **Booking links move from Later to Phase 1** (new section 6.10, sections 4, 5, 9, 10, 13, 14 and 18, R7, R11, R26). On a plan's stops and on place pages, to Viator and GetYourGuide, for people 18 or older. The checklist, live prices and creators' share stay Later. No rule in section 3 changes. Asked for by Ishaan |
 | 2026-12-31 | At a 21+ bar or club, anyone 18 or over sees the place and votes like someone who is 21. The 21+ label stays on it (section 6.3, R28) |
 | 2026-12-31 | Strae shorts: Claude drafts the caption under the video with the script, and the reviewer keeps or changes it (section 11) |
 | 2026-12-31 | Back from the phone or email step of sign-up opens the four ways in again, not the bare Welcome screen (section 6.2). Asked for by Alex |
