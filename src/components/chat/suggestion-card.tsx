@@ -7,7 +7,8 @@ import { StyleSheet, View } from 'react-native';
 import { lightTap } from '@/components/clip/haptics';
 import { card, suggestion } from '@/components/chat/sizes';
 import { hiddenPlace, priceText } from '@/components/chat/words';
-import { shortDay, weekdayName } from '@/components/trip/words';
+import { PlaceName } from '@/components/trip/age-label';
+import { shortDay, spokenName, weekdayName } from '@/components/trip/words';
 import { joined } from '@/components/trips/words';
 import { Button } from '@/components/ui/button';
 import { PressScale } from '@/components/ui/press-scale';
@@ -27,13 +28,15 @@ type SuggestionCardProps = {
 };
 
 export function SuggestionCard({ item, whereItIs, onVote }: SuggestionCardProps) {
+  // A bar or club is never suggested to someone under 18 (PRD section 6.3).
+  const places = item.places.filter(({ place }) => !place?.isNameOnly);
   // It may also have got there without this card, from Add a place.
   const alreadyIs = ({ place, voteId }: SuggestedPlace) => (place && whereItIs(place.id)) ?? (voteId === null ? null : 'Put to a vote');
-  const free = item.places.flatMap((suggested) => (suggested.place && alreadyIs(suggested) === null ? [suggested.place.id] : []));
+  const free = places.flatMap((suggested) => (suggested.place && alreadyIs(suggested) === null ? [suggested.place.id] : []));
   const [ticked, setTicked] = useState<string[]>(free.slice(0, 1));
   const [isWorking, setIsWorking] = useState(false);
   const chosen = ticked.filter((id) => free.includes(id));
-  const checkedOn = item.places.flatMap(({ price }) => price?.checkedOn ?? []).sort()[0];
+  const checkedOn = places.flatMap(({ price }) => price?.checkedOn ?? []).sort()[0];
 
   const toggle = (id: string) => {
     lightTap();
@@ -62,7 +65,7 @@ export function SuggestionCard({ item, whereItIs, onVote }: SuggestionCardProps)
         {item.text || `${weekdayName(item.day)} has free time.`}
       </Text>
       <RowList style={styles.places}>
-        {item.places.map((suggested, index) => (
+        {places.map((suggested, index) => (
           <PlaceRow
             key={suggested.place?.id ?? index}
             suggested={suggested}
@@ -96,7 +99,7 @@ function PlaceRow({ suggested: { place, price }, already, isTicked, onToggle }: 
   const about = place && joined(place.description, priceText(price));
   const words = (
     <View style={styles.words}>
-      <Text color={place ? 'ink' : 'ink2'}>{place?.name ?? hiddenPlace}</Text>
+      {place ? <PlaceName place={place} /> : <Text color="ink2">{hiddenPlace}</Text>}
       {!!about && (
         <Text type="subhead" color="ink2">
           {about}
@@ -120,7 +123,7 @@ function PlaceRow({ suggested: { place, price }, already, isTicked, onToggle }: 
     <PressScale
       accessibilityRole="checkbox"
       aria-checked={isTicked}
-      accessibilityLabel={`${place.name}, ${about}`}
+      accessibilityLabel={`${spokenName(place)}, ${about}`}
       onPress={() => onToggle(place.id)}
       style={styles.row}>
       {words}

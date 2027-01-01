@@ -86,23 +86,13 @@ export function TripMap({ pins, routes, bounds, padding, creditsBottom, onPressP
 }
 
 function Pin({ pin, onPress }: { pin: MapPin; onPress: () => void }) {
-  const disc = (
-    <View style={[styles.disc, pin.isHidden && styles.hiddenDisc]}>
-      <Text type="footnoteStrong" color={pin.isHidden ? 'ink2' : 'bg'} allowFontScaling={false}>
-        {pin.number}
-      </Text>
-    </View>
-  );
-  if (pin.isHidden) {
-    return (
-      <View accessible accessibilityLabel={pin.label} style={styles.touch}>
-        {disc}
-      </View>
-    );
-  }
   return (
     <PressScale accessibilityLabel={pin.label} onPress={onPress} style={styles.touch}>
-      {disc}
+      <View style={styles.disc}>
+        <Text type="footnoteStrong" color="bg" allowFontScaling={false}>
+          {pin.number}
+        </Text>
+      </View>
     </PressScale>
   );
 }
@@ -137,8 +127,5 @@ const styles = StyleSheet.create({
     borderWidth: RING,
     borderColor: colors.bg3,
     backgroundColor: colors.ink,
-  },
-  hiddenDisc: {
-    backgroundColor: colors.s3,
   },
 });

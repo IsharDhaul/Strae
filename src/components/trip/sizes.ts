@@ -28,6 +28,9 @@ export const stopRow = {
   dots: 6,
 } as const;
 
+/** After a bar's or club's name. Taller with large text */
+export const ageLabel = { height: 17, paddingX: 5, radius: 5 } as const;
+
 export const stopPhoto = 190;
 /** The words on the left of a stop's facts */
 export const factLabel = 90;

@@ -1,7 +1,7 @@
 import type { Person, Place, Plan, Stop, Trip, TripLikes, Vote, WantToGo } from '../shapes';
 import { creditFor, sampleClips } from './clips';
 import { ana, ben, cleo, me } from './people';
-import { belemTower, castle, jeronimos, kyoto, lisbon, monteAlban, nameOnly, oaxaca, porto, sampleBar, senhoraDoMonte, tileMuseum } from './places';
+import { belemTower, castle, jeronimos, kyoto, lisbon, monteAlban, oaxaca, porto, sampleBar, senhoraDoMonte, tileMuseum } from './places';
 import { dayFromNow, found, hoursFromNow, sampleLine } from './tools';
 
 const group = [me, ana, ben, cleo];
@@ -204,8 +204,6 @@ export const sampleBarVote: Vote = {
     { person: cleo, answer: null },
   ],
 };
-/** The same vote, as someone under 18 receives it. */
-export const sampleBarVoteUnder18: Vote = { ...sampleBarVote, place: nameOnly(sampleBar) };
 
 /** For the Lisbon trip. */
 export const sampleTripLikes: TripLikes = {

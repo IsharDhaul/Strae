@@ -24,7 +24,7 @@ import { badgeOffset } from '@/components/trip/sizes';
 import { StopSheet } from '@/components/trip/stop-sheet';
 import { TripMenu, type MenuChoice } from '@/components/trip/trip-menu';
 import { cityArea, keepOnPhone, useTrip } from '@/components/trip/use-trip';
-import { savedWhen } from '@/components/trip/words';
+import { savedWhen, spokenName } from '@/components/trip/words';
 import { toDataError, whatHappened } from '@/components/trips/use-load';
 import { counted } from '@/components/trips/words';
 import { Button } from '@/components/ui/button';
@@ -97,8 +97,8 @@ export default function TripScreen() {
     days.find(({ stops }) => stops.length > 0) ??
     days.at(0);
   const { pins, routes, bounds } = useMemo(
-    () => (trip ? drawDay(trip, day?.stops ?? [], source.hiddenPins(tripId)) : nothingDrawn),
-    [trip, day, source, tripId],
+    () => (trip ? drawDay(trip, day?.stops ?? []) : nothingDrawn),
+    [trip, day],
   );
 
   const show = (next: OpenSheet) => {
@@ -330,12 +330,11 @@ export default function TripScreen() {
 
 const nothingDrawn = { pins: [], routes: [], bounds: { ne: [0, 0] as Point, sw: [0, 0] as Point } };
 
-function drawDay(trip: Trip, stops: Stop[], hiddenPins: Record<string, Point>) {
+function drawDay(trip: Trip, stops: Stop[]) {
   const pins = stops.flatMap(({ id, place }, index): MapPin[] => {
     const number = index + 1;
-    if (place) return [{ id, number, label: `Stop ${number}, ${place.name}`, at: [place.longitude, place.latitude], isHidden: false }];
-    const at = hiddenPins[id];
-    return at ? [{ id, number, label: `Stop ${number}, This place is 18+`, at, isHidden: true }] : [];
+    // A casino or adult venue has no pin for someone under 18 (11.11).
+    return place ? [{ id, number, label: `Stop ${number}, ${spokenName(place)}`, at: [place.longitude, place.latitude] }] : [];
   });
   // The line stops at the last stop with a name, so it never leads to one that is 18+.
   const routes = stops.flatMap(({ place, travel }, index) =>

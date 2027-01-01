@@ -3,13 +3,14 @@
 // seconds, which is how a card is seen changing while you watch it.
 
 import type { ChatSource, LikedPlace } from '@/components/chat/chat-source';
-import { changeSample, readSample } from '@/components/trip/sample-trips';
+import { hasThreeAnswers, yesCount } from '@/components/chat/words';
+import { changeSample, readerOf, readSample, seenBy } from '@/components/trip/sample-trips';
 import { fitsHours } from '@/components/trip/words';
 import { sampleClips } from '@/lib/sample/clips';
 import { ana, ben, cleo, me } from '@/lib/sample/people';
-import { estrela, samplePlaces, tileMuseum } from '@/lib/sample/places';
+import { estrela, sampleCasino, sampleClub, sampleJazzBar, sampleLateBar, sampleNightlife, samplePlaces, tileMuseum } from '@/lib/sample/places';
 import { dayFromNow, hoursFromNow, newId, onePage, respond } from '@/lib/sample/tools';
-import { sampleTripLikes, sampleVote, sampleWantToGo } from '@/lib/sample/trips';
+import { sampleBarVote, sampleTripLikes, sampleVote, sampleWantToGo } from '@/lib/sample/trips';
 import {
   DataError,
   VOTE_HOURS,
@@ -59,25 +60,34 @@ const suggestion = (tilesVoteId: string | null): ChatItem => ({
   text: 'Sample: your last day is free. The park is an easy walk from the centre.',
 });
 
-/** What someone under 18 gets of a vote on a nightlife place (11.13). */
-const hiddenVote: Vote = {
-  ...sampleVote,
-  id: 'sample-vote-18-plus',
-  place: null,
-  proposedBy: ben,
-  ballots: [
-    { person: me, answer: null },
-    { person: ana, answer: 'yes' },
-    { person: ben, answer: 'yes' },
-    { person: cleo, answer: null },
-  ],
-};
+/** Votes on a casino, a 21+ club and an 18+ bar, as the person on that trip gets them (11.13). */
+function nightlifeChat(tripId: string): ChatItem[] {
+  const reader = readerOf(tripId) ?? 'adult';
+  const votes: Vote[] = [
+    {
+      ...sampleBarVote,
+      id: 'sample-vote-casino',
+      place: sampleCasino,
+      ballots: sampleBarVote.ballots.map((ballot) => (ballot.answer ? { ...ballot, answer: 'yes' } : ballot)),
+    },
+    { ...sampleBarVote, id: 'sample-vote-club', place: sampleClub },
+    sampleBarVote,
+  ];
+  return [
+    ...talk(),
+    message('late', -17.1, ben, 'one for after dinner'),
+    ...votes.map((vote, index) => voteCard({ ...vote, place: vote.place && seenBy(reader, vote.place) }, hoursFromNow(-17 + index * 0.1))),
+    suggestion(null),
+  ];
+}
 
 const makeChats = (): Record<string, ChatItem[]> => {
   const open = [...talk(), message('tiles', -17.1, ana, 'tiles, anyone?'), voteCard(sampleVote, hoursFromNow(-17)), suggestion(sampleVote.id)];
   return {
     sample: open,
-    'sample-member': [...talk(), message('late', -17.1, ben, 'one for after dinner'), voteCard(hiddenVote, hoursFromNow(-17)), suggestion(null)],
+    'sample-member': nightlifeChat('sample-member'),
+    'sample-nightlife': nightlifeChat('sample-nightlife'),
+    'sample-all-under-18': nightlifeChat('sample-all-under-18'),
     'sample-alone': [],
     'sample-no-plan': open,
     'sample-offline': open,
@@ -151,7 +161,8 @@ export const sampleChatSource: ChatSource = {
   async addPlaces(tripId, placeIds, clipId) {
     await respond(undefined);
     failFirst(tripId, placeIds.join());
-    const places = samplePlaces.filter(({ id }) => placeIds.includes(id));
+    const places = placesToAdd(tripId).filter(({ id }) => placeIds.includes(id));
+    if (places.length < placeIds.length) throw new DataError('not-allowed');
     if (readSample(tripId).members.length > 1) {
       return { kind: 'vote', votes: places.map((place) => openVote(tripId, { kind: 'add' }, place, me, clipId)) };
     }
@@ -160,20 +171,26 @@ export const sampleChatSource: ChatSource = {
   },
   getLikedPlaces(tripId) {
     if (readSample(tripId).members.length < 2) return respond([]);
-    const liked: LikedPlace[] = [{ place: estrela, likedBy: [ana, ben], clips: [] }];
-    if (tripId === 'sample-member') liked.push({ place: null, likedBy: [ben, cleo], clips: [] });
-    return respond([...liked, ...sampleTripLikes.places]);
+    const reader = readerOf(tripId);
+    const nights = reader
+      ? [sampleJazzBar, sampleLateBar, sampleCasino].map((place): LikedPlace => ({ place: seenBy(reader, place), likedBy: [ana, ben], clips: [] }))
+      : [];
+    return respond([{ place: estrela, likedBy: [ana, ben], clips: [] }, ...nights, ...sampleTripLikes.places]);
   },
   getWantToGo: () => respond(sampleWantToGo),
-  searchPlaces: (text, cityId) =>
+  searchPlaces: (text, cityId, tripId) =>
     respond(
-      samplePlaces.filter(
+      placesToAdd(tripId).filter(
         (place) => place.city.id === cityId && place.name.toLowerCase().includes(text.toLowerCase()),
       ),
     ),
 };
 
 // ---------- Helpers ----------
+
+/** Someone under 18 never finds a bar or club, and can't add one. */
+const placesToAdd = (tripId: string): Place[] =>
+  readerOf(tripId) === 'adult' ? [...samplePlaces, ...sampleNightlife, sampleCasino] : samplePlaces;
 
 function changed(tripId: string) {
   listeners.get(tripId)?.forEach((onChange) => onChange());
@@ -236,7 +253,9 @@ function openVote(
     .forEach((person, index) => {
       setTimeout(() => {
         // Leaving the sample trip starts its chat again, and this vote is gone then.
-        if (findVote(tripId, vote.id)?.result === null) answerVote(tripId, vote.id, person, 'yes');
+        if (findVote(tripId, vote.id)?.result !== null) return;
+        // The second one shows that both kinds of yes count.
+        answerVote(tripId, vote.id, person, hasThreeAnswers(vote) && index === 1 ? 'yes-without-me' : 'yes');
       }, ANSWERS_AFTER_MS * (index + 1));
     });
   return vote;
@@ -247,8 +266,7 @@ function answerVote(tripId: string, voteId: string, person: Person, answer: Answ
   if (!old) throw new DataError('not-found');
   if (old.result) throw new DataError('expired');
   const ballots = old.ballots.map((ballot) => (ballot.person.id === person.id ? { ...ballot, answer } : ballot));
-  const yes = ballots.filter((ballot) => ballot.answer === 'yes').length;
-  const vote = { ...old, ballots, result: yes * 2 > ballots.length ? carryOut(tripId, old) : null };
+  const vote = { ...old, ballots, result: yesCount(ballots) * 2 > ballots.length ? carryOut(tripId, old) : null };
   edit(tripId, (item) => (item.kind === 'vote' && item.vote.id === voteId ? { ...item, vote } : item));
   return vote;
 }
@@ -292,11 +310,13 @@ function withStops(trip: Trip, change: (stops: Stop[], day: string) => Stop[]): 
 
 /** Stands in for the planner, with only two of its rules: opening hours and no overlap. */
 function freeSpot(trip: Trip, place: Place) {
-  const times = [
+  const evening = [{ startsAt: '21:30', endsAt: '23:00' }];
+  const daytime = [
     { startsAt: '16:30', endsAt: '17:45' },
     { startsAt: '14:30', endsAt: '15:45' },
     { startsAt: '11:00', endsAt: '12:15' },
   ];
+  const times = place.kind === 'nightlife' ? evening : daytime;
   for (const { day, stops } of trip.plan?.days ?? []) {
     const free = times.find(
       ({ startsAt, endsAt }) =>

@@ -1,4 +1,5 @@
-// One stop, and why it is in the plan in the group's own terms (4.7).
+// One stop, and why it is in the plan in the group's own terms (4.7). Someone under 18 sees less of a
+// bar or club (11.11).
 
 import { ArrowsDownUp } from 'phosphor-react-native/src/icons/ArrowsDownUp';
 import { Play } from 'phosphor-react-native/src/icons/Play';
@@ -7,8 +8,9 @@ import { X } from 'phosphor-react-native/src/icons/X';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { PlaceName } from '@/components/trip/age-label';
 import { factLabel, stopPhoto } from '@/components/trip/sizes';
-import { clock, fromLine, hoursLine, moneyText, shortDay, stayLine, voteLine, weekdayName } from '@/components/trip/words';
+import { clock, fromLine, hoursLine, moneyText, peopleNames, shortDay, spokenName, stayLine, voteLine, weekdayName } from '@/components/trip/words';
 import { PhotoFill } from '@/components/trips/photo';
 import { joined } from '@/components/trips/words';
 import { Glass } from '@/components/ui/glass';
@@ -43,6 +45,54 @@ export function StopSheet({ visible, stop, day, myId, canChange, onClose, onClos
   // OpenStreetMap needs its credit wherever its hours show.
   const hoursCredit = place.hours?.source.kind === 'openstreetmap' ? ' (© OpenStreetMap)' : '';
   const price = cost && (cost.amount === 0 ? 'free' : `about ${moneyText(cost)}`);
+  const voted = why.vote && <Fact label="Voted in">{voteLine(why.vote)}</Fact>;
+  const moveButton = canChange && (
+    <SmallButton label="Move" icon={<ArrowsDownUp size={16} color={colors.ink} weight="bold" />} onPress={onMove} />
+  );
+  const removeButton = canChange && (
+    <PressScale accessibilityLabel="Remove" hitSlop={space.s4} onPress={onRemove} style={styles.button}>
+      <Trash size={16} color={colors.red} weight="bold" />
+    </PressScale>
+  );
+
+  if (place.isNameOnly) {
+    return (
+      <Sheet
+        visible={visible}
+        title={spokenName(place)}
+        onClose={onClose}
+        onClosed={onClosed}
+        header={
+          <View style={styles.nameOnly}>
+            <View style={styles.name}>
+              <PlaceName place={place} type="title1" accessibilityRole="header" />
+            </View>
+            <PressScale
+              accessibilityLabel="Close"
+              hitSlop={(size.touch - sheet.close) / 2}
+              onPress={onClose}
+              style={[styles.close, styles.plainClose]}>
+              <X size={sheet.closeIcon} color={colors.ink2} weight="bold" />
+            </PressScale>
+          </View>
+        }>
+        <View style={styles.nameOnlyWords}>
+          <Text type="subhead" color="ink2">{`${weekdayName(day)}, ${clock(stop.startsAt)}`}</Text>
+          <Text color="ink2" style={styles.why}>
+            Photos and clips of this place aren’t shown under 18.
+          </Text>
+          <RowList style={styles.facts}>
+            {why.likedBy.length > 0 && <Fact label="Liked by">{peopleNames(why.likedBy, myId)}</Fact>}
+            {voted}
+          </RowList>
+          <View style={styles.buttons}>
+            {moveButton}
+            {removeButton}
+          </View>
+        </View>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet visible={visible} title={place.name} header={null} flush onClose={onClose} onClosed={onClosed}>
@@ -57,9 +107,7 @@ export function StopSheet({ visible, stop, day, myId, canChange, onClose, onClos
         </Glass>
       </PressScale>
       <ScrollView alwaysBounceVertical={false} style={{ maxHeight: height * 0.55 }} contentContainerStyle={styles.words}>
-        <Text type="title1" accessibilityRole="header">
-          {place.name}
-        </Text>
+        <PlaceName place={place} type="title1" accessibilityRole="header" />
         <Text type="subhead" color="ink2">
           {joined(`${weekdayName(day)}, ${clock(stop.startsAt)}`, stayLine(stop), price)}
         </Text>
@@ -68,12 +116,10 @@ export function StopSheet({ visible, stop, day, myId, canChange, onClose, onClos
           <Fact label="Open">{hoursLine(place.hours, day) + hoursCredit}</Fact>
           {cost && cost.amount > 0 && <Fact label="Price">Checked {shortDay(cost.checkedOn)}</Fact>}
           {from && <Fact label="From">{from}</Fact>}
-          {why.vote && <Fact label="Voted in">{voteLine(why.vote)}</Fact>}
+          {voted}
         </RowList>
         <View style={styles.buttons}>
-          {canChange && (
-            <SmallButton label="Move" icon={<ArrowsDownUp size={16} color={colors.ink} weight="bold" />} onPress={onMove} />
-          )}
+          {moveButton}
           {clip && (
             <SmallButton
               label="Watch the clip"
@@ -81,11 +127,7 @@ export function StopSheet({ visible, stop, day, myId, canChange, onClose, onClos
               onPress={() => onWatch(clip.clipId)}
             />
           )}
-          {canChange && (
-            <PressScale accessibilityLabel="Remove" hitSlop={space.s4} onPress={onRemove} style={styles.button}>
-              <Trash size={16} color={colors.red} weight="bold" />
-            </PressScale>
-          )}
+          {removeButton}
         </View>
       </ScrollView>
     </Sheet>
@@ -132,6 +174,22 @@ const styles = StyleSheet.create({
     height: sheet.close,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  nameOnly: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.s12,
+    paddingHorizontal: sheet.titleInset,
+  },
+  name: {
+    flex: 1,
+  },
+  plainClose: {
+    borderRadius: radius.capsule,
+    backgroundColor: colors.fill,
+  },
+  nameOnlyWords: {
+    paddingHorizontal: sheet.titleInset,
   },
   words: {
     paddingTop: 14,

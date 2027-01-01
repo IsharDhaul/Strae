@@ -11,11 +11,11 @@ import { Train } from 'phosphor-react-native/src/icons/Train';
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { MoonTile } from '@/components/trip/hidden-place';
+import { PlaceName } from '@/components/trip/age-label';
+import { PlacePhoto } from '@/components/trip/hidden-place';
 import { stopRow } from '@/components/trip/sizes';
-import { clock, distanceText, moneyText, shortDay, weekdayName } from '@/components/trip/words';
+import { clock, distanceText, moneyText, shortDay, spokenName, weekdayName } from '@/components/trip/words';
 import { IconButton } from '@/components/trips/icon-button';
-import { Thumbnail } from '@/components/trips/photo';
 import { counted } from '@/components/trips/words';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
@@ -72,13 +72,15 @@ export function DayPlan({ day, onStop, onAddPlace }: DayPlanProps) {
 }
 
 function StopRow({ stop, number, onPress }: { stop: Stop; number: number; onPress: () => void }) {
-  const { place, startsAt, cost, hoursNotConfirmed } = stop;
+  const { place, startsAt, cost } = stop;
   if (!place) return null;
+  // Someone under 18 isn't told a bar's hours, so there is nothing to confirm.
+  const hoursNotConfirmed = stop.hoursNotConfirmed && !place.isNameOnly;
   const price = cost && cost.amount > 0 ? `About ${moneyText(cost)}.` : null;
   const about = [place.description?.replace(/\.?$/, '.'), price].filter(Boolean).join(' ');
   return (
     <PressScale
-      accessibilityLabel={[`Stop ${number}`, clock(startsAt), place.name, about, hoursNotConfirmed && 'Hours not confirmed']
+      accessibilityLabel={[`Stop ${number}`, clock(startsAt), spokenName(place), about, hoursNotConfirmed && 'Hours not confirmed']
         .filter(Boolean)
         .join(', ')}
       onPress={onPress}
@@ -88,7 +90,7 @@ function StopRow({ stop, number, onPress }: { stop: Stop; number: number; onPres
       </Text>
       <Number number={number} />
       <View style={styles.words}>
-        <Text type="headline">{place.name}</Text>
+        <PlaceName place={place} type="headline" />
         {about !== '' && (
           <Text type="subhead" color="ink2">
             {about}
@@ -100,12 +102,12 @@ function StopRow({ stop, number, onPress }: { stop: Stop; number: number; onPres
           </Text>
         )}
       </View>
-      <Thumbnail photo={place.photo} size={stopRow.thumbnail} radius={stopRow.thumbnailRadius} />
+      <PlacePhoto place={place} size={stopRow.thumbnail} radius={stopRow.thumbnailRadius} />
     </PressScale>
   );
 }
 
-/** What someone under 18 sees of a nightlife stop: its time and number, and nothing else (11.10). */
+/** What someone under 18 sees of a casino or adult venue: its time and number, and nothing else (11.10). */
 function HiddenStopRow({ stop, number }: { stop: Stop; number: number }) {
   return (
     <View accessible accessibilityLabel={`Stop ${number}, ${clock(stop.startsAt)}, This place is 18+. The others can see it.`} style={styles.stop}>
@@ -121,7 +123,7 @@ function HiddenStopRow({ stop, number }: { stop: Stop; number: number }) {
           The others can see it.
         </Text>
       </View>
-      <MoonTile size={stopRow.thumbnail} radius={stopRow.thumbnailRadius} />
+      <PlacePhoto place={null} size={stopRow.thumbnail} radius={stopRow.thumbnailRadius} />
     </View>
   );
 }

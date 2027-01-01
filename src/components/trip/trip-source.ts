@@ -19,8 +19,6 @@ export type TripSource = {
   getMyId: () => Promise<string>;
   getTrip: typeof getTrip;
   getLikes: typeof getTripLikes;
-  /** [longitude, latitude] of 18+ stops, by stop ID. Always empty for a real trip. */
-  hiddenPins: (tripId: string) => Record<string, [number, number]>;
   updateTrip: typeof updateTrip;
   updateMySettings: typeof updateMyTripSettings;
   leaveTrip: typeof leaveTrip;
@@ -34,7 +32,6 @@ const realSource: TripSource = {
   getMyId: myId,
   getTrip,
   getLikes: getTripLikes,
-  hiddenPins: () => ({}),
   updateTrip,
   updateMySettings: updateMyTripSettings,
   leaveTrip,

@@ -6,8 +6,6 @@ export type MapPin = {
   /** Read aloud */
   label: string;
   at: Point;
-  /** An 18+ stop: drawn quieter, and it opens nothing (11.11) */
-  isHidden: boolean;
 };
 
 export type TripMapProps = {

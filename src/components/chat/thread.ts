@@ -29,7 +29,7 @@ type Chat = {
 export function toLines({ items, outgoing, passed, myId, asks }: Chat): Line[] {
   const lines: Line[] = [];
   const isSaid = (item: ChatItem | undefined): item is Said => item?.kind === 'message' || item?.kind === 'clip';
-  // The newest vote this person can answer. Someone under 18 isn't asked about an 18+ place.
+  // The newest vote this person can answer. Someone under 18 isn't asked about a casino or adult venue.
   const askedAt = asks ? items.findLast((item) => item.kind === 'vote' && item.vote.result === null && item.vote.place !== null)?.id : undefined;
   const waiting = [...passed];
 
