@@ -1,8 +1,9 @@
 // The frame around every step after Welcome: the globe's place, Back with the progress line, a
 // title, and one button that stays above the keyboard.
 
-import { useNavigation } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRoute } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
+import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,9 +38,10 @@ export function Step({ title, message, done, canGoBack = true, globe = { at: 'ho
   const { top, bottom } = useSafeAreaInsets();
   const isStop = done === undefined;
   const { words } = useGlobePlace(globe.at);
-  // Someone who comes back to finish starts here, with no step before it. Later steps don't change that.
-  const navigation = useNavigation();
-  const [hasBefore] = useState(() => (navigation.getState()?.index ?? 0) > 0);
+  // Someone who comes back to finish starts here, with no step before it. Later steps don't change
+  // that. A step that is fading out is no longer in the list, and keeps its Back button.
+  const { key } = useRoute();
+  const hasBefore = useNavigationState((state) => state.routes.findIndex((route) => route.key === key) !== 0);
   const underFooter = bottom + space.s8;
 
   return (

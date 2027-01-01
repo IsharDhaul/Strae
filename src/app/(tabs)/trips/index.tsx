@@ -11,6 +11,7 @@ import { NewTripSheet, startKinds, tripAfterBuild, type Start } from '@/componen
 import { PhotoFill, Shade } from '@/components/trips/photo';
 import { nextTrip, rowPadding, titleCollapse, titleTop, tripThumbnail, wantCard } from '@/components/trips/sizes';
 import { NextTrip, TripLine, TripRow } from '@/components/trips/trip-rows';
+import { usePastTripPhotos } from '@/components/trips/use-past-trip-photos';
 import { useLoad, whatHappened } from '@/components/trips/use-load';
 import { nameOf, pastLine, photoOf } from '@/components/trips/words';
 import { NavButton } from '@/components/ui/nav-button';
@@ -21,6 +22,7 @@ import { Text } from '@/components/ui/text';
 import { TopBar } from '@/components/ui/top-bar';
 import { colors } from '@/constants/colors';
 import { dock, radius, screenMargin, size, space } from '@/constants/layout';
+import { useEntry } from '@/hooks/use-entry';
 import { getGlobe, getPastTrips } from '@/lib/data/globe';
 import { getTrip, getTrips, getWantToGo } from '@/lib/data/trips';
 import type { GlobeCounts, PastTrip, TripSummary, WantToGo } from '@/lib/shapes';
@@ -205,6 +207,8 @@ function SectionHeader({ title, link, href }: { title: string; link: string; hre
 }
 
 function WhereYouHaveBeen({ past, counts }: { past: PastTrip[]; counts: GlobeCounts }) {
+  const { account } = useEntry();
+  const { photoOf: photoOfTrip, change } = usePastTripPhotos(past, account?.id ?? null);
   const numbers = [
     { label: past.length === 1 ? 'trip' : 'trips', value: past.length },
     { label: counts.cities === 1 ? 'city' : 'cities', value: counts.cities },
@@ -229,10 +233,11 @@ function WhereYouHaveBeen({ past, counts }: { past: PastTrip[]; counts: GlobeCou
           // A past trip's page (2.5) lives under Home, where its globe is.
           <TripLine
             key={trip.id}
-            photo={trip.stops[0]?.city.photo ?? null}
+            photo={photoOfTrip(trip)}
             title={trip.name}
             subtitle={pastLine(trip.month, trip.days)}
             hasChevron
+            onPressPhoto={() => change(trip)}
             onPress={() => router.push({ pathname: '/home/[pastTrip]', params: { pastTrip: trip.id } })}
           />
         ))}

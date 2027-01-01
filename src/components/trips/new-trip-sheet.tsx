@@ -1,7 +1,8 @@
 // New trip (mock 4.14). It starts from nothing, a clip, a city, a saved place or a draft, and the way in only
 // decides what is filled in. A field opens in place: Where and Starting from become a search, and When
-// becomes the calendar's month.
+// becomes the calendar's month. Dates that are already over make a past trip instead of one to plan.
 
+import { CaretDown } from 'phosphor-react-native/src/icons/CaretDown';
 import { CaretLeft } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
 import { Sparkle } from 'phosphor-react-native/src/icons/Sparkle';
@@ -10,25 +11,30 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tooNearHome } from '@/components/onboarding/words';
 import { askToPlan } from '@/components/reveal/ask-planning';
 import { Avatars } from '@/components/trips/avatars';
 import { IconButton } from '@/components/trips/icon-button';
 import { MonthGrid } from '@/components/trips/month-grid';
-import { field, sheetTop } from '@/components/trips/sizes';
+import { field, month as monthSizes, sheetTop, years } from '@/components/trips/sizes';
 import { toDataError, whatHappened } from '@/components/trips/use-load';
-import { cityOf, fullDates, likedLine, monthAfter, monthOf, monthTitle, nameOf, whoLine } from '@/components/trips/words';
+import { cityOf, counted, datesWithYear, likedLine, monthAfter, monthName, monthOf, monthTitle, nameOf, whoLine } from '@/components/trips/words';
 import { Button } from '@/components/ui/button';
 import { PressScale } from '@/components/ui/press-scale';
 import { RowList } from '@/components/ui/row';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/colors';
-import { sheet, size, space } from '@/constants/layout';
+import { disabledOpacity, radius, sheet, size, space } from '@/constants/layout';
 import { getAccount } from '@/lib/data/account';
 import { getClip } from '@/lib/data/feed';
+import { addPastTrips } from '@/lib/data/globe';
 import { getPageSubject, search } from '@/lib/data/search';
 import { createInvite, createTrip, getLikedClipCount, getTrip, getWantToGo, updateTrip } from '@/lib/data/trips';
-import { today } from '@/lib/dates';
+import { daysOf, isAlreadyOver, today } from '@/lib/dates';
+import { getHomes } from '@/lib/home';
+import { homesAt, isNearAny } from '@/lib/homes';
+import { myId } from '@/lib/request';
 import type { City, Day, NewTrip, Person, StartsFrom, Trip, TripDates, WantToGo } from '@/lib/shapes';
 
 /**
@@ -48,7 +54,7 @@ type NewTripSheetProps = {
   onClose: () => void;
   /** The sheet has left the screen */
   onClosed?: () => void;
-  /** `opensTrip` after "Build the plan" */
+  /** `opensTrip` after "Build the plan". A trip that is already over is a past trip, with a past trip's ID. */
   onSaved: (tripId: string, opensTrip: boolean) => void;
 };
 
@@ -112,7 +118,7 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
   const [filled, setFilled] = useState<Filled | null>(start.from === 'nothing' ? blank : null);
   const [me, setMe] = useState<Person | null>(null);
   const [open, setOpen] = useState<OpenField>(start.from === 'nothing' ? 'where' : null);
-  const [working, setWorking] = useState<'build' | 'empty' | 'invite' | null>(null);
+  const [working, setWorking] = useState<'build' | 'empty' | 'past' | 'invite' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   /** The same for every try, so trying again after a lost connection doesn't make a second trip */
   const [newId] = useState(() => uuid.v4());
@@ -185,6 +191,42 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
     }
   };
 
+  /** Only the city, the month and the number of days are sent, as for any past trip (PRD rule 16). */
+  const savePast = async (pastCity: City, { startsOn, endsOn }: TripDates) => {
+    setWorking('past');
+    setProblem(null);
+    try {
+      const month = monthOf(startsOn);
+      const homes = await getHomes(await myId());
+      if (homes && isNearAny(homesAt(homes, month), pastCity)) {
+        setProblem(tooNearHome(pastCity.name));
+        setWorking(null);
+        return;
+      }
+      const [trip] = await addPastTrips([
+        {
+          name: pastCity.name,
+          addedFrom: 'by-hand',
+          month,
+          stops: [{ cityId: pastCity.id, days: daysOf(startsOn, endsOn).length }],
+        },
+      ]);
+      onSaved(trip.id, false);
+    } catch (error) {
+      const failure = toDataError(error);
+      setProblem(
+        whatHappened(
+          failure,
+          // Nothing tells the server that a second try is the same trip.
+          failure.reason === 'offline'
+            ? 'Look under “Where you’ve been” on Trips before you try again, in case it was saved.'
+            : 'What you filled in is still here, so you can try again.',
+        ),
+      );
+      setWorking(null);
+    }
+  };
+
   const invite = async (tripId: string) => {
     setWorking('invite');
     setProblem(null);
@@ -202,6 +244,8 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
     height - Math.max(top, space.s20) - sheetTop - sheet.paddingTop - sheet.close - space.s12 - sheet.paddingBottom;
   const { city = null, dates = null, startsFrom = blank.startsFrom, draft = null } = filled ?? {};
   const people = draft?.members ?? (me ? [me] : []);
+  // A trip with friends or ideas already in it stays one to plan, so its dates can't be over.
+  const past = !draft && dates && isAlreadyOver(dates.endsOn) ? dates : null;
   const shows = (name: OpenField) => open === null || open === name;
 
   return (
@@ -221,13 +265,14 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
         {shows('when') && (
           <Field
             label="When"
-            value={dates && fullDates(dates.startsOn, dates.endsOn)}
+            value={dates && datesWithYear(dates.startsOn, dates.endsOn)}
             empty="No dates yet"
             onPress={filled ? () => setOpen(open === 'when' ? null : 'when') : undefined}>
-            {open === 'when' && <DatePicker dates={dates} onPick={(next) => change({ dates: next })} />}
+            {open === 'when' && <DatePicker dates={dates} canBePast={!draft} onPick={(next) => change({ dates: next })} />}
           </Field>
         )}
         {shows('from') &&
+          !past &&
           (open === 'from' ? (
             <CityField label="Starting from" isStart onPick={(picked) => change({ startsFrom: picked.startsFrom })} />
           ) : (
@@ -237,7 +282,12 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
               onPress={filled ? () => setOpen('from') : undefined}
             />
           ))}
-        {open === null && (
+        {open === null && past && (
+          <Text type="footnote" color="ink3" style={styles.note}>
+            {`This trip is over, so it goes straight to the places you’ve been. Strae keeps ${monthTitle(monthOf(past.startsOn))} and ${counted(daysOf(past.startsOn, past.endsOn).length, 'day')}, not the exact dates.`}
+          </Text>
+        )}
+        {open === null && !past && (
           <>
             <Who
               people={people}
@@ -253,7 +303,19 @@ function NewTripForm({ start, onSaved }: { start: Start; onSaved: NewTripSheetPr
           </Text>
         )}
       </View>
-      {open === null && (
+      {open === null && past && (
+        <View style={styles.buttons}>
+          <Button
+            label="Add past trip"
+            disabled={!city}
+            working={working === 'past'}
+            onPress={() => {
+              if (city) void savePast(city, past);
+            }}
+          />
+        </View>
+      )}
+      {open === null && !past && (
         <View style={styles.buttons}>
           <IconButton
             kind="primary"
@@ -444,41 +506,106 @@ export function CityField(props: CityFieldProps) {
   );
 }
 
-/** First tap leaves, second tap comes back. A day before the first starts again. */
-export function DatePicker({ dates, onPick }: { dates: TripDates | null; onPick: (dates: TripDates | null) => void }) {
+type DatePickerProps = {
+  dates: TripDates | null;
+  onPick: (dates: TripDates | null) => void;
+  /** Lets a trip that already happened be picked. Off, the days before today are dimmed. */
+  canBePast?: boolean;
+};
+
+/** First tap leaves, second tap comes back. A day before the first starts again. The year opens a list of years. */
+export function DatePicker({ dates, onPick, canBePast = false }: DatePickerProps) {
   const now = today();
   const [month, setMonth] = useState(monthOf(dates?.startsOn ?? now));
   const [leaves, setLeaves] = useState<Day | null>(null);
+  const [isPickingYear, setIsPickingYear] = useState(false);
 
   const press = (day: Day) => {
     if (leaves === null || day < leaves) setLeaves(day);
     else onPick({ startsOn: leaves, endsOn: day });
   };
+  const pickYear = (year: number) => {
+    const next = `${year}-${month.slice(5)}`;
+    setMonth(!canBePast && next < monthOf(now) ? monthOf(now) : next);
+    setIsPickingYear(false);
+  };
   const chosen = leaves ? { startsOn: leaves, endsOn: leaves } : dates;
-  const canGoBack = month > monthOf(now);
+  const canGoBack = canBePast || month > monthOf(now);
+  const year = month.slice(0, 4);
 
   return (
     <View style={styles.picker}>
       <View style={styles.monthBar}>
-        <Text type="title3" accessibilityLiveRegion="polite" style={styles.monthName}>
-          {monthTitle(month)}
+        <Text type="title3" accessibilityLiveRegion="polite" accessibilityLabel={monthTitle(month)}>
+          {monthName(month)}
         </Text>
         <PressScale
-          accessibilityLabel="Month before"
-          disabled={!canGoBack}
-          onPress={() => setMonth(monthAfter(month, -1))}
-          style={styles.arrow}>
-          <CaretLeft size={size.iconSmall} color={colors.ink} weight="bold" />
+          accessibilityLabel={`Year, ${year}`}
+          aria-expanded={isPickingYear}
+          onPress={() => setIsPickingYear(!isPickingYear)}
+          style={styles.yearButton}>
+          <Text type="title3">{year}</Text>
+          <CaretDown size={size.iconSmall} color={colors.ink} weight="bold" />
         </PressScale>
-        <PressScale accessibilityLabel="Month after" onPress={() => setMonth(monthAfter(month, 1))} style={styles.arrow}>
-          <CaretRight size={size.iconSmall} color={colors.ink} weight="bold" />
-        </PressScale>
+        <View style={styles.monthSpace} />
+        {!isPickingYear && (
+          <>
+            <PressScale
+              accessibilityLabel="Month before"
+              disabled={!canGoBack}
+              onPress={() => setMonth(monthAfter(month, -1))}
+              style={[styles.arrow, !canGoBack && styles.dimmed]}>
+              <CaretLeft size={size.iconSmall} color={colors.ink} weight="bold" />
+            </PressScale>
+            <PressScale
+              accessibilityLabel="Month after"
+              onPress={() => setMonth(monthAfter(month, 1))}
+              style={styles.arrow}>
+              <CaretRight size={size.iconSmall} color={colors.ink} weight="bold" />
+            </PressScale>
+          </>
+        )}
       </View>
-      <MonthGrid month={month} ranges={chosen ? [chosen] : []} firstDay={now} onPressDay={press} />
+      {isPickingYear ? (
+        <YearList chosen={Number(year)} canBePast={canBePast} onPick={pickYear} />
+      ) : (
+        <MonthGrid
+          month={month}
+          ranges={chosen ? [chosen] : []}
+          firstDay={canBePast ? undefined : now}
+          onPressDay={press}
+        />
+      )}
       <Text type="footnote" color="ink3" style={styles.note}>
-        {leaves ? 'Now the day you come back.' : 'Tap the day you leave.'}
+        {isPickingYear ? 'Pick a year.' : leaves ? 'Now the day you come back.' : 'Tap the day you leave.'}
       </Text>
       <Button kind="text" label="No dates yet" onPress={() => onPick(null)} />
+    </View>
+  );
+}
+
+type YearListProps = { chosen: number; canBePast: boolean; onPick: (year: number) => void };
+
+/** Newest first. Anything older is still there with the arrows. */
+function YearList({ chosen, canBePast, onPick }: YearListProps) {
+  const thisYear = Number(today().slice(0, 4));
+  const last = thisYear + years.ahead;
+  const count = years.ahead + 1 + (canBePast ? years.back : 0);
+  return (
+    <View style={styles.years}>
+      {Array.from({ length: count }, (_, index) => last - index).map((year) => (
+        <Pressable
+          key={year}
+          accessibilityRole="button"
+          accessibilityLabel={String(year)}
+          aria-selected={year === chosen}
+          onPress={() => onPick(year)}
+          style={[styles.year, year === chosen && styles.chosenYear]}>
+          <Text type={year === chosen ? 'headline' : 'body'} color={year === chosen ? 'bg' : 'ink'}>
+            {year}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -576,8 +703,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  monthName: {
+  monthSpace: {
     flex: 1,
+  },
+  yearButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s4,
+    minHeight: size.touch,
+    paddingHorizontal: space.s8,
+  },
+  years: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  year: {
+    width: `${100 / years.perRow}%`,
+    height: monthSizes.day,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.capsule,
+  },
+  chosenYear: {
+    backgroundColor: colors.ink,
+  },
+  dimmed: {
+    opacity: disabledOpacity,
   },
   arrow: {
     width: size.touch,

@@ -105,10 +105,10 @@ select pg_temp.add_clip(3, 3, null);
 select pg_temp.add_clip(4, 3);
 update clips set status = 'rejected' where id = pg_temp.clip(4);
 insert into clip_signals (clip_id, tags) values (pg_temp.clip(1), '{}'), (pg_temp.clip(2), '{"mood": "calm"}');
-insert into strae_shorts (clip_id, shot_list, footage, music_credit) values (pg_temp.clip(1),
-  '{"segments": [{"screenText": "First"}, {"screenText": null}, {"screenText": "Last"}]}',
+insert into strae_shorts (clip_id, shot_list, footage, music_credit, shown_words) values (pg_temp.clip(1),
+  '{"segments": [{"screenText": "First"}, {"screenText": null}]}',
   '[{"id": "1", "author": "A", "url": "https://example.com/1", "license": "x", "checkByEye": false}, {"id": "2", "author": "B", "url": "https://example.com/2", "license": "x"}]',
-  'A song');
+  'A song', '{Testville,First,Last}');
 create temp table queue as select get_review_queue(pg_temp.person(1)) as q;
 select is(q -> 'count', '3', 'counts what is in review') from queue;
 select is(jsonb_path_query_array(q, '$.clips[*].id'), jsonb_build_array(pg_temp.clip(1), pg_temp.clip(2), pg_temp.clip(3)), 'oldest first') from queue;
@@ -118,9 +118,13 @@ select is((q #> '{clips,0}') - 'addedAt', jsonb_build_object('id', pg_temp.clip(
       jsonb_build_object('id', pg_temp.place(2), 'name', 'Place 2', 'kind', 'nightlife', 'isClosed', true, 'atSecond', 2),
       jsonb_build_object('id', pg_temp.place(1), 'name', 'Place 1', 'kind', 'sight', 'isClosed', false, 'atSecond', 5)),
     'tags', null, 'licenseVersion', 'pixabay', 'uploader', null, 'playbackId', 'play-1', 'coverSecond', null,
-    'short', '{"words": ["First", "Last"], "music": "A song", "footage": [
+    'short', '{"words": ["Testville", "First", "Last"], "music": "A song", "footage": [
       {"author": "A", "url": "https://example.com/1", "checkByEye": false}, {"author": "B", "url": "https://example.com/2", "checkByEye": true}]}'::jsonb),
   'a short with all it needs. Footage with no mark has to be checked') from queue;
+update strae_shorts set shown_words = null;
+select is(get_review_queue(pg_temp.person(1)) #> '{clips,0,short,words}', 'null', 'words that were not saved show as none, never as the script''s');
+update strae_shorts set shown_words = '{}';
+select is(get_review_queue(pg_temp.person(1)) #> '{clips,0,short,words}', '[]', 'which is not the same as a video without words');
 select results_eq($$ select q #>> '{clips,1,uploader}', q #> '{clips,1,tags}', q #>> '{clips,1,licenseVersion}', q #> '{clips,1,short}' from queue $$,
   $$ values ('review_3', '{"mood": "calm"}'::jsonb, '1', 'null'::jsonb) $$, 'an upload has its uploader''s username');
 select is(q #> '{clips,2,licenseVersion}', 'null', 'no license shows as none') from queue;

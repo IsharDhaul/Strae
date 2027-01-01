@@ -15,7 +15,7 @@ import videoReady from '../video/saved/video-status-ready.json' with { type: 'js
 import { SAMPLE_AREA, samplePlaces } from './fixtures/sample-area.ts';
 import { readJson, saveJson } from './lib/files.ts';
 import { homeOf } from './lib/other-place.ts';
-import { clipIdFor, sendShort } from './send.ts';
+import { clipIdFor, sendShort, shownWords } from './send.ts';
 import type { FootageCheckResult } from './stages/footage-check.ts';
 import { unprovenClips } from './stages/final-check.ts';
 
@@ -27,6 +27,10 @@ const TOWER = { id: 'overture-tower', name: 'Old Tower' };
 const PARK = { id: 'overture-park', name: 'River Park' };
 /** The first clip has no proof of the city. The second shows the tower. */
 const MARKED = [{ ...FOOTAGE[0], checkByEye: true }, { ...FOOTAGE[1], checkByEye: false }];
+
+/** One entry for each picture of the cut. */
+const SHOWN = ['Old towers', 'Old towers', null, 'Old towers', 'Look up'].map((text) => ({ clip: 'pixabay-1', text }));
+const WORDS = ['New York', 'Old towers', 'Look up'];
 
 type Row = Record<string, unknown>;
 
@@ -60,7 +64,7 @@ function setUp(t: TestContext) {
   // The script names the park too, but the footage check could not confirm it.
   saveJson(join(folder, 'footage-check.json'), checkOf([null, TOWER.id]));
   saveJson(join(folder, 'cut.json'), cutOf([[0, 30], [0, 45], [1, 60], [0, 30], [1, 60]]));
-  saveJson(join(folder, 'render.json'), { file: `${ID}.mp4`, credits: { footage: FOOTAGE, music: 'Song by Artist', hasAiVoice: false }, track: { file: 'song.mp3' } });
+  saveJson(join(folder, 'render.json'), { file: `${ID}.mp4`, shown: SHOWN, cityLabel: 'New York', credits: { footage: FOOTAGE, music: 'Song by Artist', hasAiVoice: false }, track: { file: 'song.mp3' } });
   saveJson(join(folder, 'final-check.json'), { checks: [], lookAt: [] });
   writeFileSync(join(folder, `${ID}.mp4`), 'a video');
 
@@ -193,13 +197,22 @@ test('saves the clip with its upload ID and records, then sends the file, then l
   assert.equal(clip.status, 'in-review');
   assert.equal(clip.video_upload_id, 'upload-1');
   assert.equal(clip.city_id, NEW_YORK);
-  assert.equal(clip.caption, undefined, 'the reviewer writes it');
+  assert.equal(clip.caption, '', 'a script without a draft leaves it to the reviewer');
   const [license] = world.tables.licenses;
   assert.equal(license.kind, 'stock');
   assert.equal(license.clip_id, clip.id);
   // It outlives the clip, so it has to name the footage itself.
   assert.equal(license.proof_method, `Short ${ID}, footage: ${FOOTAGE.map(({ url }) => url).join(' ')}`);
   assert.deepEqual([...world.statuses].filter(Boolean), ['uploading', 'in-review']);
+});
+
+test('the drafted caption is on the clip for the reviewer, and does not make it live', async (t) => {
+  const world = setUp(t);
+  const file = join(world.folder, 'script.json');
+  saveJson(file, { ...readJson<object>(file), caption: 'A slow walk by the water' });
+  await world.send();
+  assert.equal(world.tables.clips[0].caption, 'A slow walk by the water');
+  assert.equal(world.tables.clips[0].status, 'in-review');
 });
 
 test('the footage credits are what the app reads', async (t) => {
@@ -362,10 +375,11 @@ test('only a database on this computer, unless --real is added', async (t) => {
   assert.equal(world.tables.clips[0].status, 'in-review');
 });
 
-/** Makes the saved records look like they did before places and marks were saved. */
+/** Makes the saved records look like they did before places, marks and words were saved. */
 function makeOld({ tables }: ReturnType<typeof setUp>) {
   tables.clip_places.length = 0;
   tables.strae_shorts[0].footage = FOOTAGE;
+  tables.strae_shorts[0].shown_words = null;
 }
 
 test('saves the places the footage check confirmed, not all that the script has', async (t) => {
@@ -482,4 +496,49 @@ test('a short made again after a run that stopped early keeps no place of the ol
   saveJson(join(world.folder, 'footage-check.json'), checkOf([PARK.id, null]));
   await world.send();
   assert.deepEqual(world.tables.clip_places.map(({ place_id, at_second }) => [place_id, at_second]), [['our-park', 0]]);
+});
+
+test('the words on screen are in order, without empty ones or the same twice in a row', () => {
+  const shown = (...texts: (string | null)[]) => texts.map((text) => ({ clip: 'x', text }));
+  assert.deepEqual(shownWords(shown('A', 'A', null, 'A', '', ' ', 'B', 'A'), null), ['A', 'B', 'A']);
+  assert.deepEqual(shownWords(shown('A', 'B'), 'City'), ['City', 'A', 'B'], 'the city is above the first words');
+  assert.deepEqual(shownWords(shown(null, 'B'), 'City'), ['City', 'B']);
+  assert.deepEqual(shownWords(shown('A', 'B'), 'City', true), ['A', 'City', 'B'], 'or above the last');
+  assert.deepEqual(shownWords(shown(null, null), null), []);
+});
+
+test('saves the words with the short, and the switch says its city once', async (t) => {
+  const world = setUp(t);
+  await world.send();
+  assert.deepEqual(world.tables.strae_shorts[0].shown_words, WORDS);
+  t.mock.restoreAll();
+
+  const other = setUp(t);
+  const script = join(other.folder, 'script.json');
+  saveJson(script, { ...readJson<object>(script), style: 'switch' });
+  const render = join(other.folder, 'render.json');
+  const shown = ['This is not Rome', 'This is…', 'New York', 'New York'].map((text) => ({ clip: 'x', text }));
+  saveJson(render, { ...readJson<object>(render), shown });
+  await other.send();
+  assert.deepEqual(other.tables.strae_shorts[0].shown_words, ['This is not Rome', 'This is…', 'New York']);
+});
+
+test('a short that only lacks its words gets them, and nothing else changes', async (t) => {
+  const world = setUp(t);
+  await world.send();
+  world.tables.strae_shorts[0].shown_words = null;
+  world.tables.clip_places.length = 0;
+  world.steps.length = 0;
+  await world.send();
+  assert.deepEqual(world.steps, ['PATCH strae_shorts']);
+  assert.deepEqual(world.tables.strae_shorts[0].shown_words, WORDS);
+  assert.equal(world.tables.clip_places.length, 0, 'a place someone took off stays off');
+});
+
+test('stops when the short was made again with other words', async (t) => {
+  const world = setUp(t);
+  await world.send();
+  const file = join(world.folder, 'render.json');
+  saveJson(file, { ...readJson<object>(file), shown: [...SHOWN, { clip: 'pixabay-1', text: 'One more' }] });
+  await assert.rejects(world.send(), /other footage, words or music/);
 });

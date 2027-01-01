@@ -28,9 +28,11 @@ type SignUpSheetProps = {
   /** True for "I have an account". The ways in are the same; only the title differs */
   isBack?: boolean;
   onClose: () => void;
+  /** They went on to type a phone number or an email */
+  onGoToCode: () => void;
 };
 
-export function SignUpSheet({ visible, isBack = false, onClose }: SignUpSheetProps) {
+export function SignUpSheet({ visible, isBack = false, onClose, onGoToCode }: SignUpSheetProps) {
   const { change } = useDraft();
   const signedIn = useSignedIn();
   const [working, setWorking] = useState<'Apple' | 'Google' | null>(null);
@@ -44,6 +46,7 @@ export function SignUpSheet({ visible, isBack = false, onClose }: SignUpSheetPro
   const goToCode = (kind: CodeAddress['kind']) => {
     change({ sawTerms: true });
     close();
+    onGoToCode();
     router.push(kind === 'phone' ? '/phone' : '/email');
   };
 

@@ -89,7 +89,9 @@ Music
 - Where two fit, the feel decides: a lively beach is upbeat, and a sweeping drone shot of an island is epic. The switch, the drop, the ranking and this or that need music with energy.
 - A beach or an island is never calm or dreamy.
 
-"title" is a short label for our own list, in sentence case, with no numbers. "notCity" is null in every style but the switch, and "hook" in every style but the ranking and this or that. The hook follows the same rules as a line, and names no place.`;
+"title" is a short label for our own list, in sentence case, with no numbers. "notCity" is null in every style but the switch, and "hook" in every style but the ranking and this or that. The hook follows the same rules as a line, and names no place.
+
+"caption" is the line under the video in the app, which a person checks before anyone sees it. Write it for every style, as one plain line of at most ${quickClip.maxTextLength} characters about the video as a whole, because any one shot can still be left out. It follows the same rules as the text on screen, apart from the number of words, but doesn't repeat a line or the hook. It names no place at all: the app shows the city next to it.${style === 'switch' || style === 'reveal' ? ' It also never says that there is a surprise.' : ''}`;
 
 export function scriptRequest({ topic, city, mood }: Pick<ShortRequest, 'topic' | 'city' | 'mood'>, style: Style, places: PlaceChoice[], moods: Mood[], clips: FoundClip[], count: number | null = null): string {
   return `Topic: ${topic}

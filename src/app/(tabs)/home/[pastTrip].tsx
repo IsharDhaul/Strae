@@ -13,12 +13,14 @@ import { PhotoStrip } from '@/components/home/photo-strip';
 import { pastMap } from '@/components/home/sizes';
 import { useTripPhotos } from '@/components/home/trip-photos';
 import { whenOf } from '@/components/home/words';
-import { Shade } from '@/components/trips/photo';
+import { Shade, Thumbnail } from '@/components/trips/photo';
+import { usePastTripPhotos } from '@/components/trips/use-past-trip-photos';
 import { useLoad, whatHappened } from '@/components/trips/use-load';
 import { counted, fullDates, joined, shortDates } from '@/components/trips/words';
 import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
+import { Row } from '@/components/ui/row';
 import { EmptyState, FailedState, LoadingShape, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { BackButton, TopBar } from '@/components/ui/top-bar';
@@ -43,6 +45,8 @@ export default function PastTripScreen() {
   const { data: trip, error, reload } = useLoad(load);
   const [isScrolled, setIsScrolled] = useState(false);
   const photos = useTripPhotos(sample ? null : (trip ?? null), account?.id ?? null);
+  const theTrip = useMemo(() => (trip && !sample ? [trip] : null), [trip, sample]);
+  const { photoOf, change } = usePastTripPhotos(theTrip, account?.id ?? null);
   const cities = useMemo(() => trip?.stops.map((stop) => stop.city) ?? [], [trip]);
 
   if (!trip) {
@@ -150,6 +154,16 @@ export default function PastTripScreen() {
             </View>
             );
           })}
+
+          {/* Not in the mock: Alex asked to be able to change the photo a past trip has on Trips. */}
+          {!sample && (
+            <Row
+              leading={<Thumbnail photo={photoOf(trip)} />}
+              title={photoOf(trip) ? 'Change trip photo' : 'Add a trip photo'}
+              subtitle="Shown beside this trip on Trips"
+              onPress={() => change(trip)}
+            />
+          )}
 
           {/* Not in the mock: the one place that asks for photos, and only when tapped. */}
           {!sample && photos.access !== 'on' && trip.month !== null && (

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Strae review</title>
+    <meta name="viewport" content="width=device-width" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/page.ts"></script>
+  </head>
+  <body>
+    <header>
+      <h1 id="database"></h1>
+      <nav id="tabs" hidden>
+        <button id="queue-tab" type="button">Waiting</button>
+        <button id="live-tab" type="button">Live</button>
+        <button id="sign-out" type="button">Sign out</button>
+      </nav>
+    </header>
+    <p id="note" role="status"></p>
+
+    <section id="sign-in" hidden>
+      <form id="email-form">
+        <label>Email <input id="email" type="email" autocomplete="email" required /></label>
+        <button id="send-code">Send me a code</button>
+      </form>
+      <form id="code-form" hidden>
+        <label>Six-digit code <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>
+        <button id="use-code">Sign in</button>
+      </form>
+    </section>
+
+    <main id="main" hidden>
+      <section id="left">
+        <video id="video" controls playsinline preload="metadata"></video>
+        <p id="video-note" role="status"></p>
+      </section>
+      <section id="right"></section>
+    </main>
+
+    <dialog id="dialog">
+      <h2 id="dialog-title"></h2>
+      <div id="reasons"></div>
+      <label>Reason <textarea id="reason" rows="3"></textarea></label>
+      <p id="reason-count"></p>
+      <p id="sure" hidden></p>
+      <p id="dialog-problem" role="alert"></p>
+      <div class="row">
+        <button id="cancel" type="button">Cancel</button>
+        <button id="confirm" type="button" class="danger"></button>
+      </div>
+    </dialog>
+  </body>
+</html>
