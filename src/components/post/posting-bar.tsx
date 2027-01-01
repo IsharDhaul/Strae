@@ -77,7 +77,7 @@ function PostingBar() {
       );
     case 'posted':
       return (
-        <PressScale accessibilityLabel="Posted. See your clips" onPress={() => router.push('/profile')}>
+        <PressScale accessibilityLabel="Posted. See your clips" onPress={() => router.push({ pathname: '/profile', params: { tab: 'clips' } })}>
           <Bar
             icon={<Check size={size.iconSmall} color={colors.ink} weight="bold" />}
             words="Posted"

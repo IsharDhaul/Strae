@@ -429,7 +429,7 @@ Section 11 covers how Strae shorts are made.
 - Trim, then details: a caption, where it is, the places in it, and the uploader's word that it is theirs
 - Later: AI suggests the destination and places to confirm. In Phase 1 the uploader picks them, and AI tags help the reviewer
 - Posting carries on behind whatever the user does next, with a small progress bar that turns into "Posted"
-- The profile's Clips tab shows each upload's status
+- The profile's Clips tab shows each upload's status, and the reason for one that was turned down or taken down. A clip can be deleted from there, after an alert that never promises the video is erased at once (section 6.7)
 - In Phase 1 a person checks every clip before anyone else sees it, whoever posted it. Later: trusted uploaders, and a signed creator's clips checked only when flagged
 - The Creator badge only after the creator application or a signed license (see section 6.7)
 
@@ -704,6 +704,8 @@ Section 11 covers how Strae shorts are made.
 
 - Friends are people the user has approved. Requests come first on the Friends screen
 - Find friends by search, by a link, or from contacts. Contacts is the only one that needs a permission, and numbers are not kept
+- What is typed into the search on Find friends is only used to find people. It is never kept, and never counted as a missed search
+- A friend's link opens their page, where they can be added
 - People can turn off being found by their phone number. It starts on for adults and off under 18
 - A friend's page shows their globe and counts, as far as they allow, with the overlap between the two people pulled out
 - Follow a creator from a clip or their page; their clips appear under Following
@@ -745,6 +747,7 @@ Section 11 covers how Strae shorts are made.
 
 - Profile: globe, counts, and Trips, Clips and Cards; a line under the name says who can see it and is the way to change it
 - Edit profile: name, username, home area and a photo from the system picker
+- Changing home takes any city within 50 miles of the new home off the person's past trips at once, after an alert that names them. Cities near the old home can count again when photos are re-read in Settings
 - Settings: privacy, photo import, notifications, travel style, offline trips, your data, account, about and credits, sign out
 - Phase 1 is dark only, in the Black scheme. Later: a redesigned light mode, and the Appearance setting (dark, light, or match the iPhone) with it
 - Your data: what is held, in counts, with "Download a copy" and "Delete account". Photos, exact dates and homes, past ones too, are not on our servers, so they are not in the copy
@@ -1467,6 +1470,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | 2026-12-31 | Strae shorts: small logos in the background no longer reject a clip, only prominent ones (section 11, stage 6). The close-up look for logos is gone |
 | 2026-12-30 | "I have an account" opens the same four ways in as signing up, where it went straight to the phone number (section 6.2) |
 | 2026-12-30 | **The reveal as a film of vehicles is paused and hidden.** The reveal is now a short animation that brings someone to their itinerary: quick from place to place, about six seconds for the sample trip, with a point that never moves at one even speed. Both earlier map versions are gone. The film's scripts are kept in `art/reveal/` (section 6.3, R38) |
+| 2026-12-30 | Profile and friends as built: the Clips tab shows a reason and can delete a clip (R3), what is typed on Find friends is never kept and a friend's link opens their page (R36), and what changing home does to past trips (R40) |
 | 2026-12-30 | Uploaders can delete their clips. One with an open report, or one we removed, is hidden and kept for at least 30 days (section 6.7). New function `delete-upload` |
 | 2026-12-30 | The photo import reads every photo before it decides. Added when it asks about a place, what a near miss is, and which home a trip starts from (section 6.5) |
 | 2026-12-30 | More than one home: two current homes, and past homes with rough dates, all kept on the phone. Trips start from where the user lived then, and a trip needs a night away and real distance (rule 20, sections 6.2 and 6.5, R29, R33, R37) |
