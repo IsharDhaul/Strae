@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -38,6 +38,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **S13, for Ishaan:** the Clips tab calls `getUploads` each time it comes into view, shows each upload's status with the reason for one that was turned down or taken down, and deletes with `deleteUpload` after an alert that doesn't promise the video is erased at once. "See your clips" on the posting bar now opens that tab. Tried with made-up uploads only
 - **S13, for Alex:** the search on Find friends uses `findPeople` (see the contract change above). A friend's place among your friends comes from the first page of `getBoard` in `rankings.ts`, so a friend below 50th has none. Contacts are read as phone numbers only, never names, and hashed on the phone by `src/components/friends/contact-hashes.ts`, which has tests against the same hash `match_contacts` makes. The app has no SHA-256 package, so it is written out there: expo-crypto is native code and would need a new build
 - **18+ screens redrawn:** screens 11.10 to 11.13 now follow PRD section 6.3, in `Strae 11 Added screens 11.10 to 11.13.pdf` in the Drive folder under "2 Screens". They replace those four pages of `Strae 11 Added screens.pdf`. The new parts are in `DESIGN.md`. S16 has what it needs, but nothing is built yet, so the app still hides all nightlife under 18. **Alex:** B13 can be built from these pages. **Alex and Ishaan:** the pull request that added this line lists five questions the PRD doesn't answer
+- **Contract change, ahead of S16:** three additions to `src/lib/shapes.ts`, with sample data. A place can have `minimumAge` (18 or 21), only on a bar or club, and `isNameOnly`, for a bar or club as someone under 18 gets it. A null place now means a casino or adult venue, and until B13 every bar and club too. `Answer` has a third value, `yes-without-me`, for "Yes, go without me". Real trips work as before, because the real data sends none of these. **Alex:** B13 has to send `minimumAge` and `isNameOnly`, take and return `yes-without-me`, count both kinds of yes the same in `why.vote`, and then take out the line in `castVote` that refuses it
 - **Next:** S14 (settings)
 - **Blocked by:** nothing
 

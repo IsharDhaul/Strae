@@ -161,7 +161,7 @@ export function VoteCard({ vote, trip, myId, now, sent, onOpen, onAnswer }: Vote
   );
 }
 
-const rank = { yes: 0, no: 1, none: 2 };
+const rank = { yes: 0, 'yes-without-me': 0, no: 1, none: 2 };
 
 /** Fills from the left when an answer lands. */
 function Bar({ answer }: { answer: Answer | null }) {
