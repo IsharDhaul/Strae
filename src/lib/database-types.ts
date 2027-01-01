@@ -1677,6 +1677,7 @@ export type Database = {
           music_credit: string | null;
           music_track_id: string | null;
           shot_list: NonNullable<Json>;
+          shown_words: string[] | null;
           voice_id: string | null;
         };
         ComputedFields: never;
@@ -1688,6 +1689,7 @@ export type Database = {
           music_credit?: string | null;
           music_track_id?: string | null;
           shot_list: NonNullable<Json>;
+          shown_words?: string[] | null;
           voice_id?: string | null;
         };
         Update: {
@@ -1698,6 +1700,7 @@ export type Database = {
           music_credit?: string | null;
           music_track_id?: string | null;
           shot_list?: NonNullable<Json>;
+          shown_words?: string[] | null;
           voice_id?: string | null;
         };
         Relationships: [

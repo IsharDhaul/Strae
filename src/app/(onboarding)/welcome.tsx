@@ -1,12 +1,13 @@
+import { useFocusEffect } from 'expo-router';
 import { HandGrabbing } from 'phosphor-react-native/src/icons/HandGrabbing';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlobePlace } from '@/components/onboarding/globe-place';
 import { SignUpSheet } from '@/components/onboarding/sign-up-sheet';
-import { spins, welcome } from '@/components/onboarding/sizes';
+import { spins, waysInDelay, welcome } from '@/components/onboarding/sizes';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Wordmark } from '@/components/ui/wordmark';
@@ -20,13 +21,26 @@ let hasTurned = false;
 /** 1.1. The globe rises once, already turning, and can be turned before anything is asked. */
 export default function WelcomeScreen() {
   const { top, bottom } = useSafeAreaInsets();
-  const [waysIn, setWaysIn] = useState<'new' | 'back' | null>(null);
+  const [showsWaysIn, setShowsWaysIn] = useState(false);
   // The title stays put while the sheet slides away.
   const [isBack, setIsBack] = useState(false);
   const open = (kind: 'new' | 'back') => {
     setIsBack(kind === 'back');
-    setWaysIn(kind);
+    setShowsWaysIn(true);
   };
+  // Back from the phone or email step leads to the choice it came from, not to the bare globe.
+  const wentToCode = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!wentToCode.current) return;
+      const timer = setTimeout(() => {
+        wentToCode.current = false;
+        // `isBack` still holds which of the two titles they had.
+        setShowsWaysIn(true);
+      }, waysInDelay * 1000);
+      return () => clearTimeout(timer);
+    }, []),
+  );
   const [showsHint, setShowsHint] = useState(!hasTurned);
 
   return (
@@ -62,7 +76,14 @@ export default function WelcomeScreen() {
         <Button label="Get started" onPress={() => open('new')} />
         <Button kind="text" label="I have an account" onPress={() => open('back')} />
       </View>
-      <SignUpSheet visible={waysIn !== null} isBack={isBack} onClose={() => setWaysIn(null)} />
+      <SignUpSheet
+        visible={showsWaysIn}
+        isBack={isBack}
+        onClose={() => setShowsWaysIn(false)}
+        onGoToCode={() => {
+          wentToCode.current = true;
+        }}
+      />
     </View>
   );
 }

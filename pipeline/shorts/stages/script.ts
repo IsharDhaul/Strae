@@ -38,6 +38,7 @@ const Draft = z.object({
   mood: z.enum(MOODS),
   notCity: z.string().nullable().default(null),
   hook: z.string().nullable().default(null),
+  caption: z.string().nullable().default(null),
   segments: z.array(
     z.object({
       screenText: z.string().nullable(),
@@ -53,8 +54,8 @@ const Draft = z.object({
   ),
 });
 
-/** `mood` picks the music. `clips` is what Claude chose from. `notCity` is only for the switch, and `hook` for the ranking and the pick. Older shorts have none of these. */
-export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[]; style?: Style; notCity?: string | null; hook?: string | null };
+/** `mood` picks the music. `clips` is what Claude chose from. `notCity` is only for the switch, and `hook` for the ranking and the pick. `caption` is a draft for the reviewer, and null if it broke a rule. Older shorts have none of these. */
+export type ScriptResult = { shotList: ShotList; places: PlaceChoice[]; mood?: Mood; clips?: FoundClip[]; style?: Style; notCity?: string | null; hook?: string | null; caption?: string | null };
 
 export const scriptStage: Stage = {
   name: 'script',
@@ -74,11 +75,14 @@ export const scriptStage: Stage = {
     for (let attempt = 1; ; attempt += 1) {
       const answer = await tries.call(() => askClaude(context, style, message));
       saveJson(join(folder, `script-answer-${attempt}.json`), answer);
-      const { shotList, mood, notCity, hook, problems, text } = readAnswer(answer, request, style, places, moods, clips, count);
+      const { shotList, mood, notCity, hook, caption, problems, text } = readAnswer(answer, request, style, places, moods, clips, count);
       if (shotList && mood) {
         log(`Mood: ${mood}${request.mood ? ', set by you' : ', chosen by Claude'}.`);
         markStyle(request, style, context.workFolder);
-        return { shotList, places, mood, clips, style, notCity, hook };
+        // The reviewer can write it, so a bad one is not worth paying for another answer or losing the topic.
+        const wrong = captionProblems(caption, places, request.city);
+        log(wrong.length > 0 ? `No caption was drafted, so the reviewer writes it: ${wrong.join('; ')}` : `Caption: ${caption}`);
+        return { shotList, places, mood, clips, style, notCity, hook, caption: wrong.length > 0 ? null : caption };
       }
       const list = `\n- ${problems.join('\n- ')}`;
       if (attempt === 2) throw new TopicDropped(`Claude's shot list broke the rules twice, so this topic is dropped:${list}`);
@@ -152,7 +156,7 @@ export function readAnswer(
   moods: Mood[],
   clips: FoundClip[],
   count: number | null = null,
-): { shotList: ShotList | null; mood?: Mood; notCity?: string | null; hook?: string | null; problems: string[]; text: string } {
+): { shotList: ShotList | null; mood?: Mood; notCity?: string | null; hook?: string | null; caption?: string | null; problems: string[]; text: string } {
   const text = answer.content.filter((block) => block.type === 'text').at(-1)?.text ?? '';
   if (answer.stop_reason === 'refusal') throw new TopicDropped('Claude refused to write about this topic.');
   // With any other stop reason the JSON can be cut short.
@@ -178,6 +182,7 @@ export function readAnswer(
   // A person's choice always wins, so it isn't checked.
   const mood = request.mood ?? draft.data.mood;
   const { notCity, hook } = draft.data;
+  const caption = draft.data.caption?.trim() || null;
   const problems = [
     ...(request.mood ? [] : moodRules(mood, moods, parsed.data, places)),
     ...quickClipProblems(parsed.data, places, style),
@@ -188,7 +193,7 @@ export function readAnswer(
     ...undeclaredPlaces(draft.data, request.city, places),
     ...clipProblems(parsed.data, places, clips, styles[style].seconds),
   ];
-  return { shotList: problems.length === 0 ? parsed.data : null, mood, notCity, hook, problems, text };
+  return { shotList: problems.length === 0 ? parsed.data : null, mood, notCity, hook, caption, problems, text };
 }
 
 function moodRules(mood: Mood, offered: Mood[], { city, segments }: ShotList, places: PlaceChoice[]): string[] {
@@ -252,9 +257,19 @@ export function hookProblems(hook: string | null, style: Style | undefined, plac
   if (!hook?.trim()) return ['This style needs a hook'];
   // Without the word, a list could look like a fact instead of an opinion.
   const isOpinion = style !== 'ranking' || /\brank(ed|ing)\b/i.test(hook);
-  const shot = { voice: null, screenText: hook, query: city, backupQuery: city, mustShow: city, placeId: null, sourceUrl: null };
-  const problems = quickClipProblems({ id: 'hook', format: 'quick', city, title: '', segments: [shot] }, places, style);
-  return [...problems.map((problem) => problem.replace('Shot 1: screenText', 'The hook').replace('Shot 1: ', 'The hook: ')), ...(isOpinion ? [] : ['The hook of a ranking has to say "ranked" or "ranking"'])];
+  return [...lineProblems('The hook', hook, places, city, style), ...(isOpinion ? [] : ['The hook of a ranking has to say "ranked" or "ranking"'])];
+}
+
+/** The draft of the line under the video. Without a style there is no limit on its words, only on its length. */
+export function captionProblems(caption: string | null | undefined, places: PlaceChoice[], city: string): string[] {
+  return caption ? lineProblems('The caption', caption, places, city) : ['Claude wrote none'];
+}
+
+/** Holds a line that belongs to no shot to the rules for the words of a shot that names no place. */
+function lineProblems(name: string, line: string, places: PlaceChoice[], city: string, style?: Style): string[] {
+  const shot = { voice: null, screenText: line, query: city, backupQuery: city, mustShow: city, placeId: null, sourceUrl: null };
+  const problems = quickClipProblems({ id: 'line', format: 'quick', city, title: '', segments: [shot] }, places, style);
+  return problems.map((problem) => problem.replace('Shot 1: screenText', name).replace('Shot 1: ', `${name}: `));
 }
 
 /** Whether the clips Claude was shown can fill its shots. `seconds` is how much of each clip is used. */

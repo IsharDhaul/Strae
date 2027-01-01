@@ -39,12 +39,25 @@ Every migration up to `20261226200000` is in it. After adding one there, check t
 
 None of this is done yet. In this order:
 
-1. **Migrations.** Add `20261230000000_uploads.sql`, `20261231000000_delete_uploads.sql` and `20261231010000_review_clips.sql`. Before the last one, every phone needs an app with the `account.ts` change from the same pull request, or the count of clips under Your data fails. Look first with `npm run db -- db push --remote --dry-run`: it should name only migrations the real project doesn't have. The first two only add things. The last one also stops the app from reading `clips.reviewed_by`.
+1. **Migrations.** Add `20261230000000_uploads.sql`, `20261231000000_delete_uploads.sql`, `20261231010000_review_clips.sql` and `20261231020000_shown_words.sql`. Before the review one, every phone needs an app with the `account.ts` change from the same pull request, or the count of clips under Your data fails. Look first with `npm run db -- db push --remote --dry-run`: it should name only migrations the real project doesn't have. They only add things, except that the review one also stops the app from reading `clips.reviewed_by`.
 2. **Secrets.** In Supabase, under Edge Functions, Secrets, add `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY` and `MUX_PRIVATE_KEY`. All have to come from the same Mux environment. None of them goes in this repo or in a chat.
 3. **Functions.** `npm run db -- functions deploy video-webhook create-upload play-clip delete-upload review-clip`. Name them, or it deploys every function we have. Never add `--no-verify-jwt`: `config.jsonc` takes the login check off `video-webhook` alone. Afterwards, check in the dashboard that the other four still verify it.
 4. **The webhook.** In Mux, in that same environment, add a webhook to `https://<project>.supabase.co/functions/v1/video-webhook`. Put the signing secret Mux then shows in Supabase as `MUX_WEBHOOK_SECRET`. It is not the one `mux webhooks listen` prints. Until it is there, `video-webhook` answers with an error.
 5. **Who may post.** In the `config` table, add a row with the key `uploader_ids` and a list of user IDs as its value: `["<user ID>"]`. Until it is there, nobody can post. The people who review clips go in a second row, `reviewer_ids`, in the same way. They have to be 18 or older.
 6. **First test.** On a real iPhone, post a clip from an account on the list. Its row in `clips` should go to `in-review` within a minute or two. Open `strae://clip-test?id=<clip ID>` in a development build and watch it. Then, with `.env` pointing at the real project, run `npm run clean -- --real` in `pipeline/`. It only lists, and shouldn't list that clip.
+
+## Switching on the review page
+
+After all of "Switching on clips". The page itself is never deployed: each reviewer runs it on their own Mac.
+
+1. **Check the database.** `20261231020000_shown_words.sql` has to be in it, or `npm run send` fails and the page can't show a short's words.
+2. **Check the function.** `review-clip` has to be deployed, with its login check on.
+3. **Say who reviews.** Each reviewer signs up in the app with an email. Then their user ID goes in `config` under `reviewer_ids`. They have to be 18 or older.
+4. **Point `.env` at the real project.** The page needs only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, so someone who only reviews needs no secret key.
+5. **Open it.** In `pipeline/`, run `npm run review -- --real` and open the address it prints in Safari. It has to say REAL DATABASE at the top.
+6. **First test.** Send one short with `npm run send -- <short-id> --real`. Check that the page shows its words, then approve it and watch it in the app. Send a second one, reject it, and check that the app doesn't find it.
+
+To stop someone from reviewing, take their ID out of `reviewer_ids`. It works at once.
 
 ## Switching on phone sign-in
 
