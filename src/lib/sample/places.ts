@@ -88,6 +88,20 @@ export const domLuisBridge = place('dom-luis', 'Ponte Luís I', 'sight', porto, 
 export const fushimiInari = place('fushimi', 'Fushimi Inari Taisha', 'worship', kyoto, 34.9671, 135.7727, 'Fushimi', 'red gates all the way up a hill', always);
 export const monteAlban = place('monte-alban', 'Monte Albán', 'sight', oaxaca, 17.0436, -96.7677, null, 'ruins on a flattened hilltop', museum);
 
+/** Made up, so no real bar is named. Kept out of `samplePlaces`, which search and the clips draw on. */
+export const sampleBar: Place = {
+  ...place('bar', 'Sample Bar', 'nightlife', lisbon, 38.7118, -9.1262, 'Alfama', 'small tables on the steps', null),
+  minimumAge: 18,
+};
+/** Where the local rule is 21. */
+export const sampleClub: Place = {
+  ...place('club', 'Sample Club', 'nightlife', lisbon, 38.7075, -9.1458, 'Cais do Sodré', 'a dance floor by the river', null),
+  minimumAge: 21,
+};
+
+/** A bar or club as someone under 18 receives it in their own group's trip. */
+export const nameOnly = (bar: Place): Place => ({ ...bar, description: null, photo: null, hours: null, isNameOnly: true });
+
 export const samplePlaces = [
   belemTower,
   jeronimos,

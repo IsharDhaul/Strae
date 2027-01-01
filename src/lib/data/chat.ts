@@ -129,6 +129,8 @@ export async function nudge(tripId: string): Promise<WaitingFor> {
 
 /** Can be changed until the vote closes. Throws `expired` after that. */
 export async function castVote(voteId: string, answer: Answer): Promise<Vote> {
+  // No real place has a `minimumAge` yet, so no screen offers this on a real vote.
+  if (answer === 'yes-without-me') throw new DataError('failed', '"Yes, go without me" waits for the database (B13)');
   await ask(supabase.rpc('cast_vote', { poll_id: voteId, answer }));
   return readVote(voteId);
 }

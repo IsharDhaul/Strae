@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -30,6 +30,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **S17 (real trips from photos) so far:** built, in `src/lib/homes.ts`, `src/lib/photo-import/` and the home and photo steps of sign-up. The import reads every photo first, asks about places you seem to have lived, then finds the trips. New screens, made from parts we already had, have Ishar's yes: the question about places lived in, the sheet that changes one, and adding a second city on the home step. Checked with made-up photos (`npm test`) and walked through in desktop Chrome, where the globe doesn't draw. On Ishar's iPhone, with his own photos and account, his checks all passed. VoiceOver is not tried. Homes can only be changed in sign-up until Settings (S14). **Alex:** `MainCityLeg` has two new fields, `journey` and `month`, so the phone can tell where someone lived then. Nothing on the server changed
 - **Contract change, ahead of S13:** `friends.ts` has a new function, `findPeople`, for the search field on Find friends (7.4). It asks the database about people only. `search` finds the same people, but it counts a search that finds nothing and keeps its words for the shorts topic picker, and what is typed on Find friends is a person's name. **Alex:** it calls your `search_people` as it is and changes nothing in the database. Type-checked only: it has not been run against a private copy
 - **18+ screens redrawn:** screens 11.10 to 11.13 now follow PRD section 6.3, in `Strae 11 Added screens 11.10 to 11.13.pdf` in the Drive folder under "2 Screens". They replace those four pages of `Strae 11 Added screens.pdf`. The new parts are in `DESIGN.md`. S16 has what it needs, but nothing is built yet, so the app still hides all nightlife under 18. **Alex:** B13 can be built from these pages. **Alex and Ishaan:** the pull request that added this line lists five questions the PRD doesn't answer
+- **Contract change, ahead of S16:** three additions to `src/lib/shapes.ts`, with sample data. A place can have `minimumAge` (18 or 21), only on a bar or club, and `isNameOnly`, for a bar or club as someone under 18 gets it. A null place now means a casino or adult venue, and until B13 every bar and club too. `Answer` has a third value, `yes-without-me`, for "Yes, go without me". Real trips work as before, because the real data sends none of these. **Alex:** B13 has to send `minimumAge` and `isNameOnly`, take and return `yes-without-me`, count both kinds of yes the same in `why.vote`, and then take out the line in `castVote` that refuses it
 - **Next:** S13 (profile and friends) and S14 (settings)
 - **Blocked by:** nothing
 

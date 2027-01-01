@@ -73,7 +73,7 @@ export type City = {
   photo: Photo | null;
 };
 
-/** The same list as `kinds` in pipeline/places/ (B2). Under-18 accounts never receive nightlife. */
+/** The same list as `kinds` in pipeline/places/ (B2). Under 18, nightlife only ever comes as in `PlaceOr18Plus`. */
 export type PlaceKind =
   | 'food'
   | 'cafe'
@@ -124,10 +124,23 @@ export type Place = {
   photo: Photo | null;
   /** Null means unknown, never closed. */
   hours: OpeningHours | null;
+  /**
+   * Only on a bar or club: the age the local rules ask for, shown as "18+" or "21+". A vote to add a
+   * place that has it takes three answers. Never on a casino or adult venue. The database can't send
+   * it until B13, so until then real bars and clubs have none and keep two answers.
+   */
+  minimumAge?: number;
+  /**
+   * True when the reader is under 18 and this is a bar or club in their own group's trip (PRD section
+   * 6.3). The server sends its name, pin and `minimumAge`, and null for what 11.11 leaves out: its
+   * photo, description and hours. It is a flag because a place can also just have no photo.
+   */
+  isNameOnly?: boolean;
 };
 
 /**
- * What "This place is 18+" replaces: null when the reader is under 18 and the place is nightlife. The
+ * A place in a group's trip, for a reader who may be under 18. To them a bar or club has `isNameOnly`.
+ * Null is "This place is 18+": a casino or adult venue and, until B13, every bar and club too. The
  * server leaves the row in, so votes and times still add up, and takes the name out of any text on it.
  */
 export type PlaceOr18Plus = Place | null;
@@ -626,7 +639,7 @@ export type StopReason = {
   text: string;
   clip: ClipCredit | null;
   likedBy: Person[];
-  /** "3 yes, 1 no, on 20 Dec". */
+  /** "3 yes, 1 no, on 20 Dec". `yes` counts both kinds of yes. */
   vote: { yes: number; no: number; closedAt: Timestamp } | null;
 };
 
@@ -652,7 +665,7 @@ export type TripChanges = Partial<Pick<Trip, 'name' | 'budget' | 'straeMaySugges
 
 /** "From clips the group liked". Only people on the trip can see who liked what. */
 export type TripLikes = {
-  /** Most liked first. An 18+ place is null for someone under 18, with nothing in `clips` (11.12). */
+  /** Most liked first. Under 18, a place that is null or `isNameOnly` has nothing in `clips` (11.12). */
   places: { place: PlaceOr18Plus; likedBy: Person[]; clips: ClipCredit[] }[];
   /** How many of the trip's clips each member liked. */
   members: { person: Person; likedClips: number }[];
@@ -694,7 +707,11 @@ export type WantToGo = { id: string; what: CityOrPlace; why: WantToGoReason; add
 
 // ---------- Chat and votes ----------
 
-export type Answer = 'yes' | 'no';
+/**
+ * Both kinds of yes count the same. `yes-without-me` is "Yes, go without me", and only for a vote to add
+ * a place with a `minimumAge`. There, `yes` is "Yes, I'm in", which someone under 18 can't answer.
+ */
+export type Answer = 'yes' | 'yes-without-me' | 'no';
 
 /** Every vote closes after this. Shown as a fact in trip settings, never as a choice. */
 export const VOTE_HOURS = 48;

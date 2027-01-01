@@ -14,7 +14,7 @@ import { VOTE_HOURS, type Vote } from '@/lib/shapes';
 
 type VoteSheetProps = { visible: boolean; vote: Vote; myId: string | null; now: number; onClose: () => void; onClosed: () => void };
 
-const words = { yes: 'Yes', no: 'No' } as const;
+const words = { yes: 'Yes', 'yes-without-me': 'Yes', no: 'No' } as const;
 
 export function VoteSheet({ visible, vote, myId, now, onClose, onClosed }: VoteSheetProps) {
   const { height } = useWindowDimensions();
