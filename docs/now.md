@@ -74,6 +74,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **New piece, agreed but not started:** C14, animated shorts: drawn attractions, labeled "Made with AI" (PRD rule 9 and section 11). **Ishar:** the mock doesn't draw the label, so please look at it once there is a short to see. **Ishar and Alex:** its last part adds a field to the credits of our shorts, which is a shared shape
 - **New piece:** C13, real travel times, is mine. **Ishar and Alex:** it changes no screen and no shared data shape
 - **Blocked by:** nothing
+- **Booking links are now in Phase 1, not built yet** (PRD section 6.10, pieces B14 and S19). **Ishar and Alex:** please say yes or no to two things: the move itself, and the suggested owners, Alex for the backend and Ishar for the button. All three of us still have to settle who holds the partner accounts (D11) and the legal check (D12)
 
 ## Alex: shared backend
 - **Sign-up, 31 December:** Back from the phone or email step now opens the ways in again. How a step decides whether to show Back changed too, because it read a value Expo warns can be out of date. Checked in a browser, not on an iPhone. **Ishar:** this touches Welcome, the sign-up sheet and `step.tsx`

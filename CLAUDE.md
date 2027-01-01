@@ -2,7 +2,7 @@
 
 An iPhone-first travel app for people aged roughly 16 to 30. Users swipe a feed of travel clips and like what they want to do, and an AI agent turns the likes into a day-by-day itinerary, alone or with friends.
 
-Many screens are built and run on an iPhone: sign-up, Home and the globe, Reels, Trips, a trip and its chat, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting a clip works on a private copy but is not deployed, and there is no feed ranking or trip planner yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
+Many screens are built and run on an iPhone: sign-up, Home and the globe, Reels, Trips, a trip and its chat, Search and Post a clip. The database is in the real Supabase project, with cities and places filled in. Clips are still samples, posting a clip works on a private copy but is not deployed, and there is no feed ranking, trip planner or booking link yet. `docs/now.md` says how far each piece is, so check that something exists before you build on it. If a request needs a piece that isn't there, say so and ask. Don't build the missing piece, or a fake version of it, on your own. A yes to one piece covers only that piece.
 
 **Like** is the one action that feeds the itinerary. No separate "save" or "bookmark" has been decided, so if someone asks for one, ask whether they mean like.
 
@@ -47,6 +47,7 @@ Built, but not switched on in the real project:
 - Mux: hosts user uploads and clips we hold a license for. Never Instagram video. The steps to switch it on are in `supabase/README.md`
 
 Chosen, but not built yet, apart from what the shorts builder already uses:
+- Viator and GetYourGuide: booking links, which open the partner's page. Ranking and the trip agent never see them
 - Gemini Flash-Lite: tags clips, and copies hours and ticket prices off venues' own websites. The shorts builder uses it to check footage
 - Claude Sonnet: picks and explains itinerary stops. The shorts builder uses it to write scripts. Our own code checks hours, travel time and budget
 - Opening hours: from OpenStreetMap, in its own table, then venues' own websites
@@ -103,7 +104,7 @@ If a request would break one of these, stop and say which.
 5. The trip agent only uses places from our database. No plan is shown until our code has validated it.
 6. Names, emails, phone numbers and home addresses never go to an AI model.
 7. Every Supabase table has row-level security, which controls who can read or change each row.
-8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. The one exception is a bar's or club's name, time and pin inside their own group's trip (PRD section 6.3). Phase 1 has no booking links for anyone.
+8. Under-18 accounts see no nightlife and no booking links, and cannot post publicly. The one exception is a bar's or club's name, time and pin inside their own group's trip (PRD section 6.3). Phase 1 has booking links for people 18 or older (PRD section 6.10).
 9. No secrets in the repo. Keys go in `.env`. Anything named `EXPO_PUBLIC_` ships inside the app, so anyone can read it.
 10. Data from Meta's API is never sold.
 

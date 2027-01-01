@@ -1,8 +1,8 @@
 # Phase 1 plan
 
-**Last updated:** December 31, 2026
+**Last updated:** January 1, 2027
 
-Phase 1 is every screen in the mock, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
+Phase 1 is every screen in the mock, plus booking links, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
 
 - **What to build** is in [the PRD](prd.md), sections 4 to 7. **How it looks** is in [`DESIGN.md`](../DESIGN.md) and the mock. This file only says who builds what, in what order, and what each piece needs first.
 - Screen numbers such as 4.10 are page numbers in the mock's PDFs. `R` numbers are PRD requirements.
@@ -21,7 +21,7 @@ About 50 pieces of work, in three milestones. Each milestone is a usable app by 
 
 | Milestone | A tester can | Pieces |
 |---|---|---|
-| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, S17, S18, B1–B3, B5, B12, C2–C8, C11 |
+| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip, watch a checked plan arrive and open a partner's page to book a stop | F1–F5, S1–S3, S5–S7, S9, S11, S17–S19, B1–B3, B5, B12, B14, C2–C8, C11 |
 | **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists, guides and animated shorts, and runs every night | S4, S8, S13, S16, B4, B6, B8, B11, B13, C9, C10, C12, C13, C14 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
@@ -85,6 +85,8 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 | D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pixabay gives footage and music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The machine for the nightly run is still to pick, by Ishaan when C10 starts. It also runs tagging and place embeddings (C5) and travel times (C13). Until then Ishaan runs each by command on a Mac | C10's nightly run, until a server is picked and Pixabay agrees in writing to that many downloads |
 | D9 | A domain for the policy pages, community rules and removal forms. A spend | Open. All three | B12, and so turning uploads on for testers |
 | D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it | Decided on December 27, 2026: PRD section 6.3 | S16 and B13 |
+| D11 | Who joins Viator and GetYourGuide for us and holds the logins. Free, but it creates accounts and accepts their terms, so it needs a yes | Open. All three. Viator's basic API access opens as soon as we join. GetYourGuide's API asks an app for 50,000 downloads, so its links are made with its partner tools | B14's last check, and tracked links |
+| D12 | The legal check on earning from bookings, described in the private PRD | Open. All three. Ask as early as possible, because an answer can take weeks | Tracked links only. Ordinary links can go out without it |
 
 ## Foundation
 
@@ -217,6 +219,19 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 
 If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C11, C5, C7. Fill the first 50 places of C11 by hand before C8's last check. That gets real shorts into a real feed first.
 
+## Booking links: owners not agreed
+
+Booking links moved into Phase 1 on January 1, 2027 (PRD section 6.10). The owners below are a suggestion that follows the current split. Neither Ishar nor Alex has said yes yet.
+
+| ID | Milestone | Suggested owner | Builds | Owns | Needs first | Done when |
+|---|---|---|---|---|---|---|
+| B14 | M1 | Alex | The tables for partner matches and taps, in the `finance` schema; the job that suggests which tour belongs to which place, for a person to check; the daily refresh of links and "from" prices; `booking-links`, which refuses anyone under 18; the two switches in config; a database test that ranking and the planner can't read any of it. The contract change for links is its own small pull request first | `supabase/functions/booking-links/`, `pipeline/booking/`, `src/lib/data/booking.ts`, a new migration in `supabase/migrations/` | B2. D11 for real links | A checked match returns its link and "from" price to an adult and nothing to a 17-year-old, and a tap is saved |
+| S19 | M1 | Ishar | The booking button on a stop and on a place page, with the partner's name, the "from" price and when it was checked, and the commission line. The mock doesn't draw it, so Ishar designs it first. It must not make the plan read as a booking site (`DESIGN.md`) | `src/components/booking/`, and one line each in the stop sheet and the place page | S4, S7, and B14's contract change | On an iPhone, a sample stop opens the partner's page; an under-18 account sees no button and no gap |
+
+- **They don't hold up M1.** Both sit behind a switch. If they aren't ready when the rest of M1 is, M1 goes out with links off and they follow.
+- **Links earn nothing until D11, D12 and the list in PRD section 18 are done.** Until then they are ordinary links to the same page.
+- **C8 doesn't change.** The planner never knows which places have a link.
+
 ## What each of us needs from the others
 
 Everything that crosses between two people is listed here, and nowhere else. **Hard** means the piece cannot start. **Soft** means it can be built and merged against sample data, and only the final check on real data waits.
@@ -244,6 +259,7 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X19 | The "Hours not confirmed" mark on a stop: a field in the contract, and how it looks | Ishar: F3, S9 | Ishaan: C8 | Soft | C8 returns it, and the screen ignores it until S9 shows it |
 | X20 | What the contract needs that the database doesn't have yet, listed by owner in [the table list](tables.md#what-the-contract-still-needs) | Alex and Ishaan | Ishar: the screens that show it | Soft | Sample data |
 | X21 | Best months and country photos | Ishaan: C12 | Ishar: S4, S10. Ishaan: C8 reads the months | Soft | The page leaves them out when they are empty |
+| X22 | The shape of a booking link in the contract | B14 (Alex, suggested) | S19 (Ishar, suggested) | Hard | Ishar designs the button |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 
@@ -265,6 +281,8 @@ Inside M3, things go in this order, first at the top:
 
 Never cut: sign-up with the age check, the privacy defaults, report, block and delete account, the plan validator, a person's approval of every short, and the two tests in `CLAUDE.md`.
 
+Booking links (B14, S19) can slip past M1 without holding it, but they stay in Phase 1.
+
 ## Checking in
 
 - **Start of a session:** read `docs/now.md`. Under your name, list the pieces you have open by ID.
@@ -285,4 +303,5 @@ Never cut: sign-up with the age check, the privacy defaults, report, block and d
 | A native package forces a new build on everyone mid-week | A pull request adds one | Batch them: F1, F4 and F5 install what we know we need |
 | Apple rejects the TestFlight build | A rejection in B10 | Fix what it names. The usual causes are report, block, deletion and policy links, which S14, B9 and B10 cover |
 | The ten launch areas spread the clips too thin | Any area has under about 30 live clips while others have plenty | Fill the areas in order, a few at a time, and show an area in the app only when it is full enough |
+| A partner turns us down or is slow | No answer two weeks after applying | Keep ordinary links, and go out with the other partner alone |
 | Costs run past what we expect | A bill or alert we did not plan for | Spending alerts on every paid account when it is created; the builder's own cap per short and per month |
