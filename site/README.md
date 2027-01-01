@@ -1,10 +1,11 @@
 # site
 
-Strae's website: the upload terms, the copyright page and form, the intimate-image removal form, and the child safety page (B12 in the [Phase 1 plan](../docs/phase-1.md)). Plain web pages, with no framework. **Not published yet.** It waits for a domain.
+Strae's website: a home page that says what Strae is, the upload terms, the copyright page and form, the intimate-image removal form, and the child safety page (B12 in the [Phase 1 plan](../docs/phase-1.md)). Plain web pages, with no framework. **Not published yet.** The home page can go live by itself. The policy pages wait for real details and for all three of us to read the upload terms.
 
 What to do when a request arrives is in [docs/removal-requests.md](../docs/removal-requests.md).
 
-- `pages/`: the words of each page
+- `home/`: the home page, with its own styles and pictures. `share.jpg` is the picture shown when someone shares the link
+- `pages/`: the words of each policy page
 - `layout.html`, `static/`: what every page shares. The fonts are cut down to the letters the pages use
 - `build.ts`: puts them together in `dist/`
 
@@ -12,7 +13,8 @@ What to do when a request arrives is in [docs/removal-requests.md](../docs/remov
 cd site
 npm install
 npm run preview     # sample details. Then open dist/index.html
-npm run build       # the real details, from .env in the main folder
+npm run home        # the home page alone. Needs no details
+npm run build       # every page, with the real details, from .env in the main folder
 npm run typecheck
 npm test
 ```

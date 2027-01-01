@@ -8,6 +8,7 @@
   "scripts": {
     "preview": "node build.ts --sample",
     "build": "node --env-file=../.env build.ts",
+    "home": "node build.ts --home",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"**/*.test.ts\""
   },

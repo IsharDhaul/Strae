@@ -108,7 +108,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 
 **Platform**
 
-18. **iPhone only.** No Android app and no public web app. The website holds legal pages, link handling and read-only trip book pages opened from a private link (R32), nothing else. The Android and web settings in `app.json` came with the Expo template; don't build for them.
+18. **iPhone only.** No Android app and no public web app. The website holds one home page that says what Strae is, legal pages, link handling and read-only trip book pages opened from a private link (R32), nothing else. The Android and web settings in `app.json` came with the Expo template; don't build for them.
 19. **No Google Places or Google Maps Platform.** Its terms don't allow storing place content. "Open in Google Maps" links are fine.
 
 
@@ -1239,7 +1239,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `supabase/migrations/` | Table changes and access rules, in SQL | Shared |
 | `supabase/functions/` | Edge functions; plain logic goes in `_shared/` | Shared |
 | `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/` | Ishaan |
-| `site/` | The website: policy pages and removal forms, as plain static pages | Alex |
+| `site/` | The website: the home page, policy pages and removal forms, as plain static pages | Alex |
 | `docs/` | This file, decisions, current work | Shared |
 
 - **Shared shapes.** Define them once, in `src/lib/shapes.ts`, as TypeScript types. Use Zod only where data comes from outside, such as the plan an AI model returns. Early on, check that a deployed edge function can import the shapes file from `src/lib/`. If it can't, move the file to `supabase/functions/_shared/` and import it from there in the app.
@@ -1454,6 +1454,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2027-01-01 | The website also has one home page that says what Strae is (rule 18). Asked for by Alex |
 | 2026-12-31 | Strae shorts: Claude drafts the caption under the video with the script, and the reviewer keeps or changes it (section 11) |
 | 2026-12-31 | Back from the phone or email step of sign-up opens the four ways in again, not the bare Welcome screen (section 6.2). Asked for by Alex |
 | 2026-12-31 | Each past trip on Trips shows a photo, which people can change (section 6.5). It stays on the phone |

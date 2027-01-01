@@ -2,7 +2,7 @@
 
 Who is doing what right now. Edit only your own section, in the same pull request as the work it describes.
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or B6. List the ones you have open.
 
@@ -66,6 +66,7 @@ Phase 1 pieces are named by ID in [the Phase 1 plan](phase-1.md), such as S5 or 
 - **Blocked by:** nothing
 
 ## Alex: shared backend
+- **Website home page, 1 January:** one page that says what Strae is, in `site/home/`, for strae.network. Checked in a browser at phone, tablet and laptop widths. Not live: the hosting is not chosen. The policy pages stay unpublished, and their list moved from `index.html` to `policies.html`. **Ishar:** the mock doesn't draw this page, so please look at it. Its globe is a still picture made with the sums in `src/components/globe/earth.ts`
 - **Sign-up, 31 December:** Back from the phone or email step now opens the ways in again. How a step decides whether to show Back changed too, because it read a value Expo warns can be out of date. Checked in a browser, not on an iPhone. **Ishar:** this touches Welcome, the sign-up sheet and `step.tsx`
 - **Photos on past trips, 31 December:** the box beside each past trip on Trips shows a photo from that trip, or a camera when there is none. Tapping it, or "Change trip photo" on the trip's page, picks another. Photos stay on the phone. The rows and picking a photo were tried in a browser with made-up trips. **Not tried on an iPhone:** the photo found by itself, cropping, removing a photo, and the photo still being there after a restart. **Ishar:** this touches `trip-rows.tsx`, Trips and the past trip page, and the mock doesn't draw it, so please look
 - **Bug fixes, 28 December:** a trip no longer disappears for some hours after it ends, a lost connection no longer makes a trip twice, dates added later fill in the usual budget, and city search takes nicknames and extra spaces. Tested by running the app's code against a stand-in for the server, not on an iPhone. **Ishar:** this touches New trip, the trip rows and the city names. `createTrip` now needs an `id`, and `countdownTo` can take the last day too. Home's next trip (S3) should pass it, or a trip that just ended reads "Now" there
