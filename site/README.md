@@ -1,6 +1,6 @@
 # site
 
-Strae's website: a home page that says what Strae is, the upload terms, the copyright page and form, the intimate-image removal form, and the child safety page (B12 in the [Phase 1 plan](../docs/phase-1.md)). Plain web pages, with no framework. **Not published yet.** The home page can go live by itself. The policy pages wait for real details and for all three of us to read the upload terms.
+Strae's website: a home page that says what Strae is, the upload terms, the copyright page and form, the intimate-image removal form, and the child safety page (B12 in the [Phase 1 plan](../docs/phase-1.md)). Plain web pages, with no framework. **Only the home page is live,** at https://strae.network, on Netlify's free plan. Merging doesn't update it: run `npm run home` and drop `dist` on the project's page in Netlify. The policy pages are not published. They wait for real details and for all three of us to read the upload terms.
 
 What to do when a request arrives is in [docs/removal-requests.md](../docs/removal-requests.md).
 

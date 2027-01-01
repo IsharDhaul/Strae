@@ -1,6 +1,6 @@
 # Strae design system
 
-**Last updated:** December 30, 2026
+**Last updated:** December 31, 2026
 
 Design only. This file describes how Strae looks, moves and speaks. It contains no app code, no keys and no business plans.
 
@@ -23,7 +23,7 @@ Design only. This file describes how Strae looks, moves and speaks. It contains 
 | 8 Navigation | The dock, sheets, flows, permissions | Section 6.1 |
 | 9 States | Empty, loading, failed, offline, under 18, large text | Section 16 |
 | 10 Motion | Timings and keyframes | Section 6 of this file |
-| 11 Added screens | 11.1 to 11.22, drawn after the mock and already in Black: the budget slider on New trip, trip settings and Travel style; "This place is 18+"; leaving a trip you own; the privacy wording and the phone-number switch | Section 6.3, R9, R19, R36, R37 |
+| 11 Added screens | 11.1 to 11.22, drawn after the mock and already in Black: the budget slider on New trip, trip settings and Travel style; a bar or club under 18, and "This place is 18+" (redrawn December 31, 2026, in `Strae 11 Added screens 11.10 to 11.13.pdf`); leaving a trip you own; the privacy wording and the phone-number switch | Section 6.3, R9, R19, R36, R37 |
 
 ## 1. Direction: Night flight
 
@@ -201,12 +201,23 @@ Every component and its states are drawn on the three component pages of the PDF
   tall. Every step is the same width, with a notch and a label where the step size changes. "Not set" has no knob at all;
   $0 has the knob at the start. While dragging, the knob grows to 32 pt and the number turns tide. Tapping the number opens
   the number pad. Someone who can see a budget but not change it gets no knob and an ink3 fill. Drawn on 11.1 to 11.9.
-- **"This place is 18+":** a moon on an s3 tile where the photo would be, the stop number on s3, and the line in ink2. Calm,
-  never red. Drawn on 11.10 to 11.13.
+- **"This place is 18+":** what someone under 18 sees of a casino or adult venue, on a stop, an idea and a vote: a moon on
+  an s3 tile where the photo would be, the stop number on s3, and the line in ink2. No name, photo or pin, and it does not
+  open. Calm, never red. Drawn on 11.10 to 11.13, beside the bar or club.
+- **A bar or club, under 18:** inside their own group's trip it keeps its name. The same moon tile stands where the photo
+  would be, and the age label follows the name. The stop has a bone number, a pin like any other and the walking leg to it.
+  It opens as a sheet with no photo and no "Watch the clip": the name and age label, the day and time, and one ink2 line
+  saying its photos and clips aren't shown under 18. An idea has no plus. Drawn on 11.10 to 11.13.
+- **Age label:** a small tag after a bar's or club's name, such as 18+ or 21+. It takes the age from the rules where the
+  place is. Fill s3, text ink2 in Caption 2, 17 pt tall, corners 5. Never red, and not a button. A 21+ label tells and
+  does not block: anyone 18 or over sees the place in full, with its label, and gets every answer. Drawn on 11.10 and
+  11.13.
 - **Sheets:** float 8 pt inside the screen, grabber on top, follow the finger; the trip plan sheet has three heights.
 - **Alerts and menus:** system alerts are drawn exactly as iOS draws them. Buttons say what they do.
 - **Vote card:** one bar per person, the count in words, Yes and No; when it closes it states the result and where the
-  place went.
+  place went. A vote on a bar or club has three answers: "Yes, I'm in" (primary) beside "Yes, go without me", with "No"
+  on its own row under them. Under 18, "Yes, I'm in" is not offered, so the card has two buttons like any other vote.
+  Drawn on 11.13.
 - **Story cards:** three, at 1080 by 1920. The boarding pass is paper with B612 Mono data and sits slightly crooked; its
   barcode holds only the route, never a booking or ticket number. The receipt is thermal paper with a torn edge. The route
   is the one card that moves: six seconds, the line drawn along the great circle. No airline or shop logos on any of them.
