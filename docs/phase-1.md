@@ -132,7 +132,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S9 | M1 | First plan and the reveal 4.15–4.19 | `src/components/reveal/` | S1, S7 | The sample trip is revealed by train, boat and on foot, and a tap skips it |
 | S10 | M3 | Been, boards and ranking 4.20–4.26 | `src/app/been/` | Nothing more | You can rank a city in three steps and drag it to overrule |
 | S11 | M1 | Post a clip 6.1–6.6, for anyone 18 or older with a confirmed phone number and for signed creators. Under 18 it is locked with the reason | `src/app/post/` | Nothing more | You can pick, trim and describe a clip; an under-18 account sees it locked |
-| S12 | M3 | Story cards 6.7–6.11: pass, receipt, route, preview and share | `src/app/cards/`, `src/components/cards/` | S1 for the route card | The pass and receipt open in Instagram's story editor from your iPhone |
+| S12 | M3 | Story cards 6.7–6.11: the eight cards of PRD section 6.6, the style picker and Send it. The route card is Later | `src/app/cards/`, `src/components/cards/` | S1 for Your globe | The pass and receipt open in Instagram's story editor from your iPhone |
 | S13 | M2 | Profile and friends 7.1–7.6 | `src/app/profile/`, `src/app/friends/` | S1 | You can send, accept and open a friend on sample data |
 | S14 | M3 | Settings 7.8–7.19 and notifications 2.6. Not Appearance (7.14): light mode waits for its redesign. Travel style is built from 11.8 and 11.9, and Privacy from 11.21 and 11.22 | `src/app/settings/`, `src/app/notifications/` | Nothing more | Every setting in the mock but Appearance opens and saves |
 | S15 | M3 | States pass: every empty, loading, failed, offline, under-18 and large-text state in section 9 of the mock | Small fixes inside each area's folder | The area being checked | Each state in the mock has been seen on an iPhone |
@@ -275,7 +275,7 @@ Inside M2, guides go before lists, and the nightly run goes before either: one o
 Inside M3, things go in this order, first at the top:
 
 1. The Everyone board. Friends boards stay
-2. The route story card. The pass and receipt stay
+2. The story cards not in the mock: In four, the title card, the contact sheet, the invite tag, Your globe and the place card. The pass and receipt stay. The route card has already moved to Later
 3. Offline trips
 
 **Don't turn on uploads for testers until** the upload terms, the public copyright page, both removal forms and the review queue all work (B12, C4 and C7). Until then only the three of us post.

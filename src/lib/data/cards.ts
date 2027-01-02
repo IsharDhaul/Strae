@@ -28,9 +28,12 @@ export async function getCards(): Promise<StoryCard[]> {
   return rows.map(toCard);
 }
 
-/** Records that the starting city was shown, never which city it was. */
+/**
+ * Records that the starting city was shown, never which city it was. `pastTripId` is null for a card
+ * that is not about a finished trip.
+ */
 export async function saveCard(
-  pastTripId: string,
+  pastTripId: string | null,
   style: CardStyle,
   shows: CardNumber[],
   showsStartingCity: boolean,
@@ -45,19 +48,19 @@ export async function removeCard(cardId: string): Promise<void> {
 
 type CardRow = {
   id: string;
-  past_trip_id: string;
+  past_trip_id: string | null;
   style: CardStyle;
   shows: CardNumber[];
   shows_starting_city: boolean;
   made_at: string;
-  trip: { name: string };
+  trip: { name: string } | null;
 };
 
 function toCard(row: CardRow): StoryCard {
   return {
     id: row.id,
     pastTripId: row.past_trip_id,
-    tripName: row.trip.name,
+    tripName: row.trip?.name ?? null,
     style: row.style,
     shows: row.shows,
     showsStartingCity: row.shows_starting_city,

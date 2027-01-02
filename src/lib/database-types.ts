@@ -1625,7 +1625,7 @@ export type Database = {
         Row: {
           id: string;
           made_at: string;
-          past_trip_id: string;
+          past_trip_id: string | null;
           shows: Database["public"]["Enums"]["card_number"][];
           shows_starting_city: boolean;
           style: Database["public"]["Enums"]["card_style"];
@@ -1635,7 +1635,7 @@ export type Database = {
         Insert: {
           id?: string;
           made_at?: string;
-          past_trip_id: string;
+          past_trip_id?: string | null;
           shows?: Database["public"]["Enums"]["card_number"][];
           shows_starting_city?: boolean;
           style: Database["public"]["Enums"]["card_style"];
@@ -1644,7 +1644,7 @@ export type Database = {
         Update: {
           id?: string;
           made_at?: string;
-          past_trip_id?: string;
+          past_trip_id?: string | null;
           shows?: Database["public"]["Enums"]["card_number"][];
           shows_starting_city?: boolean;
           style?: Database["public"]["Enums"]["card_style"];
@@ -3038,8 +3038,17 @@ export type Database = {
       };
     };
     Enums: {
-      card_number: "days" | "cities" | "photos";
-      card_style: "boarding-pass" | "receipt" | "route";
+      card_number: "days" | "cities" | "photos" | "miles" | "score" | "friends" | "plan";
+      card_style:
+        | "boarding-pass"
+        | "receipt"
+        | "route"
+        | "in-four"
+        | "title-card"
+        | "contact-sheet"
+        | "invite-tag"
+        | "globe"
+        | "place";
       chat_item_kind: "message" | "clip" | "vote" | "suggestion" | "joined";
       clip_source: "strae-short" | "user-upload" | "creator-upload";
       clip_status:
@@ -3227,8 +3236,18 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      card_number: ["days", "cities", "photos"],
-      card_style: ["boarding-pass", "receipt", "route"],
+      card_number: ["days", "cities", "photos", "miles", "score", "friends", "plan"],
+      card_style: [
+        "boarding-pass",
+        "receipt",
+        "route",
+        "in-four",
+        "title-card",
+        "contact-sheet",
+        "invite-tag",
+        "globe",
+        "place",
+      ],
       chat_item_kind: ["message", "clip", "vote", "suggestion", "joined"],
       clip_source: ["strae-short", "user-upload", "creator-upload"],
       clip_status: [

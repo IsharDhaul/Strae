@@ -55,4 +55,10 @@ export const cardStyleWords: Record<CardStyle, string> = {
   'boarding-pass': 'Boarding pass',
   receipt: 'Receipt',
   route: 'Route',
+  'in-four': 'In four',
+  'title-card': 'Title card',
+  'contact-sheet': 'Contact sheet',
+  'invite-tag': 'Invite tag',
+  globe: 'Your globe',
+  place: 'Place card',
 };

@@ -57,7 +57,7 @@ export function PlusSheet({ visible, onClose, postingLock }: PlusSheetProps) {
         />
         <PlusCard
           title="Make a story card"
-          message="A boarding pass, a receipt or a route from a trip you finished."
+          message="A boarding pass, a receipt and more from a trip you finished."
           onPress={() => open('/cards')}
           preview={<PassPreview />}
         />

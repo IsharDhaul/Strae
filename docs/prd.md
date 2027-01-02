@@ -47,7 +47,7 @@ Strae is a free iPhone app: a short-video feed of nothing but travel, where an A
 
 1. **Short travel video:** a feed of nothing but travel.
 2. **Trip planning from the feed, end to end:** the agent plans a trip from the clips a person or group liked, and the group decides every stop by vote.
-3. **Showing off the trip:** the globe, rankings, past trips and three Instagram story cards. An online trip book comes later.
+3. **Showing off the trip:** the globe, rankings, past trips and eight story cards. An online trip book comes later.
 
 When trading off effort, protect the links between the three over extra depth in any one.
 
@@ -131,7 +131,7 @@ These are product promises, legal limits or platform rules. Changing one needs a
 | Been: rankings and boards | R22, R23 | Countries, cities and trips in Phase 1; places later |
 | Want to go | R30 | Phase 1; AI recommendations later |
 | Post a clip | R3, R18 | Phase 1; trusted tiers later |
-| Story cards: boarding pass, receipt, route | R24 | Phase 1; more designs later |
+| Story cards: eight designs (section 6.6) | R24 | Phase 1; the route card and more designs later |
 | Friends and following | R36 | Phase 1 |
 | Privacy: who can see your globe | R37 | Phase 1 |
 | Notifications | R21 | Phase 1 |
@@ -180,7 +180,7 @@ Phase 1 is every screen in the mock, plus booking links. The backend behind each
 | **Been:** rank countries, cities and trips; boards among friends and everyone, by cities, countries, days away and flights | Ranking individual places, verified visits, campus boards, the post-trip prompt |
 | **Want to go:** places saved from a clip, a search or a friend | AI recommendations |
 | **Post a clip:** any tester 18 or older with a confirmed US phone number can post. A person checks every clip before anyone else sees it. Signed creators get the Creator badge | The trusted-uploader tier, creator applications in the app, automatic screening, local creators |
-| **Story cards:** boarding pass, receipt and route, for finished trips | More designs, the online trip book, design packs |
+| **Story cards:** eight designs. Five for a finished trip, an invite tag for a trip ahead, your globe and a place card | The route card, more designs, the online trip book, design packs |
 | **Friends, privacy, notifications, settings, your data, delete account** | Light mode, after it has been redesigned, and the Appearance setting with it |
 | PostHog and Sentry | Langfuse traces |
 
@@ -326,21 +326,29 @@ Past trips can be ranked and posted as a story card. They count for the globe, B
 
 ### 6.6 Story cards, trip books and design packs (R24, R32, R34)
 
-**Three story cards**, made from Plus, for a trip that has ended. Trips still ahead are listed with the day they become available. Past trips work too.
+**Eight story cards**, made from Plus. Each is a still picture drawn on the phone.
 
-| Card | Shows |
-| --- | --- |
-| Boarding pass | A paper pass with the route, dates and miles. The route starts at the trip's first city, unless the user shows their starting city |
-| Receipt | The trip as a till receipt: days in each city, your scores, counts and a total of days away |
-| Route | The only card that moves: the route draws itself across the globe in about six seconds, from the trip's first city, or from the starting city if the user shows it |
+| Card | Made from | Shows |
+| --- | --- | --- |
+| Boarding pass | A trip that has ended | A bone paper pass, slightly crooked, over a blurred photo from the trip: from and to as city codes, dates, via, days away, cities, miles, your score, and "Travelling with N friends" |
+| Receipt | A trip that has ended | The trip as a till receipt on thermal paper with a torn edge: days and your score for each city, clips liked, made the plan, actually went, group votes, passed, photos, best day, would go back, and a total of days away |
+| In four | A trip that has ended | The four places the person ranked highest on the trip, as 2 by 2 photo tiles with rank, name, city and score |
+| Title card | A trip that has ended | The trip as a film title: one wide photo, three places as the cast, and a credits block (directed by a group vote, shot on N photos, running time N days) |
+| Contact sheet | A trip that has ended | Six of the person's own photos as three strips of film, with their favourite circled in red |
+| Invite tag | A trip still ahead | A luggage tag with the place, the month, how many are going and the trip's join code |
+| Your globe | Any time | The night globe with lights on cities visited and rings on places wanted, over the counts of cities, countries and days away. Home is never marked |
+| Place card | Any time, from Want to go | A wide picture for a message: the place's photo, its name, its city and "<first name> wants to go". Only ever the place's own photo, never a frame of a creator's clip |
 
-- **Flow:** pick the trip, pick the style, preview at the true 9:16 over a blurred photo from the trip, then share to an Instagram story, save it, or use the share sheet. Made cards appear under Cards on the profile.
-- The user ticks which numbers appear on a card (days, cities, photos).
-- **Show my starting city** is a switch on every card, for all ages. It is off until the user turns it on, because a posted card is public and would say roughly where they live. While it is off, the card's miles leave out the way there and back too.
-- Size is 1080 × 1920. Use Strae's own design: no airline or shop logos, and no booking or ticket numbers. The boarding pass has a barcode that holds only the route.
-- Under 18, posting a clip is locked but story cards still work.
-- Needs a Meta app ID and `instagram-stories` in `LSApplicationQueriesSchemes`.
-- **Later:** more designs, such as my photos, top cities, my globe and a trip book cover.
+- **Flow:** pick what the card is about, pick a style, preview it at the true 9:16, then **Send it**. Trips still ahead are listed with the day their trip cards become available. Past trips work too. Made cards appear under Cards on the profile.
+- **Send it** has four rows: Instagram story, Message, Trip chat and Save to Photos. Instagram story opens Instagram's story editor with the card as the whole picture, and is hidden when the app has no Meta app ID. Message opens a new message with the card attached. Save to Photos asks only to add photos, never to read them. Trip chat waits until a chat can hold a picture.
+- **Numbers on the card** lets the user choose which numbers appear: days, cities, miles, scores, how many friends came, photos, and the planning counts. A number nobody knows is left off, never shown as zero.
+- **Show my starting city** is a switch on the cards that print a route, the boarding pass and the receipt, for all ages. It is off until the user turns it on, because a posted card is public and would say roughly where they live. While it is off, the card starts at the trip's first city, and its miles and its barcode leave out the way there and back too.
+- Size is 1080 × 1920, and 1200 × 630 for the place card. Use Strae's own design: Newsreader for titles, B612 Mono for data, bone on black, and the stræ wordmark small on every card. No airline, shop or other app's logo, and no booking or ticket numbers. City codes are made from the city's name, not taken from an airport. The barcode holds only the route.
+- **Never a friend's name on a card.** Other people are only ever a count.
+- **Under 18:** posting a clip is locked, but the five trip cards and Your globe work and go anywhere. The invite tag and the place card go to Message or the trip chat only: never to a story, and not into Photos. Nightlife is never on a card for them.
+- Needs a Meta app ID (`EXPO_PUBLIC_META_APP_ID`, an ID and not a secret) and `instagram-stories` in `LSApplicationQueriesSchemes`.
+- **Not there yet:** a trip has no short join code, single places can't be ranked (a trip's cities stand in), and nothing counts the plan, the votes or the best day of a finished trip. Until they exist, a card leaves them off.
+- **Later:** the route card, the one card that moves: the route draws itself across the globe in about six seconds. It will be exported as a background video for the story (open question 13). Its style stays in the data. Also later: more designs, such as top cities and a trip book cover.
 
 **Online trip book (later, not designed yet).** Offered at the end of any trip, free and optional.
 
@@ -351,7 +359,7 @@ Past trips can be ranked and posted as a story card. They count for the globe, B
 - **Hosting:** use the static site host for the page. Supabase functions can't serve HTML pages on their default address (confirm).
 - **Photos:** keep the original-size files while a book exists.
 
-**Design packs (R34, later, not designed yet).** Optional looks people can buy. A design is data: colors, fonts, artwork and layout values that the same templates read. A pack is a set of those files, so free and paid designs share one code path. Build the three story cards this way from the start.
+**Design packs (R34, later, not designed yet).** Optional looks people can buy. A design is data: colors, fonts, artwork and layout values that the same templates read. A pack is a set of those files, so free and paid designs share one code path. Build the story cards this way.
 
 - **Two kinds:** story packs (a new look for every story card) and trip book packs (three designs). Read prices from the App Store; never hard-code them.
 - **Buying:** Apple in-app purchase, one-time and permanent ("non-consumable"), through `expo-iap`. The `verify-purchase` function checks the transaction with Apple before writing to `purchases`. Handle refunds, and include "Restore purchases" (Apple expects it).
@@ -570,7 +578,7 @@ Someone who likes the look of a tour or a ticket can go and book it. Strae links
 - No booking links (an adult member books)
 - Nightlife, bars and clubs hidden, except a bar's or club's name, time and pin inside their own group's trip (section 6.3)
 - Casinos and adult venues hidden everywhere
-- Cannot post public clips; story cards still work
+- Cannot post public clips; story cards still work, but an invite tag and a place card go to Message or the trip chat only (section 6.6)
 - Cannot choose Everyone in who can see it, and the Everyone board is locked
 - The birthday cannot be changed in the app
 
@@ -607,12 +615,15 @@ Someone who likes the look of a tour or a ticket can go and book it. Strae links
 
 ### R24 · Story cards · *Phase 1, completed later*
 
-- From Plus, for a trip that has ended: boarding pass, receipt and route, opened in Instagram Stories ready to post, or saved
-- All of them also work for past trips
-- No airline or shop logos, and no booking or ticket numbers. The pass's barcode holds only the route
+- From Plus: eight designs (section 6.6). Five for a trip that has ended, an invite tag for a trip still ahead, and your globe and a place card at any time
+- Sent from one screen, Send it: to an Instagram story, a message, the trip chat, or saved to Photos
+- All of the trip cards also work for past trips
+- No airline, shop or other app's logo, and no booking or ticket numbers. The pass's barcode holds only the route
+- Never a friend's name on a card, only a count
 - The user chooses which numbers appear; any money shown is labeled as an estimate
+- The starting city shows only if the user turns it on
 - Made cards are kept under Cards on the profile
-- Later: more designs, and trip photos screened automatically and reportable
+- Later: the route card, as a background video; more designs; and trip photos screened automatically and reportable
 
 ### R25 · Strae shorts · *Phase 1*
 
@@ -1106,7 +1117,7 @@ npm test                                  # uses fixtures, needs no keys
 | --- | --- |
 | App | Expo SDK 58 (React Native), expo-router, expo-video, expo-notifications, expo-location, expo-image-picker, expo-media-library |
 | Tools | Node 24 and npm. Add Expo packages with `npx @expo/agent-cli install <package>`, never `npm install` |
-| Story cards | react-native-view-shot, react-native-share. The route card moves, so it is exported as a short video (confirm how) |
+| Story cards | react-native-view-shot, react-native-share. The route card, later, moves, so it will be exported as a background video |
 | Type, icons, touch | Newsreader and B612 Mono through expo-font, the system typeface for everything else, Phosphor icons, expo-haptics. Values are in `DESIGN.md` |
 | Contacts | expo-contacts, for Find friends only |
 | Trip book pages | Static pages on our own domain, rendered from the same Zod schema as the app |
@@ -1454,7 +1465,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 10. The Everyone board shows a campus filter, but no screen for joining a campus is drawn. Hide the filter until campus boards are designed.
 11. What does the Everyone board count before verified visits exist? This file assumes trips taken since joining.
 12. Closed: the globe is our own 3D view. Mapbox can't lift routes off its globe (decided December 26, 2026). It still has to prove smooth on an iPhone 12.
-13. How is the moving route card exported and handed to Instagram Stories?
+13. Closed: the route card will be exported as a background video and handed to Instagram Stories as the story's background (decided January 2, 2027). The card itself moved to Later (section 6.6).
 14. The private PRD has not had the December 24 redesign changes. Until it does, this file is the newer one for screens and layout.
 15. Where does the "From Strae" badge sit on a clip, and what does its credits sheet look like? The mock doesn't draw either.
 16. Closed: hours come from OpenStreetMap first, then venues' own websites. Ticket prices come from venues' own websites, and typical meal prices are set by hand (decided December 26, 2026).
@@ -1490,7 +1501,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Friend | Someone the user approved. Not the same as a trip member or a creator they follow |
 | The dock | The floating bar: Home, Search, plus, Trips, Reels |
 | The reveal | The way a new plan is first shown: travelled on the map, then listed |
-| Story card | An image or short video of a finished trip, made to post in an Instagram story |
+| Story card | A picture made on the phone to post or send: of a finished trip, a trip ahead, your globe or a place |
 | The mock | The interactive mock and screen PDFs of the redesign, in the team's shared Drive |
 | Trip book | The free online book of a finished trip (later) |
 | Design pack | A paid set of looks for story cards or trip books |
@@ -1501,6 +1512,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2027-01-02 | **Story cards are eight designs with one Send it screen** (sections 2, 4, 5, 6.6 and 12, R19, R24). New: In four, the title card, the contact sheet, the invite tag, Your globe and the place card. The route card moves to Later, and open question 13 is answered: it will be exported as a background video. Under 18, an invite tag and a place card go to Message or the trip chat only. No rule in section 3 changes. Asked for by Ishar; needs a yes from Alex and Ishaan |
 | 2027-01-02 | **Place photos added to Phase 1:** a small photo pipeline gives launch cities and landmarks a checked Pixabay photo that a person picks (section 11, sections 12 and 14, R7). Asked for by Ishar, with Ishaan's and Alex's yes |
 | 2027-01-02 | A booking link's "from" price isn't shown once it is older than the partner lets us keep it (section 6.10) |
 | 2027-01-02 | The age label on a bar or club is the country's drinking age, and never under 18 (section 6.3) |
