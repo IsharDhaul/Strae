@@ -2808,6 +2808,19 @@ export type Database = {
           value: number;
         }[];
       };
+      get_booking_links: {
+        Args: { person: string; place_id?: string; trip_id?: string };
+        Returns: {
+          is_tracked: boolean;
+          link_id: string;
+          partner: string;
+          price_amount: number;
+          price_checked_on: string;
+          price_currency: string;
+          spot_id: string;
+          url: string;
+        }[];
+      };
       get_creator: {
         Args: { person_id: string };
         Returns: {
@@ -2978,6 +2991,10 @@ export type Database = {
       };
       remove_trip_idea: { Args: { idea_id: string }; Returns: undefined };
       replace_past_trip: { Args: { past_trip_id: string; trip: Json }; Returns: undefined };
+      save_booking_tap: {
+        Args: { link_id: string; person: string; trip_item_id?: string };
+        Returns: undefined;
+      };
       save_push_token: { Args: { token: string }; Returns: undefined };
       save_ranking: {
         Args: {
