@@ -1444,7 +1444,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
 21. Closed: Ishar's proposal, agreed by all three of us (decided December 27, 2026). The rule is in section 6.3. A lawyer checks it before launch.
-22. Who builds booking links, and who holds the partner accounts? Not agreed. `docs/phase-1.md` has a suggestion (B14, S19, D11).
+22. Who designs and builds the booking button, and who holds the partner accounts? Alex builds the backend (B14, agreed January 2, 2027). The rest is not agreed (S19 and D11 in `docs/phase-1.md`).
 
 ## 20. Changing this file
 

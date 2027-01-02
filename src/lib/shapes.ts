@@ -853,6 +853,29 @@ export type PlacePage = {
   clipCount: number;
 };
 
+// ---------- Booking links ----------
+
+export type BookingPartner = 'viator' | 'getyourguide';
+
+/**
+ * A partner's own page for a tour or ticket at a place (PRD section 6.10). Only ones a person has checked,
+ * and at most one from each partner. It is never on a `Place`, a `Stop` or a `Plan`, so the feed and the
+ * planner can't read that a place can be booked (rule 1). Nobody under 18 gets one.
+ */
+export type BookingLink = {
+  id: string;
+  /** Named on the button. */
+  partner: BookingPartner;
+  url: string;
+  /** Shown as "from", for one person. Null when the partner gives none. Never part of a trip's cost. */
+  fromPrice: Price | null;
+  /** True shows "Strae may earn a commission" beside the button, before the tap. An ordinary link earns nothing. */
+  isTracked: boolean;
+};
+
+/** Where a booking button is. Nowhere else has one. */
+export type BookingSpot = { kind: 'stop'; stopId: string } | { kind: 'place'; placeId: string };
+
 // ---------- Notifications ----------
 
 export type NotificationKind = 'vote' | 'plan-change' | 'message' | 'friend-request' | 'suggestion';
