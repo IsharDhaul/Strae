@@ -225,7 +225,7 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 - A short you sent before places, `checkByEye` or the words were saved is still the same short. Send it again while its clip is in review to add them. Once the clip is live, rejected or removed, the command changes nothing. Don't make its cut again before that: the seconds come from `cut.json`, and the command can't tell that Mux has the older cut.
 - If you make a short again after sending it, with other footage, words or music, the command refuses it. Start a new short instead.
 
-**Don't use `--real` yet.** It sends to the real project, and has to wait until `video-webhook` is deployed there and added in Mux. Before that, Mux has nobody to tell that the video is ready, and the clip stays `uploading` for good.
+**`--real` sends to the real project.** It works since 2 January 2027. Watch the short first. Nobody else sees it until someone approves it.
 
 **If a clip is stuck,** the command says that Mux has the video ready but its message has not reached the database. Running it again won't fix that.
 
