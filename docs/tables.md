@@ -196,6 +196,15 @@ The two search indexes take about 43 MB with every city and place we have now.
 - **When friends see a past trip:** we only know its month, so it waits until that month has ended and its number of days has gone by (rule 15). With a month but no number of days it waits another 31 days. One added with no month shows at once.
 - **What counts for miles:** a trip from a month after you joined. The month you joined in counts as before.
 
+## Booking links
+
+PRD section 6.10. Everything is in the `finance` schema, which nobody can open, not even our own server. Ranking and the planner run as that server, so this is what keeps them from learning what can be booked (rule 1). A test lists the only functions that reach into it.
+
+- **`finance.booking_options`** is a partner's tour or ticket for a place, with an ordinary link, a tracked one if there is one, and a "from" price. It shows only once it is `approved`, one for each partner at a place.
+- **`finance.booking_clicks`** is who opened a link, from which stop or place. It is in the copy under Your data, and goes with the account.
+- **`get_booking_links`** and **`save_booking_tap`** are for the `booking-links` function alone. Someone under 18 gets nothing, and so does a trip whose plan isn't final.
+- **Three values in `config`:** `booking_links` is `true` or off. `booking_tracked_partners` lists the partners whose links may earn, such as `["viator"]`. `booking_price_hours` is how old a price may be and still show: 1 unless set.
+
 ## Where this differs from PRD section 13
 
 - **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
@@ -205,7 +214,7 @@ The two search indexes take about 43 MB with every city and place we have now.
 - **Someone you block is not told.** The PRD lets both people read a block.
 - **Anyone signed in can send a report.** The PRD says server only. Nobody can read one back.
 - **Left out until they are designed:** `trip_books`, `trip_photos`, `purchases`, `schools`, `earnings` and `payouts`.
-- **Coming with booking links (B14):** `booking_options` and `booking_clicks`, in a `finance` schema that ranking and the planner can't read. Places and stops get no booking fields, and a database test already fails if one is added.
+- **Booking links sit in their own schema,** `finance`. Places and stops get no booking fields, and a database test fails if one is added.
 
 ## Guesses to check
 

@@ -414,7 +414,7 @@ Someone who likes the look of a tour or a ticket can go and book it. Strae links
 - **What a tap does.** It opens the partner's own page for that tour or ticket. The button names the partner. Strae never says a place is booked, because it can't know.
 - **Partners.** Viator first, then GetYourGuide. Links and prices come from their APIs or their own link tools, never from reading their pages (rule 6).
 - **Which tour belongs to which place.** Our code suggests a match, and a person checks it before it shows. A place with no checked match has no button, and no space where one would be.
-- **Price.** A "from" price only when the partner's API gives one, with when it was checked (rule 3). Otherwise there is no price. It never counts towards the trip's budget or the plan's check.
+- **Price.** A "from" price only when the partner's API gives one, with when it was checked (rule 3). A price older than the partner lets us keep it isn't shown. Otherwise there is no price. It never counts towards the trip's budget or the plan's check.
 - **Commission line.** Every tracked link has "Strae may earn a commission" beside its button, where it is seen before the tap. An ordinary link that earns nothing doesn't have it.
 - **Under 18.** No button, price or hint that one is hidden. The server refuses too, so this doesn't rest on the screen (rule 14). In a group trip, adults still see theirs.
 - **Blind to money.** The feed, search and the planner can't read whether a place has a link (rule 1, section 9). The app asks for links only after the plan is final, and the plan looks the same with them off.
@@ -1482,6 +1482,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2027-01-02 | A booking link's "from" price isn't shown once it is older than the partner lets us keep it (section 6.10) |
 | 2027-01-02 | The age label on a bar or club is the country's drinking age, and never under 18 (section 6.3) |
 | 2027-01-02 | Deleting an account keeps a clip that was reported, or that we removed, for at least 30 days, hidden and without its owner (section 6.7) |
 | 2027-01-01 | **Booking links move from Later to Phase 1** (new section 6.10, sections 4, 5, 9, 10, 13, 14 and 18, R7, R11, R26). On a plan's stops and on place pages, to Viator and GetYourGuide, for people 18 or older. The checklist, live prices and creators' share stay Later. No rule in section 3 changes. Asked for by Ishaan |

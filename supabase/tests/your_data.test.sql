@@ -51,15 +51,16 @@ select is((select data -> 'rankings' from copy), '[]', 'an empty list where ther
 select pg_temp.sign_in(4);
 select throws_ok('select export_my_data()', '42501', 'signed out', 'no account, no copy');
 select pg_temp.be_server();
--- A new table about people fails here until someone decides whether the copy needs it.
+-- A new table about people fails here until someone decides whether the copy needs it. booking_options
+-- only has who of us checked a match, so it is not in the copy.
 select results_eq(
   $$ select distinct conrelid::regclass::text from pg_constraint
      where contype = 'f' and confrelid = 'public.users'::regclass order by 1 $$,
   $$ select unnest(array['blocks', 'board_hides', 'chat_messages', 'clip_place_flags', 'clips', 'comparisons', 'consents',
-     'contact_lookups', 'creators', 'follows', 'friendships', 'interactions', 'licenses', 'notification_settings', 'notifications',
+     'contact_lookups', 'creators', 'finance.booking_clicks', 'finance.booking_options', 'follows', 'friendships', 'interactions', 'licenses', 'notification_settings', 'notifications',
      'past_trips', 'plan_runs', 'poll_votes', 'push_tokens', 'rankings', 'reports', 'story_cards', 'strikes', 'taste_profiles',
      'trip_ideas', 'trip_invites', 'trip_members', 'trip_polls', 'trips', 'visits', 'want_to']) order by 1 $$,
-  'every table about people is in the copy');
+  'every table about people is in the copy, or was left out on purpose');
 
 -- ---------- Reports ----------
 
