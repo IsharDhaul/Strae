@@ -267,7 +267,7 @@ npm run save-photo -- lisbon-pt-belem-tower 2 --real     # the real one
 
 - It also needs `EXPO_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env`, and the cities and places in that database (`npm run load`).
 - It puts our own copy in the `place-photos` bucket, and the address, the credit and the link to its page on the city or the sight. Running it again changes nothing.
-- A landmark has to have the name our database has. If none fits, or several do, nothing is saved, and it lists the closest ones with an `--id` to add. It only looks at sights, never at a restaurant, hotel, shop, bar or club.
+- Search with the name people write on photos, often the English one. Our database can have the local one. If no sight has that name, or several do, nothing is saved, and it lists the closest ones with an `--id` to add. It only looks at sights, never at a restaurant, hotel, shop, bar or club.
 - Picking another number later replaces the photo on the place. The older file stays in the bucket, but nothing points to it.
 - **The address says which database it is in.** A photo saved to a private copy shows only in an app that can reach that copy.
 
