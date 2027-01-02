@@ -1,5 +1,5 @@
-// Sign-in, the user's own account, their data, and reports. Real, except the two functions at the
-// end, which say what each one waits for.
+// Sign-in, the user's own account, their data, and reports. Real, except the function at the
+// end, which says what it waits for.
 // Home is not here: it stays on the phone (PRD rule 20).
 
 import type { Session } from '@supabase/supabase-js';
@@ -7,6 +7,7 @@ import { openAuthSessionAsync } from 'expo-web-browser';
 
 import type { Database } from '../database-types';
 import { localDay } from '../dates';
+import { forgetPerson } from '../forget-person';
 import { removeHiddenDetails } from '../photo-privacy';
 import { ask, askAuth, askCount, askStorage, authError, myId } from '../request';
 import { PROFILE_PHOTOS, toProfilePhoto } from '../rows';
@@ -24,10 +25,13 @@ import {
   type SignupResult,
 } from '../shapes';
 import { supabase } from '../supabase';
+import { askFunction } from '../video/ask';
 
 type UserRow = Database['public']['Tables']['users']['Row'];
 /** Supabase only comes back to addresses on its own list, so this one has to be there too. */
 const AFTER_GOOGLE = 'strae://sign-in';
+/** Photos, every table and the sign-in go one after the other. */
+const DELETE_WAIT_MS = 30_000;
 
 type UserChanges = Database['public']['Tables']['users']['Update'];
 
@@ -233,6 +237,18 @@ export async function setProfilePhoto(uri: string): Promise<Account> {
   return myAccount();
 }
 
+/**
+ * Deletes the account for good, then everything this phone keeps about it, and signs out. Ask "are you
+ * sure" first. What they wrote in group chats stays without their name, and a clip that was reported or
+ * removed is kept hidden for at least 30 days, so never promise that everything is erased right away.
+ */
+export async function deleteAccount(): Promise<void> {
+  const id = await myId();
+  await askFunction('delete-account', {}, DELETE_WAIT_MS);
+  await forgetPerson(id);
+  await signOut();
+}
+
 // ---------- Not real yet ----------
 
 /**
@@ -241,11 +257,6 @@ export async function setProfilePhoto(uri: string): Promise<Account> {
  */
 export async function getDocument(document: ConsentDocument): Promise<{ url: string; version: string }> {
   return { url: `https://example.com/sample-${document}`, version: 'sample-1' };
-}
-
-/** Waits for clip hosting (C3), because the person's clips have to be deleted with them. */
-export async function deleteAccount(): Promise<void> {
-  throw new DataError('failed', 'Deleting an account is not built yet');
 }
 
 // ---------- Helpers ----------

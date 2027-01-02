@@ -377,7 +377,7 @@ Signed creators and approved local creators skip the phone code, and a person se
 - **In Phase 1** there are three tiers: Viewer, Uploader and Creator. There is no trusted tier, and a person checks every clip, whoever posted it.
 - **Pipeline:** uploader trims the clip, picks the places and marks the second each appears → phone saves the trimmed part as a new file without its location or other personal details, and sends nothing if any are left → the server saves the clip as `uploading`, then hands out a one-time upload link → phone sends the file straight to the video host, then the details → webhook saves the finished video on the clip and marks it `processing` → the clip moves to `in-review` once both its video and its details are in, whichever comes first → automatic checks (nudity, violence, duplicates, watermarks, songs) → AI tags the clip for the reviewer → human review if needed → small test audience → `live`.
 - **Strikes:** copyright, scams or spam count as a strike; lesser problems get a warning first. Repeat strikes end upload rights.
-- **Deleting a clip:** the uploader can delete their clip at any stage. It leaves the app at once, and its video is then deleted at the video host. A clip with an open report, or one we removed, is hidden from everyone in the app, its uploader included. We keep it and its video until every report on it is closed and 30 days have passed since the uploader deleted it. Until then, it is still listed in the copy of their data. The app never promises that a video is erased right away. The license record always stays, as proof.
+- **Deleting a clip:** the uploader can delete their clip at any stage. It leaves the app at once, and its video is then deleted at the video host. A clip with an open report, or one we removed, is hidden from everyone in the app, its uploader included. We keep it and its video until every report on it is closed and 30 days have passed since the uploader deleted it. Until then, it is still listed in the copy of their data. The app never promises that a video is erased right away. The license record always stays, as proof. The same rule holds when someone deletes their whole account: such a clip is then kept without saying whose it was.
 - **Takedowns:** copyright and intimate-image requests are handled within 48 hours, through two separate forms. The intimate-image form must work without an account.
 
 ### 6.8 Labels
@@ -1213,7 +1213,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `verify-purchase` | Checks a design pack purchase with Apple, then unlocks it |
 | `removal-request` | Saves a request from the website's copyright or intimate-image form, with no account needed |
 | `send-push` | Sends notifications |
-| `delete-account` | Removes a user's data, and revokes Apple's sign-in token (confirm) |
+| `delete-account` | Deletes the account of the person asking: photos, sign-in and every row about them. Hides a clip that was reported or removed instead (section 6.7). Still to add, with Apple sign-in: revoking Apple's token |
 
 **Rules for Edge Functions**
 
@@ -1482,6 +1482,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2027-01-02 | Deleting an account keeps a clip that was reported, or that we removed, for at least 30 days, hidden and without its owner (section 6.7) |
 | 2027-01-01 | **Booking links move from Later to Phase 1** (new section 6.10, sections 4, 5, 9, 10, 13, 14 and 18, R7, R11, R26). On a plan's stops and on place pages, to Viator and GetYourGuide, for people 18 or older. The checklist, live prices and creators' share stay Later. No rule in section 3 changes. Asked for by Ishaan |
 | 2026-12-31 | At a 21+ bar or club, anyone 18 or over sees the place and votes like someone who is 21. The 21+ label stays on it (section 6.3, R28) |
 | 2026-12-31 | Strae shorts: Claude drafts the caption under the video with the script, and the reviewer keeps or changes it (section 11) |

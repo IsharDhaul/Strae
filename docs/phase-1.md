@@ -1,6 +1,6 @@
 # Phase 1 plan
 
-**Last updated:** January 1, 2027
+**Last updated:** January 2, 2027
 
 Phase 1 is every screen in the mock, plus booking links, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
 
@@ -219,14 +219,14 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 
 If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C11, C5, C7. Fill the first 50 places of C11 by hand before C8's last check. That gets real shorts into a real feed first.
 
-## Booking links: owners not agreed
+## Booking links
 
-Booking links moved into Phase 1 on January 1, 2027 (PRD section 6.10). The owners below are a suggestion that follows the current split. Neither Ishar nor Alex has said yes yet.
+Booking links moved into Phase 1 on January 1, 2027 (PRD section 6.10). Alex said yes on January 2, to the move and to owning B14. Ishar hasn't answered yet, so S19's owner is still a suggestion.
 
-| ID | Milestone | Suggested owner | Builds | Owns | Needs first | Done when |
+| ID | Milestone | Owner | Builds | Owns | Needs first | Done when |
 |---|---|---|---|---|---|---|
-| B14 | M1 | Alex | The tables for partner matches and taps, in the `finance` schema; the job that suggests which tour belongs to which place, for a person to check; the daily refresh of links and "from" prices; `booking-links`, which refuses anyone under 18; the two switches in config; a database test that ranking and the planner can't read any of it. The contract change for links is its own small pull request first | `supabase/functions/booking-links/`, `pipeline/booking/`, `src/lib/data/booking.ts`, a new migration in `supabase/migrations/` | B2. D11 for real links | A checked match returns its link and "from" price to an adult and nothing to a 17-year-old, and a tap is saved |
-| S19 | M1 | Ishar | The booking button on a stop and on a place page, with the partner's name, the "from" price and when it was checked, and the commission line. The mock doesn't draw it, so Ishar designs it first. It must not make the plan read as a booking site (`DESIGN.md`) | `src/components/booking/`, and one line each in the stop sheet and the place page | S4, S7, and B14's contract change | On an iPhone, a sample stop opens the partner's page; an under-18 account sees no button and no gap |
+| B14 | M1 | Alex (agreed) | The tables for partner matches and taps, in the `finance` schema; the job that suggests which tour belongs to which place, for a person to check; the daily refresh of links and "from" prices; `booking-links`, which refuses anyone under 18; the two switches in config; a database test that ranking and the planner can't read any of it. The contract change for links is its own small pull request first | `supabase/functions/booking-links/`, `pipeline/booking/`, `src/lib/data/booking.ts`, a new migration in `supabase/migrations/` | B2. D11 for real links | A checked match returns its link and "from" price to an adult and nothing to a 17-year-old, and a tap is saved |
+| S19 | M1 | Ishar (suggested) | The booking button on a stop and on a place page, with the partner's name, the "from" price and when it was checked, and the commission line. The mock doesn't draw it, so Ishar designs it first. It must not make the plan read as a booking site (`DESIGN.md`) | `src/components/booking/`, and one line each in the stop sheet and the place page | S4, S7, and B14's contract change | On an iPhone, a sample stop opens the partner's page; an under-18 account sees no button and no gap |
 
 - **They don't hold up M1.** Both sit behind a switch. If they aren't ready when the rest of M1 is, M1 goes out with links off and they follow.
 - **Links earn nothing until D11, D12 and the list in PRD section 18 are done.** Until then they are ordinary links to the same page.
@@ -259,7 +259,7 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X19 | The "Hours not confirmed" mark on a stop: a field in the contract, and how it looks | Ishar: F3, S9 | Ishaan: C8 | Soft | C8 returns it, and the screen ignores it until S9 shows it |
 | X20 | What the contract needs that the database doesn't have yet, listed by owner in [the table list](tables.md#what-the-contract-still-needs) | Alex and Ishaan | Ishar: the screens that show it | Soft | Sample data |
 | X21 | Best months and country photos | Ishaan: C12 | Ishar: S4, S10. Ishaan: C8 reads the months | Soft | The page leaves them out when they are empty |
-| X22 | The shape of a booking link in the contract | B14 (Alex, suggested) | S19 (Ishar, suggested) | Hard | Ishar designs the button |
+| X22 | The shape of a booking link in the contract | B14 (Alex) | S19 (Ishar, suggested) | Hard | Ishar designs the button |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 

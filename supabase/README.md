@@ -59,6 +59,12 @@ After all of "Switching on clips". The page itself is never deployed: each revie
 
 To stop someone from reviewing, take their ID out of `reviewer_ids`. It works at once.
 
+## Switching on account deletion
+
+1. Add `20270102000000_delete_accounts.sql`, after the four migrations under "Switching on clips".
+2. Deploy `delete-account`, and check in the dashboard that its login check is on. Never add `--no-verify-jwt`. It needs no secrets of its own.
+3. Sign in with a test account, delete it, and check that its row is gone from `users` and from Authentication.
+
 ## Switching on phone sign-in
 
 `functions/send-code/` texts the code, once our limits allow it. In this order:
