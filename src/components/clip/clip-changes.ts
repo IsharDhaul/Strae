@@ -3,8 +3,8 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { creatorSourceFor } from '@/components/friends/creator-source';
 import { setLiked } from '@/lib/data/feed';
-import { setFollowing } from '@/lib/data/friends';
 import type { Clip } from '@/lib/shapes';
 
 type Changes = { liked: Record<string, boolean>; followed: Record<string, boolean> };
@@ -54,7 +54,8 @@ export async function like(clipId: string, isLiked: boolean): Promise<void> {
 export async function follow(personId: string, isFollowed: boolean): Promise<void> {
   change('followed', personId, isFollowed);
   try {
-    await setFollowing(personId, isFollowed);
+    // The people in the sample clips are made up, so their follows are kept with the samples.
+    await creatorSourceFor(personId).setFollowing(personId, isFollowed);
   } catch (error) {
     change('followed', personId, !isFollowed);
     throw error;

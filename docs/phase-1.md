@@ -1,8 +1,8 @@
 # Phase 1 plan
 
-**Last updated:** December 31, 2026
+**Last updated:** January 2, 2027
 
-Phase 1 is every screen in the mock, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
+Phase 1 is every screen in the mock, plus booking links, working on an iPhone with real data behind it. This file splits that work between Ishar, Alex and Ishaan so each of us can run several git worktrees at once, with our Claudes, without waiting on each other.
 
 - **What to build** is in [the PRD](prd.md), sections 4 to 7. **How it looks** is in [`DESIGN.md`](../DESIGN.md) and the mock. This file only says who builds what, in what order, and what each piece needs first.
 - Screen numbers such as 4.10 are page numbers in the mock's PDFs. `R` numbers are PRD requirements.
@@ -21,7 +21,7 @@ About 50 pieces of work, in three milestones. Each milestone is a usable app by 
 
 | Milestone | A tester can | Pieces |
 |---|---|---|
-| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip and watch a checked plan arrive | F1–F5, S1–S3, S5–S7, S9, S11, S17, S18, B1–B3, B5, B12, C2–C8, C11 |
+| **M1: the loop, alone** | Sign up, fill their globe from photos, swipe clips made by our builder or posted by users and creators, like them, start a trip, watch a checked plan arrive and open a partner's page to book a stop | F1–F5, S1–S3, S5–S7, S9, S11, S17–S20, B1–B3, B5, B12, B14, C2–C8, C11 |
 | **M2: with friends** | Invite friends, chat, add places from clips, vote, find friends, search, get told when a vote needs them. The builder also makes lists, guides and animated shorts, and runs every night | S4, S8, S13, S16, B4, B6, B8, B11, B13, C9, C10, C12, C13, C14 |
 | **M3: show it off and ship** | Rank where they've been, see boards, make story cards, manage privacy and their data, and install from TestFlight | S10, S12, S14, S15, B7, B9, B10 |
 
@@ -85,6 +85,8 @@ These are not code. Each needs a yes under `CLAUDE.md`.
 | D8 | The shorts builder's tools | Decided: the stack in PRD section 12. Claude writes scripts, Pixabay gives footage and music, Inworld gives the voice, FFmpeg and Remotion cut and render. Remotion is free for a company of up to three. The machine for the nightly run is still to pick, by Ishaan when C10 starts. It also runs tagging and place embeddings (C5) and travel times (C13). Until then Ishaan runs each by command on a Mac | C10's nightly run, until a server is picked and Pixabay agrees in writing to that many downloads |
 | D9 | A domain for the policy pages, community rules and removal forms. A spend | Bought: strae.network. Alex put the website on Netlify's free plan | Nothing now |
 | D10 | What someone under 18 sees of an 18+ place in their group's trip, and how they vote on it | Decided on December 27, 2026: PRD section 6.3 | S16 and B13 |
+| D11 | Who joins Viator and GetYourGuide for us and holds the logins. Free, but it creates accounts and accepts their terms, so it needs a yes | Open. All three. Viator's basic API access opens as soon as we join. GetYourGuide's API asks an app for 50,000 downloads, so its links are made with its partner tools | B14's last check, and tracked links |
+| D12 | The legal check on earning from bookings, described in the private PRD | Open. All three. Ask as early as possible, because an answer can take weeks | Tracked links only. Ordinary links can go out without it |
 
 ## Foundation
 
@@ -137,6 +139,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | S16 | M2 | A bar or club in a trip with someone under 18: name, time, pin and age label, and the three-answer vote (PRD section 6.3). Casinos and adult venues keep "This place is 18+" | The 18+ parts of `src/components/trip/`, `src/components/map/` and `src/components/chat/` | S8 merged. Screens 11.10 to 11.13 are redrawn (December 31, 2026): `Strae 11 Added screens 11.10 to 11.13.pdf` in the Drive folder under "2 Screens" | The sample trip shows each case to someone under 18, and a three-answer vote passes |
 | S17 | M1 | Real trips from photos: two current homes, past homes the import asks about, the rule for what counts as a trip, and routes and miles that start from where the person lived then (PRD section 6.5). New screens for the questions, approved by Ishar | `src/lib/photo-import/`, `src/lib/home.ts`, the home and photo steps in `src/app/(onboarding)/`, and what reads home in `src/components/home/` | S2, S3 | Made-up photos of years abroad, a term in a second city and a hiking weekend give the right trips, and Ishar's own photos do on his iPhone |
 | S18 | M1 | The reveal as a short lead-in to the plan: after the building screen a point runs the trip on the map from place to place, quickly and never at one even speed, and the plan comes up (PRD section 6.3, R38). **The film of large, hyperrealistic vehicles is paused**; what was made for it is kept in `art/reveal/`. 4.15 stays as it is | `src/components/reveal/` | S9 | The reveal passes on Ishar's iPhone, and a tap still skips it |
+| S20 | M1 | The photo pipeline: a photograph for each launch city and its landmarks, from Pixabay. It works like the shorts builder with the video steps taken out: search, a check by Gemini, a person's pick of three, then save. Fills the photo slots the app already has, so no new screens (PRD section 11, Place photos). Two pull requests: search, check and the page of three; then the migration and saving. Not in it: country photos (C12), photo posts in Reels, a nightly run | `pipeline/photos/`, and one migration that adds a public `place-photos` bucket and a `photo_source` link on `cities` and `places` | C2's search and check code, and B2's checked places. Both are merged. Saving to the real project needs its cities and places loaded, which they are | On Ishar's iPhone, one launch city and one landmark show a picked photo with its credit. Running it again changes nothing, and a photo nobody picked never shows |
 
 **What Ishar can run side by side**
 
@@ -145,7 +148,7 @@ Every piece is built against sample data and needs F1 and F3. "Needs first" list
 | During the foundation | F1 and F4. F3 once the table list is agreed | F1 is screens and tokens, F4 is build settings, F3 is `src/lib/` |
 | First round, M1 | S1, S5, S6, S7 and S11, all at once | Each owns a different route or component folder. S7 is the one that needs Mapbox from F4 |
 | Second round, M1 | S2 and S3 together, as soon as S1 merges. S9 once S7 has merged too | S2 is onboarding, S3 is Home, S9 is its own component folder. All three use the globe but none edits it |
-| Third round, M1 | S17 and S18 | S17 is the photo import, home and onboarding. S18 is the reveal's own folder |
+| Third round, M1 | S17, S18 and S20 | S17 is the photo import, home and onboarding. S18 is the reveal's own folder. S20 is in `pipeline/photos/` and touches no screen |
 | M2 | S4, S8 and S13 together | Search, the chat folder and the profile folders are separate |
 | M3 | S10, S12 and S14 together, then S15 last | S15 touches every area, so run it alone, one area at a time |
 
@@ -198,7 +201,7 @@ The shorts builder comes first. It reads places from a small saved file and writ
 | C9 | M2 | Shorts builder, lists and guides: the voice stage, word-by-word captions and the research stage (build steps 4 and 5) | The voice and research stages in `pipeline/shorts/stages/` | C2 | Captions stay in time with the voice for a whole list, and every fact in a guide opens to a page that says it |
 | C10 | M2 | Shorts builder, topic picker and nightly run on our own server (build step 7). The machine also runs C5's and C13's jobs, `npm run clean`, and deletes the working files of shorts that are done | The topic stage in `pipeline/shorts/stages/`, and the nightly job | C4, and a server (D8) | It runs for a week with nobody touching anything but the review queue |
 | C11 | M1 | Opening hours, ticket prices and typical meal prices, for places people will see. First the shared hours format, a table for OpenStreetMap hours, and those hours matched to our places with a check on each match. Then 50 places in one city completed by hand, and a reader for venues' own websites that fills what is missing, with its checks, a list of failures for a person, and the refresh (PRD rule 6 and section 12) | `pipeline/hours/` | B2. The reader also needs the rule 6 exception merged | 50 places in one city have hours with their source and a date, a wrong OpenStreetMap match is caught, and a site that is closed, blocked or unclear lands on the list for a person |
-| C12 | M2 | City research, in the background: the best months for each launch city, with a reason and a source, refreshed yearly; and a photograph for each country and launch city, suggested by an agent from photos we may use and picked by Ishaan. The contract has the fields (`BestMonths`, `photo`); the tables for best months and countries are part of this piece | `pipeline/cities/` | C9's research stage for best months. Photos need nothing more | Each launch city shows its best months with a link that says so, and no photo shows without a person's pick and its credit |
+| C12 | M2 | City research, in the background: the best months for each launch city, with a reason and a source, refreshed yearly; and a photograph for each country, suggested by an agent from photos we may use and picked by Ishaan. City and landmark photos moved to Ishar's S20, whose code this can reuse. The contract has the fields (`BestMonths`, `photo`); the tables for best months and countries are part of this piece | `pipeline/cities/` | C9's research stage for best months. Photos need nothing more | Each launch city shows its best months with a link that says so, and no photo shows without a person's pick and its credit |
 | C13 | M2 | Real walking and driving times from OSRM, replacing the estimates C8 saves in `travel_times`. A job on Ishaan's Mac, then on the nightly machine; the app never calls OSRM. Transit stays an estimate. It adds a column to `travel_times` for the line on the map | `pipeline/travel-times/` | C8 | Every walk and drive in a sample plan uses a real time, and planning still works with OSRM off |
 | C14 | M2 | Animated shorts: drawn attractions moved by our own code, in three formats, labeled "Made with AI" (PRD rule 9 and section 11). In parts: the player for drawings, researched facts, the three formats, then sending them with the right credits. The last part changes a shared shape and Reels' credits sheet, so it names Ishar and Alex. Drawings stay out of Git | `pipeline/shorts/animated/`, and its own formats in `pipeline/shorts/` | C2 and C3. The last part needs C4 | One short of each format plays in the app with its label and credits, and one with a nightlife scene never shows to someone under 18 |
 
@@ -216,6 +219,19 @@ C5, C6 and C8 start against a small file of sample places and clips in the same 
 | M2 | C9 and C10 together, C12 after C9, C13 any time after C8, and C14 any time | C9, C10 and C14 add different stages to the builder. Agree any change to `run.ts` first, because all three touch it. C12 and C13 have their own folders |
 
 If there is only time for one thing at a time in M1, the order is C2, C3, C4, C6, C8, C11, C5, C7. Fill the first 50 places of C11 by hand before C8's last check. That gets real shorts into a real feed first.
+
+## Booking links
+
+Booking links moved into Phase 1 on January 1, 2027 (PRD section 6.10). Alex said yes on January 2, to the move and to owning B14. Ishar hasn't answered yet, so S19's owner is still a suggestion.
+
+| ID | Milestone | Owner | Builds | Owns | Needs first | Done when |
+|---|---|---|---|---|---|---|
+| B14 | M1 | Alex (agreed) | The tables for partner matches and taps, in the `finance` schema; the job that suggests which tour belongs to which place, for a person to check; the daily refresh of links and "from" prices; `booking-links`, which refuses anyone under 18; the two switches in config; a database test that ranking and the planner can't read any of it. The contract change for links is its own small pull request first | `supabase/functions/booking-links/`, `pipeline/booking/`, `src/lib/data/booking.ts`, a new migration in `supabase/migrations/` | B2. D11 for real links | A checked match returns its link and "from" price to an adult and nothing to a 17-year-old, and a tap is saved |
+| S19 | M1 | Ishar (suggested) | The booking button on a stop and on a place page, with the partner's name, the "from" price and when it was checked, and the commission line. The mock doesn't draw it, so Ishar designs it first. It must not make the plan read as a booking site (`DESIGN.md`) | `src/components/booking/`, and one line each in the stop sheet and the place page | S4, S7, and B14's contract change | On an iPhone, a sample stop opens the partner's page; an under-18 account sees no button and no gap |
+
+- **They don't hold up M1.** Both sit behind a switch. If they aren't ready when the rest of M1 is, M1 goes out with links off and they follow.
+- **Links earn nothing until D11, D12 and the list in PRD section 18 are done.** Until then they are ordinary links to the same page.
+- **C8 doesn't change.** The planner never knows which places have a link.
 
 ## What each of us needs from the others
 
@@ -243,7 +259,8 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X18 | The upload terms and both removal forms | Alex: B12 | Ishaan: turning uploads on for testers, after C4 and C7 | Hard for turning uploads on, soft for building them | Build and test uploads between the three of us |
 | X19 | The "Hours not confirmed" mark on a stop: a field in the contract, and how it looks | Ishar: F3, S9 | Ishaan: C8 | Soft | C8 returns it, and the screen ignores it until S9 shows it |
 | X20 | What the contract needs that the database doesn't have yet, listed by owner in [the table list](tables.md#what-the-contract-still-needs) | Alex and Ishaan | Ishar: the screens that show it | Soft | Sample data |
-| X21 | Best months and country photos | Ishaan: C12 | Ishar: S4, S10. Ishaan: C8 reads the months | Soft | The page leaves them out when they are empty |
+| X21 | Best months and country photos. City and landmark photos are Ishar's own S20 | Ishaan: C12 | Ishar: S4, S10. Ishaan: C8 reads the months | Soft | The page leaves them out when they are empty |
+| X22 | The shape of a booking link in the contract | B14 (Alex) | S19 (Ishar, suggested) | Hard | In the contract since January 2, with sample links: `src/lib/data/booking.ts` |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 
@@ -265,6 +282,8 @@ Inside M3, things go in this order, first at the top:
 
 Never cut: sign-up with the age check, the privacy defaults, report, block and delete account, the plan validator, a person's approval of every short, and the two tests in `CLAUDE.md`.
 
+Booking links (B14, S19) can slip past M1 without holding it, but they stay in Phase 1.
+
 ## Checking in
 
 - **Start of a session:** read `docs/now.md`. Under your name, list the pieces you have open by ID.
@@ -285,4 +304,5 @@ Never cut: sign-up with the age check, the privacy defaults, report, block and d
 | A native package forces a new build on everyone mid-week | A pull request adds one | Batch them: F1, F4 and F5 install what we know we need |
 | Apple rejects the TestFlight build | A rejection in B10 | Fix what it names. The usual causes are report, block, deletion and policy links, which S14, B9 and B10 cover |
 | The ten launch areas spread the clips too thin | Any area has under about 30 live clips while others have plenty | Fill the areas in order, a few at a time, and show an area in the app only when it is full enough |
+| A partner turns us down or is slow | No answer two weeks after applying | Keep ordinary links, and go out with the other partner alone |
 | Costs run past what we expect | A bill or alert we did not plan for | Spending alerts on every paid account when it is created; the builder's own cap per short and per month |

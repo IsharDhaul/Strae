@@ -14,6 +14,7 @@ import { copyLink, shareLink } from '@/components/clip/share';
 import { Toast, useToast } from '@/components/clip/toast';
 import { useLoaded } from '@/components/clip/use-loaded';
 import { countParts, failureWords, reasonOf, sinceMonth } from '@/components/clip/words';
+import { creatorSourceFor } from '@/components/friends/creator-source';
 import { Button } from '@/components/ui/button';
 import { NavButton } from '@/components/ui/nav-button';
 import { PressScale } from '@/components/ui/press-scale';
@@ -23,7 +24,6 @@ import { BackButton, TopBar } from '@/components/ui/top-bar';
 import { colors } from '@/constants/colors';
 import { radius, screenMargin, size, space } from '@/constants/layout';
 import { getFeed } from '@/lib/data/feed';
-import { getCreator, getCreatorLink } from '@/lib/data/friends';
 import type { Creator } from '@/lib/shapes';
 
 export default function CreatorScreen() {
@@ -31,10 +31,13 @@ export default function CreatorScreen() {
   const { width } = useWindowDimensions();
   const { toast, showToast } = useToast();
   const [menu, setMenu] = useState<'closed' | 'open' | 'leaving'>('closed');
+  // Made-up for the people in the sample clips, and friends.ts for anyone real.
+  const source = creatorSourceFor(personId);
+  const getCreatorLink = source.getLink;
   const load = useCallback(async () => {
-    const [creator, clips] = await Promise.all([getCreator(personId), getFeed({ kind: 'creator', personId })]);
+    const [creator, clips] = await Promise.all([source.getCreator(personId), getFeed({ kind: 'creator', personId })]);
     return { creator, clips: clips.items, nextCursor: clips.nextCursor };
-  }, [personId]);
+  }, [source, personId]);
   const { data, error, retry, setData } = useLoaded(load);
   const [copyAfterMenu, setCopyAfterMenu] = useState(false);
 
