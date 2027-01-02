@@ -1143,12 +1143,14 @@ export type Database = {
           hours_checked_on: string | null;
           hours_source: string | null;
           id: string;
+          is_adult_venue: boolean;
           is_closed: boolean;
           kind: Database["public"]["Enums"]["place_kind"];
           latitude: number;
           location: unknown;
           longitude: number;
           mapbox_id: string | null;
+          minimum_age: number | null;
           name: string;
           neighborhood: string | null;
           overture_id: string | null;
@@ -1175,12 +1177,14 @@ export type Database = {
           hours_checked_on?: string | null;
           hours_source?: string | null;
           id?: string;
+          is_adult_venue?: boolean;
           is_closed?: boolean;
           kind: Database["public"]["Enums"]["place_kind"];
           latitude: number;
           location?: never;
           longitude: number;
           mapbox_id?: string | null;
+          minimum_age?: number | null;
           name: string;
           neighborhood?: string | null;
           overture_id?: string | null;
@@ -1206,12 +1210,14 @@ export type Database = {
           hours_checked_on?: string | null;
           hours_source?: string | null;
           id?: string;
+          is_adult_venue?: boolean;
           is_closed?: boolean;
           kind?: Database["public"]["Enums"]["place_kind"];
           latitude?: number;
           location?: never;
           longitude?: number;
           mapbox_id?: string | null;
+          minimum_age?: number | null;
           name?: string;
           neighborhood?: string | null;
           overture_id?: string | null;
@@ -2863,6 +2869,7 @@ export type Database = {
       get_hidden_trip_likes: {
         Args: { trip_id: string };
         Returns: {
+          bar_id: string;
           liked_by: string[];
         }[];
       };
@@ -2896,6 +2903,17 @@ export type Database = {
           footage: Json;
           has_ai_voice: boolean;
           music: string;
+        }[];
+      };
+      get_trip_bars: {
+        Args: { trip_id: string };
+        Returns: {
+          city_id: number;
+          id: string;
+          latitude: number;
+          longitude: number;
+          minimum_age: number;
+          name: string;
         }[];
       };
       get_trip_invite: {
@@ -3052,7 +3070,7 @@ export type Database = {
         | "fun"
         | "shopping";
       plan_trigger: "new" | "edit";
-      poll_answer: "yes" | "no";
+      poll_answer: "yes" | "yes-without-me" | "no";
       poll_kind: "add" | "remove" | "swap";
       poll_result: "placed" | "kept-as-idea" | "no-room" | "removed" | "left-as-is";
       poll_status: "open" | "passed" | "failed";
@@ -3246,7 +3264,7 @@ export const Constants = {
         "shopping",
       ],
       plan_trigger: ["new", "edit"],
-      poll_answer: ["yes", "no"],
+      poll_answer: ["yes", "yes-without-me", "no"],
       poll_kind: ["add", "remove", "swap"],
       poll_result: ["placed", "kept-as-idea", "no-room", "removed", "left-as-is"],
       poll_status: ["open", "passed", "failed"],

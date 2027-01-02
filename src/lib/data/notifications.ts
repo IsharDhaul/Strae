@@ -3,7 +3,7 @@
 
 import { ask, myId } from '../request';
 import { PERSON, toPersonOrNull } from '../rows';
-import type { AppNotification, NotificationSettings, NotificationTarget, Page } from '../shapes';
+import type { Answer, AppNotification, NotificationSettings, NotificationTarget, Page } from '../shapes';
 import { supabase } from '../supabase';
 
 const PAGE = 50;
@@ -100,7 +100,7 @@ type LineRow = {
     id: string;
     status: 'open' | 'passed' | 'failed';
     closes_at: string;
-    answers: { user_id: string; answer: 'yes' | 'no' }[];
+    answers: { user_id: string; answer: Answer }[];
   } | null;
 };
 
