@@ -1,7 +1,6 @@
 // Story cards already made, and the trips one can be made for. The image itself is made and kept
 // on the phone.
 
-import type { Database } from '../database-types';
 import { stillAheadFrom } from '../dates';
 import { ask, myId } from '../request';
 import type { CardNumber, CardStyle, CardTrips, StoryCard } from '../shapes';
@@ -40,18 +39,12 @@ export async function saveCard(
   showsStartingCity: boolean,
 ): Promise<StoryCard> {
   const card = { user_id: await myId(), past_trip_id: pastTripId, style, shows, shows_starting_city: showsStartingCity };
-  // The generated types still have the table as it was before 20270102030000_more_story_cards.sql,
-  // and regenerating them needs Docker. Take this out once `npm run db:types` has been run.
-  const known = card as typeof card & { past_trip_id: string; style: KnownStyle; shows: KnownNumber[] };
-  return toCard(await ask(supabase.from('story_cards').insert(known).select(CARD).single()));
+  return toCard(await ask(supabase.from('story_cards').insert(card).select(CARD).single()));
 }
 
 export async function removeCard(cardId: string): Promise<void> {
   await ask(supabase.from('story_cards').delete().eq('id', cardId));
 }
-
-type KnownStyle = Database['public']['Enums']['card_style'];
-type KnownNumber = Database['public']['Enums']['card_number'];
 
 type CardRow = {
   id: string;
