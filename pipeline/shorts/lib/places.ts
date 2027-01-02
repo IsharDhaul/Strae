@@ -14,7 +14,7 @@ export type SavedPlaces = { release: string; area: Area; places: Place[] };
 export type PlaceChoice = { id: string; name: string };
 
 // Stock footage must never be shown as a specific restaurant, shop or hotel (PRD section 11).
-const sightKinds: ReadonlySet<Kind> = new Set<Kind>(['sight', 'culture', 'worship', 'outdoors', 'fun']);
+export const sightKinds: ReadonlySet<Kind> = new Set<Kind>(['sight', 'culture', 'worship', 'outdoors', 'fun']);
 const smallWords = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'from', 'in', 'near', 'of', 'on', 'over', 'the', 'to', 'with']);
 
 /** The saved places for a city. `areaId` says which file, for when the area has another name than the city. */

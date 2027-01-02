@@ -190,6 +190,7 @@ The two search indexes take about 43 MB with every city and place we have now.
 - **`add_past_trips`** and **`replace_past_trip`** save a trip with all its cities, or nothing. They take only what may leave the phone: a name, a month, cities and days.
 - **`add_finished_trips`** puts your Strae trips that have ended on your globe, once each. The app calls it when it opens the globe. One you remove does not come back.
 - **Profile photos** are files in the `profile-photos` bucket (Supabase's file storage), each in a folder named after its owner. Only the owner can add, list or delete them. Anyone with a photo's address can open it, but only people allowed to find that person are given the address. The phone takes out the place, date and other hidden details first.
+- **Photos of cities and sights** are files in the public `place-photos` bucket. Only our pipeline can add, change, delete or list them. `photo_source` on `cities` and `places` is the page a photo came from, kept as proof and not shown in the app.
 - **`start_code_request`** decides whether a phone code may be texted, before it costs anything. There are limits per number, per network address and overall, each hour and each day. The numbers are private, in `config`. If they are missing, nothing is sent. Phone numbers and addresses are scrambled, and deleted after 30 days.
 - **`record_city_visit`** saves the city an adult opened the app in, away from home. The phone never calls it near home. It is told only whether someone came from their main city, not which one. Friends see none of a journey's cities until 31 days after the last time the app was opened on it. During a Strae trip it saves nothing, because the trip counts its own miles.
 - **Miles** between cities are worked out here, in a straight line, from the city list. Home is never involved. A Strae trip records only its destination city for now, not each city its plan passed through.
@@ -244,6 +245,5 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 | `buildPlan`, moving and removing stops, placing a voted stop, adding places to a planned solo trip, and swap votes | Plans | Ishaan: C8 |
 | "Hours not confirmed" on a stop, worked out from the place's hours | Plans | Ishaan: C8, C11 |
 | Best months for a city, and a photo for each country | Place pages, Been | Ishaan: C12 |
-| Where a city's or place's photo came from (`photo_source`), and the `place-photos` bucket. The photo and its credit already have columns | Kept as proof, not shown | Ishar: S20 |
 
 Two things the server must leave out for a reader under 18: a nightlife place, which the contract shows as "This place is 18+", and its name in any text beside it, such as why a stop is in the plan.

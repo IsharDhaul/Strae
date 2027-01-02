@@ -251,12 +251,25 @@ npm run photos -- --city "Lisbon, Portugal" --landmark "Belém Tower"
 
 It needs `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo, and no FFmpeg or saved places. It prints the city it understood, so check the country. If it is the wrong one, add the country as above.
 
-Everything goes in `photos/work/<place>/`, which git ignores. Nothing here reaches the database.
+Everything goes in `photos/work/<place>/`, which git ignores. This command never touches the database.
 
 - **Search:** upright photos first, and wide ones only if those don't give three. Photos marked as AI-made or "no AI training" are left out, and so are ones whose text names another place. Pixabay doesn't document those marks for photos. If a photo has no mark about training, it is left out too. Each run says how many were.
 - **Check:** the footage check's questions, reworded for one photo. The picture itself has to confirm a landmark. For a city, the picture or its text has to prove the city. It stops at three that pass, or after 12 photos. At 6 Gemini calls a minute that is about two minutes. The calls count toward the same 400 a day as the shorts.
 - **Hidden details:** who took a photo, where and with what is taken out of the file before Gemini gets it.
 - If a run stops, run it again. Searches are kept for 24 hours and Gemini's answers for good.
+
+**To save the one you picked,** use the command the run printed, with the number above the photo:
+
+```sh
+npm run save-photo -- lisbon-pt-belem-tower 2            # the private database
+npm run save-photo -- lisbon-pt-belem-tower 2 --real     # the real one
+```
+
+- It also needs `EXPO_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env`, and the cities and places in that database (`npm run load`).
+- It puts our own copy in the `place-photos` bucket, and the address, the credit and the link to its page on the city or the sight. Running it again changes nothing.
+- A landmark has to have the name our database has. If none fits, or several do, nothing is saved, and it lists the closest ones with an `--id` to add. It only looks at sights, never at a restaurant, hotel, shop, bar or club.
+- Picking another number later replaces the photo on the place. The older file stays in the bucket, but nothing points to it.
+- **The address says which database it is in.** A photo saved to a private copy shows only in an app that can reach that copy.
 
 `photos/fixtures/pixabay-photos.json` is written by hand from Pixabay's documentation, with the two AI marks its video answers have. Replace it with a real answer once someone has run this with a key.
 

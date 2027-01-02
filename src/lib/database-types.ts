@@ -181,6 +181,7 @@ export type Database = {
           longitude: number;
           name: string;
           photo_credit: string | null;
+          photo_source: string | null;
           photo_url: string | null;
           region: string | null;
         };
@@ -193,6 +194,7 @@ export type Database = {
           longitude: number;
           name: string;
           photo_credit?: string | null;
+          photo_source?: string | null;
           photo_url?: string | null;
           region?: string | null;
         };
@@ -204,6 +206,7 @@ export type Database = {
           longitude?: number;
           name?: string;
           photo_credit?: string | null;
+          photo_source?: string | null;
           photo_url?: string | null;
           region?: string | null;
         };
@@ -1155,6 +1158,7 @@ export type Database = {
           neighborhood: string | null;
           overture_id: string | null;
           photo_credit: string | null;
+          photo_source: string | null;
           photo_url: string | null;
           source_updated_at: string | null;
           sources: string[];
@@ -1189,6 +1193,7 @@ export type Database = {
           neighborhood?: string | null;
           overture_id?: string | null;
           photo_credit?: string | null;
+          photo_source?: string | null;
           photo_url?: string | null;
           source_updated_at?: string | null;
           sources?: string[];
@@ -1222,6 +1227,7 @@ export type Database = {
           neighborhood?: string | null;
           overture_id?: string | null;
           photo_credit?: string | null;
+          photo_source?: string | null;
           photo_url?: string | null;
           source_updated_at?: string | null;
           sources?: string[];
