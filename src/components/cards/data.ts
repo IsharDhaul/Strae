@@ -16,7 +16,6 @@ import { getCardTrips, saveCard } from '@/lib/data/cards';
 import { getGlobe, getMainCity } from '@/lib/data/globe';
 import { getTrip, getWantToGo } from '@/lib/data/trips';
 import { getHomes, getStartedFrom } from '@/lib/home';
-import { homesAt, isNearAny, mainCityOf, startOf } from '@/lib/homes';
 import {
   DataError,
   type Account,
@@ -30,7 +29,8 @@ import {
   type PastTrip,
 } from '@/lib/shapes';
 
-import { PHOTOS_ON_SHEET, type Design } from './designs';
+import type { Design } from './designs';
+import { tripFactsFrom } from './facts';
 import type { RouteCity } from './route';
 
 /**
@@ -148,46 +148,7 @@ async function loadTripFacts(trip: PastTrip, accountId: string): Promise<TripFac
     trip.tripId ? orNothing(getTrip(trip.tripId), 'The trip’s group could not be read') : null,
   ]);
   const found = trip.month && (await maySeePhotos()) ? await orNothing(findPhotos(trip, homes), 'The trip’s photos could not be read') : null;
-  const cities = trip.stops.flatMap(({ city }) => (found?.get(city.id) ? [found.get(city.id)!] : []));
-  const uris = cities.flatMap((city) => city.uris);
-
-  const first = trip.stops[0]?.city;
-  // Nothing within 50 miles of a home they had then is a trip away, so there is no way there to show.
-  const home = homes && mainCity && first && !isNearAny(homesAt(homes, trip.month), first)
-    ? mainCityOf(homes, mainCity, startOf(homes, started ?? { trips: {}, days: {} }, trip.id, trip.month))
-    : null;
-
-  const sheet = spread(uris, PHOTOS_ON_SHEET);
-  // The one they picked for the trip, or else the one Trips shows for it.
-  const most = [...cities].sort((a, b) => b.uris.length - a.uris.length)[0];
-  const picked = chosen ?? most?.uris[Math.floor(most.uris.length / 2)] ?? null;
-  let favourite: number | null = null;
-  if (picked !== null && sheet.length === PHOTOS_ON_SHEET) {
-    favourite = sheet.indexOf(picked);
-    if (favourite === -1) {
-      favourite = 2;
-      sheet[favourite] = picked;
-    }
-  }
-
-  const members = planned?.members.length ?? null;
-  return {
-    trip,
-    start: home && { name: home.name, latitude: home.latitude, longitude: home.longitude },
-    dates: cities.length > 0 ? { from: cities.map((city) => city.from).sort()[0], to: cities.map((city) => city.to).sort().at(-1)! } : null,
-    friends: members === null ? null : members - 1,
-    decidedBy: members !== null && members > 1 ? 'group-vote' : 'you',
-    photoCount: found ? uris.length : null,
-    photos: sheet,
-    favourite,
-    cover: picked ?? first?.photo?.url ?? null,
-    bestDay: null,
-    plan: null,
-    // Only cities have scores so far, so a trip's cities stand in for its places.
-    places: trip.stops
-      .flatMap(({ city, score }) => (score === null ? [] : [{ name: city.name, city: city.country, score, picture: city.photo?.url ?? null }]))
-      .sort((a, b) => b.score - a.score),
-  };
+  return tripFactsFrom(trip, { homes, mainCity, started, chosen, members: planned?.members.length ?? null, found });
 }
 
 async function loadInviteFacts(tripId: string): Promise<InviteFacts> {
@@ -200,12 +161,6 @@ async function loadInviteFacts(tripId: string): Promise<InviteFacts> {
     joinCode: null,
     cover: trip.destination.photo?.url ?? null,
   };
-}
-
-/** `count` of them, evenly through the list, so a sheet covers the whole trip. */
-export function spread<T>(all: readonly T[], count: number): T[] {
-  if (all.length <= count) return [...all];
-  return Array.from({ length: count }, (_, index) => all[Math.round((index * (all.length - 1)) / (count - 1))]);
 }
 
 async function maySeePhotos(): Promise<boolean> {
