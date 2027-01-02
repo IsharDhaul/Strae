@@ -37,18 +37,18 @@ Every migration up to `20270102020000` is in it. After adding one there, check t
 
 ## Switching on clips
 
-Step 1 is done, and nothing after it. In this order:
+Steps 1 to 4 are done, and were tested with a short sent from a Mac. Step 5 is done for one reviewer, and nobody may post yet. In this order:
 
 1. **Migrations: done.** They were `20261230000000_uploads.sql`, `20261231000000_delete_uploads.sql`, `20261231010000_review_clips.sql` and `20261231020000_shown_words.sql`. The review one stops the app from reading `clips.reviewed_by`, so a phone with code from before pull request 112 fails on the count of clips under Your data. Pulling `main` fixes it.
-2. **Secrets.** In Supabase, under Edge Functions, Secrets, add `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY` and `MUX_PRIVATE_KEY`. All have to come from the same Mux environment. None of them goes in this repo or in a chat.
-3. **Functions.** `npm run db -- functions deploy video-webhook create-upload play-clip delete-upload review-clip`. Name them, or it deploys every function we have. Never add `--no-verify-jwt`: `config.jsonc` takes the login check off `video-webhook` alone. Afterwards, check in the dashboard that the other four still verify it.
-4. **The webhook.** In Mux, in that same environment, add a webhook to `https://<project>.supabase.co/functions/v1/video-webhook`. Put the signing secret Mux then shows in Supabase as `MUX_WEBHOOK_SECRET`. It is not the one `mux webhooks listen` prints. Until it is there, `video-webhook` answers with an error.
+2. **Secrets: done.** In Supabase, under Edge Functions, Secrets, add `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY` and `MUX_PRIVATE_KEY`. All have to come from the same Mux environment. None of them goes in this repo or in a chat.
+3. **Functions: done.** `npm run db -- functions deploy video-webhook create-upload play-clip delete-upload review-clip`. Name them, or it deploys every function we have. Never add `--no-verify-jwt`: `config.jsonc` takes the login check off `video-webhook` alone. Afterwards, check in the dashboard that the other four still verify it.
+4. **The webhook: done.** In Mux, in that same environment, add a webhook to `https://<project>.supabase.co/functions/v1/video-webhook`. Put the signing secret Mux then shows in Supabase as `MUX_WEBHOOK_SECRET`. It is not the one `mux webhooks listen` prints. Until it is there, `video-webhook` answers with an error.
 5. **Who may post.** In the `config` table, add a row with the key `uploader_ids` and a list of user IDs as its value: `["<user ID>"]`. Until it is there, nobody can post. The people who review clips go in a second row, `reviewer_ids`, in the same way. They have to be 18 or older.
-6. **First test.** On a real iPhone, post a clip from an account on the list. Its row in `clips` should go to `in-review` within a minute or two. Open `strae://clip-test?id=<clip ID>` in a development build and watch it. Then, with `.env` pointing at the real project, run `npm run clean -- --real` in `pipeline/`. It only lists, and shouldn't list that clip.
+6. **First test of posting.** This waits for phone codes, because posting needs a confirmed phone number. On a real iPhone, post a clip from an account on the list. Its row in `clips` should go to `in-review` within a minute or two. The test screen shows only live clips, so approve it first, which needs the real upload terms (B12). Then open `strae://clip-test?id=<clip ID>` in a development build and watch it. Then, with `.env` pointing at the real project, run `npm run clean -- --real` in `pipeline/`. It only lists, and shouldn't list that clip.
 
 ## Switching on the review page
 
-After all of "Switching on clips". The page itself is never deployed: each reviewer runs it on their own Mac.
+Done for Ishaan, and its first test passed. Each new reviewer needs steps 3 to 5. The page itself is never deployed: each reviewer runs it on their own Mac.
 
 1. **Check the database.** `20261231020000_shown_words.sql` has to be in it, or `npm run send` fails and the page can't show a short's words.
 2. **Check the function.** `review-clip` has to be deployed, with its login check on.
