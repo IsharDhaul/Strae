@@ -255,7 +255,7 @@ async function look(context: StageContext, tries: Tries, file: string, seconds: 
 type Asking = { context: StageContext; tries: Tries; seconds: number; folder: string };
 
 /** Every answer is saved, so a run that stops at a limit doesn't ask the same thing again. */
-async function askOnce<T>(
+export async function askOnce<T>(
   { context, tries, seconds, folder }: Asking,
   name: string,
   shape: z.ZodType<T>,

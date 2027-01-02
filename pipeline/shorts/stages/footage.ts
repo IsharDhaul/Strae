@@ -98,18 +98,18 @@ async function downloadAll(context: StageContext, tries: Tries, clips: FoundClip
  * count there, or any clip of the city would pass. Then clips that name the place or the city come
  * first, because a tall clip of the wrong city is no use. Then tall ones, then the closest match.
  */
-export function rankClips(clips: FoundClip[], query: string, names: { place: string | null; city: string }): FoundClip[] {
+export function rankClips<T extends { about: string; file: { width: number; height: number } }>(clips: T[], query: string, names: { place: string | null; city: string }): T[] {
   const cityWords = wordsOf(names.city);
   const allWords = wordsOf(query);
   const ownWords = allWords.filter((word) => !cityWords.includes(word));
   const queryWords = ownWords.length > 0 ? ownWords : allWords;
   // One shared word, such as "bridge", says too little.
   const needed = Math.max(Math.min(2, queryWords.length), Math.ceil(queryWords.length / 2));
-  const matches = ({ about }: FoundClip) => {
+  const matches = ({ about }: T) => {
     const words = new Set(wordsOf(about));
     return queryWords.filter((word) => words.has(word)).length;
   };
-  const score = (clip: FoundClip) => {
+  const score = (clip: T) => {
     const { place, city } = names;
     const isTall = clip.file.height > clip.file.width;
     return Number(place !== null && namesIt(clip.about, place)) * 4 + Number(namesIt(clip.about, city)) * 2 + Number(isTall);
