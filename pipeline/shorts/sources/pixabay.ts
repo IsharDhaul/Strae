@@ -41,14 +41,10 @@ const Answer = z.object({
 });
 type Hit = z.infer<typeof Answer>['hits'][number];
 
-type Search = { env: NodeJS.ProcessEnv; fetch: typeof fetch; cacheFolder: string; now: Date };
+export type Search = { env: NodeJS.ProcessEnv; fetch: typeof fetch; cacheFolder: string; now: Date };
 
 /** Real footage sharp enough to fill a phone screen, in Pixabay's own order. */
 export async function searchPixabay(query: string, search: Search): Promise<FoundClip[]> {
-  return (await savedOrNew(query, search)).hits.flatMap((hit) => toClip(hit) ?? []);
-}
-
-async function savedOrNew(query: string, { env, fetch, cacheFolder, now }: Search): Promise<z.infer<typeof Answer>> {
   const params = new URLSearchParams({
     q: query,
     video_type: 'film',
@@ -56,6 +52,11 @@ async function savedOrNew(query: string, { env, fetch, cacheFolder, now }: Searc
     min_height: String(video.height),
     per_page: String(footage.resultsPerSearch),
   });
+  return (await savedOrNew(SEARCH_ADDRESS, params, Answer, search)).hits.flatMap((hit) => toClip(hit) ?? []);
+}
+
+/** One search of Pixabay, or its saved answer. The photo builder in pipeline/photos/ uses it too. */
+export async function savedOrNew<T>(searchAddress: string, params: URLSearchParams, shape: z.ZodType<T>, { env, fetch, cacheFolder, now }: Search): Promise<T> {
   // Named after the search without the key.
   const file = join(cacheFolder, `pixabay-${createHash('sha256').update(params.toString()).digest('hex').slice(0, 24)}.json`);
   if (fileExists(file)) {
@@ -63,7 +64,7 @@ async function savedOrNew(query: string, { env, fetch, cacheFolder, now }: Searc
     const age = now.getTime() - new Date(saved.savedAt).getTime();
     if (age >= 0 && age < footage.keepSearchHours * 3_600_000) {
       // One saved before this code changed may not fit any more. Then it is asked again.
-      const parsed = Answer.safeParse(saved.answer);
+      const parsed = shape.safeParse(saved.answer);
       if (parsed.success) return parsed.data;
     }
   }
@@ -71,7 +72,7 @@ async function savedOrNew(query: string, { env, fetch, cacheFolder, now }: Searc
   const key = readSetting(env, 'PIXABAY_API_KEY');
   let answer: unknown;
   try {
-    const response = await fetch(`${SEARCH_ADDRESS}?${params}&key=${encodeURIComponent(key)}`, {
+    const response = await fetch(`${searchAddress}?${params}&key=${encodeURIComponent(key)}`, {
       signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) throw new ServiceError('Pixabay', response.status);
@@ -80,10 +81,10 @@ async function savedOrNew(query: string, { env, fetch, cacheFolder, now }: Searc
     // The original error could hold the address, and so the key.
     throw error instanceof ServiceError ? error : new ServiceError('Pixabay', undefined);
   }
-  const parsed = Answer.safeParse(answer);
+  const parsed = shape.safeParse(answer);
   if (!parsed.success) throw new ShortsError("Pixabay's answer has changed shape, so sources/pixabay.ts needs an update.");
   mkdirSync(cacheFolder, { recursive: true });
-  saveJson(file, { query, savedAt: now.toISOString(), answer });
+  saveJson(file, { query: params.get('q'), savedAt: now.toISOString(), answer });
   return parsed.data;
 }
 

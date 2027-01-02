@@ -1,0 +1,124 @@
+{
+  "total": 10,
+  "totalHits": 10,
+  "hits": [
+    {
+      "id": 1,
+      "pageURL": "https://pixabay.com/photos/id-1/",
+      "type": "photo",
+      "tags": "Belém Tower, Lisbon, Portugal, landmark",
+      "largeImageURL": "https://pixabay.com/get/1_1280.jpg",
+      "imageWidth": 3000,
+      "imageHeight": 4500,
+      "user": "Sample Author 1",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 2,
+      "pageURL": "https://pixabay.com/photos/id-2/",
+      "type": "photo",
+      "tags": "Lisbon, tram, street, Portugal",
+      "largeImageURL": "https://pixabay.com/get/2_1280.jpg",
+      "imageWidth": 3000,
+      "imageHeight": 4500,
+      "user": "Sample Author 2",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 3,
+      "pageURL": "https://pixabay.com/photos/id-3/",
+      "type": "photo",
+      "tags": "Belém Tower, river, Lisbon",
+      "largeImageURL": "https://pixabay.com/get/3_1280.jpg",
+      "imageWidth": 2000,
+      "imageHeight": 3000,
+      "user": "Sample <b>Author</b> 3",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 4,
+      "pageURL": "https://pixabay.com/photos/id-4/",
+      "type": "photo",
+      "tags": "Belém Tower, sunset, Lisbon",
+      "largeImageURL": "https://pixabay.com/get/4_1280.jpg",
+      "imageWidth": 2400,
+      "imageHeight": 3600,
+      "user": "Sample Author 4",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 5,
+      "pageURL": "https://pixabay.com/photos/id-5/",
+      "type": "photo",
+      "tags": "Belém Tower, Lisbon, night",
+      "largeImageURL": "https://pixabay.com/get/5_1280.jpg",
+      "imageWidth": 2400,
+      "imageHeight": 3600,
+      "user": "Sample Author 5",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 6,
+      "pageURL": "https://pixabay.com/photos/id-6/",
+      "type": "photo",
+      "tags": "Lisbon, Belém Tower, AI",
+      "largeImageURL": "https://pixabay.com/get/6_1280.jpg",
+      "imageWidth": 3000,
+      "imageHeight": 4500,
+      "user": "Sample Author 6",
+      "noAiTraining": false,
+      "isAiGenerated": true
+    },
+    {
+      "id": 7,
+      "pageURL": "https://pixabay.com/photos/id-7/",
+      "type": "photo",
+      "tags": "Lisbon, Belém Tower",
+      "largeImageURL": "https://pixabay.com/get/7_1280.jpg",
+      "imageWidth": 3000,
+      "imageHeight": 4500,
+      "user": "Sample Author 7",
+      "noAiTraining": true,
+      "isAiGenerated": false
+    },
+    {
+      "id": 8,
+      "pageURL": "https://pixabay.com/photos/id-8/",
+      "type": "photo",
+      "tags": "Tower, bridge, London, England",
+      "largeImageURL": "https://pixabay.com/get/8_1280.jpg",
+      "imageWidth": 3000,
+      "imageHeight": 4500,
+      "user": "Sample Author 8",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 9,
+      "pageURL": "https://pixabay.com/photos/id-9/",
+      "type": "photo",
+      "tags": "Lisbon, Belém Tower, small",
+      "largeImageURL": "https://pixabay.com/get/9_1280.jpg",
+      "imageWidth": 600,
+      "imageHeight": 900,
+      "user": "Sample Author 9",
+      "noAiTraining": false,
+      "isAiGenerated": false
+    },
+    {
+      "id": 10,
+      "pageURL": "https://pixabay.com/photos/id-10/",
+      "type": "photo",
+      "tags": "Lisbon, Belém Tower",
+      "largeImageURL": "https://pixabay.com/get/10_1280.jpg",
+      "imageWidth": 3000,
+      "imageHeight": 4500,
+      "user": "Sample Author 10"
+    }
+  ]
+}

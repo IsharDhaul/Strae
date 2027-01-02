@@ -240,6 +240,26 @@ mux webhooks listen --forward-to http://127.0.0.1:54321/functions/v1/video-webho
 
 **If a clip was rejected or removed,** its short can't be sent again, even if you render it again. Make a new short.
 
+## Place photos
+
+This finds a photograph for a city or one of its landmarks ([PRD section 11, Place photos](../docs/prd.md)). It searches Pixabay, asks Gemini to check what it finds, and makes a page on your computer with the best three. A person picks one, or none.
+
+```sh
+npm run photos -- --city "Lisbon"
+npm run photos -- --city "Lisbon, Portugal" --landmark "Belém Tower"
+```
+
+It needs `PIXABAY_API_KEY`, `GEMINI_API_KEY` and `SHORTS_MAX_USD_PER_SHORT` in the `.env` file at the top of the repo, and no FFmpeg or saved places. It prints the city it understood, so check the country. If it is the wrong one, add the country as above.
+
+Everything goes in `photos/work/<place>/`, which git ignores. Nothing here reaches the database.
+
+- **Search:** upright photos first, and wide ones only if those don't give three. Photos marked as AI-made or "no AI training" are left out, and so are ones whose text names another place. Pixabay doesn't document those marks for photos. If a photo has no mark about training, it is left out too. Each run says how many were.
+- **Check:** the footage check's questions, reworded for one photo. The picture itself has to confirm a landmark. For a city, the picture or its text has to prove the city. It stops at three that pass, or after 12 photos. At 6 Gemini calls a minute that is about two minutes. The calls count toward the same 400 a day as the shorts.
+- **Hidden details:** who took a photo, where and with what is taken out of the file before Gemini gets it.
+- If a run stops, run it again. Searches are kept for 24 hours and Gemini's answers for good.
+
+`photos/fixtures/pixabay-photos.json` is written by hand from Pixabay's documentation, with the two AI marks its video answers have. Replace it with a real answer once someone has run this with a key.
+
 ## Reviewing clips
 
 Nothing goes live until a person approves it here.

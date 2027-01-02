@@ -7,20 +7,20 @@ import { footage } from '../config.ts';
 import { ClipUnavailable, ServiceError, ShortsError } from './errors.ts';
 import { fileExists } from './files.ts';
 
-/** Saves one video. It gets its real name only once it is whole, so a broken download is never used. */
-export async function downloadVideo(service: string, address: string, file: string, get: typeof fetch): Promise<void> {
+/** Saves one video, or one photo for pipeline/photos/. It gets its real name only once it is whole, so a broken download is never used. */
+export async function downloadVideo(service: string, address: string, file: string, get: typeof fetch, kind: { name: string; type: string } = { name: 'video', type: 'video/' }): Promise<void> {
   if (fileExists(file)) return;
   const unfinished = `${file}.part`;
   let received = 0;
   try {
     const response = await get(address, { signal: AbortSignal.timeout(300_000) });
-    if ([403, 404, 410].includes(response.status)) throw new ClipUnavailable(`${service} no longer has this video`);
+    if ([403, 404, 410].includes(response.status)) throw new ClipUnavailable(`${service} no longer has this ${kind.name}`);
     if (!response.ok || !response.body) throw new ServiceError(service, response.status);
-    if (!response.headers.get('content-type')?.startsWith('video/')) throw new ClipUnavailable(`${service} sent something that is not a video`);
+    if (!response.headers.get('content-type')?.startsWith(kind.type)) throw new ClipUnavailable(`${service} sent something that is not a ${kind.name}`);
     const count = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         received += chunk.length;
-        done(received > footage.maxBytes ? new ClipUnavailable(`${service} sent a video that is too big`) : null, chunk);
+        done(received > footage.maxBytes ? new ClipUnavailable(`${service} sent a ${kind.name} that is too big`) : null, chunk);
       },
     });
     await pipeline(Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]), count, createWriteStream(unfinished));

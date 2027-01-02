@@ -1085,7 +1085,7 @@ npm test                                  # uses fixtures, needs no keys
 
 ### Place photos
 
-**Agreed, not built yet** (S20 in `docs/phase-1.md`, Ishar). A second, much smaller builder in `pipeline/photos/`. It gives each launch city and its landmarks one photograph that shows the scenery, for the place page, Search, trips and everywhere else the app already shows a place's photo. It reuses the shorts builder's search rules, footage check, retries and limits. It has no script, music, render or video host.
+**Being built** (S20 in `docs/phase-1.md`, Ishar): stages 1 to 3 are, and saving is next. A second, much smaller builder in `pipeline/photos/`. It gives each launch city and its landmarks one photograph that shows the scenery, for the place page, Search, trips and everywhere else the app already shows a place's photo. It reuses the shorts builder's search rules, footage check, retries and limits. It has no script, music, render or video host.
 
 | # | Stage | What it does |
 | --- | --- | --- |
