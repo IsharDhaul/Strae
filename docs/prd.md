@@ -1,6 +1,6 @@
 # Strae: Product Requirements (PRD)
 
-**Last updated:** January 1, 2027 · **Status:** in development
+**Last updated:** January 2, 2027 · **Status:** in development
 
 Strae is an iPhone app that turns the travel videos you like into a real trip with your friends. This file says what the app does and how it is built. It lives at `docs/prd.md`.
 
@@ -473,6 +473,7 @@ Someone who likes the look of a tour or a ticket can go and book it. Strae links
 - A place page has one photograph, "Plan a trip here" and "Want to go", facts specific to the user (flight time from home, what friends made of it) and the place's clips
 - The flight time is an estimate of hours in the air, worked out on the phone from the straight-line distance to the user's main city. It can't say how many stops there are, because we have no flight schedules. It is left out within 50 miles, and under 200 miles only the distance shows
 - A city page shows its best months, with a one-line reason and a link to the source. An agent researches each launch city once in the background and again each year, and a person approves it. The trip agent reads the same answer and never makes up its own
+- A launch city's and a landmark's photograph comes from Pixabay, is checked automatically and is picked by a person. Its credit shows on the page (section 11, Place photos)
 - A country page has one photograph that best stands for the country. An agent suggests three from photos we have the right to show, such as Wikimedia Commons, and a person picks one. Its credit is kept
 - Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels, and back returns to the page
 - A place with a checked partner match shows its booking link to people 18 or older (section 6.10)
@@ -1082,6 +1083,23 @@ npm run send -- <short-id>                # send a finished short to the video h
 npm test                                  # uses fixtures, needs no keys
 ```
 
+### Place photos
+
+**Agreed, not built yet** (S20 in `docs/phase-1.md`, Ishar). A second, much smaller builder in `pipeline/photos/`. It gives each launch city and its landmarks one photograph that shows the scenery, for the place page, Search, trips and everywhere else the app already shows a place's photo. It reuses the shorts builder's search rules, footage check, retries and limits. It has no script, music, render or video host.
+
+| # | Stage | What it does |
+| --- | --- | --- |
+| 1 | Search | Asks Pixabay for real photos of the city or landmark, upright ones first. Leaves out photos marked as AI-made or "no AI training", and ones whose text names another place. Each search is saved for 24 hours |
+| 2 | Check | Gemini looks at the photo with the footage check's questions, reworded for one still. A landmark has to be confirmed by the picture itself. For a city, the picture or its text has to prove the city. It stops once three pass |
+| 3 | Pick | Shows the three side by side on the person's own computer, with their Pixabay links. The person picks one or none |
+| 4 | Save | Puts our own copy in Supabase storage, because Pixabay doesn't allow linking to its files for good. Saves the address, the credit ("name / Pixabay") and the link to its page |
+
+- **No photo shows without a person's pick and its credit.** If nothing passes, the place keeps no photo, and the app already handles that.
+- Only cities and sights. Never a restaurant, hotel, shop, bar or club, because a stock photo must not stand for a specific business.
+- Run by hand, one city at a time. Pixabay doesn't allow systematic mass downloads, so only the photos being checked are downloaded.
+- Pixabay gives photos up to 1280 pixels on the long side until it approves us for larger ones. We apply for that, and don't wait for it.
+- Country photos are separate (C12). Photo posts in Reels are not planned.
+
 ## 12. Tech stack
 
 | Area | Choice |
@@ -1110,6 +1128,7 @@ npm test                                  # uses fixtures, needs no keys
 | Phone codes / email | Twilio Verify with Fraud Guard / Resend or Postmark |
 | Analytics, errors, AI traces | PostHog, Sentry, Langfuse |
 | Strae shorts | Claude, Gemini, Pixabay for footage and music, Inworld TTS-2 Flash, FFmpeg, Remotion (section 11) |
+| Place photos | Pixabay and Gemini (section 11, Place photos) |
 | Music on uploads | Original sound only for now |
 | Checks and builds | GitHub Actions for type check, lint and tests. EAS for app builds |
 
@@ -1235,7 +1254,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Twilio | Hide the phone button |
 | Mux | Clips can't play; keep trips, chats and the globe working |
 
-**Storage:** `avatars` (public) · `trip-photos` (private, short-lived links) · `licenses` (server only) · `residence-proofs` (server only, deleted after the check). Clips live in Mux, not here.
+**Storage:** `avatars` (public) · `place-photos` (public, written only by our pipeline) · `trip-photos` (private, short-lived links) · `licenses` (server only) · `residence-proofs` (server only, deleted after the check). Clips live in Mux, not here.
 
 **Jobs**
 
@@ -1265,7 +1284,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `src/lib/` | Code that talks to Supabase and other services, plus one file of shared shapes that aren't tables, such as an itinerary | Shared |
 | `supabase/migrations/` | Table changes and access rules, in SQL | Shared |
 | `supabase/functions/` | Edge functions; plain logic goes in `_shared/` | Shared |
-| `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/` | Ishaan |
+| `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/`. `photos/` is Ishar's | Ishaan |
 | `site/` | The website: policy pages and removal forms, as plain static pages | Alex |
 | `docs/` | This file, decisions, current work | Shared |
 
@@ -1482,6 +1501,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 
 | Date | Change |
 | --- | --- |
+| 2027-01-02 | **Place photos added to Phase 1:** a small photo pipeline gives launch cities and landmarks a checked Pixabay photo that a person picks (section 11, sections 12 and 14, R7). Asked for by Ishar, with Ishaan's and Alex's yes |
 | 2027-01-02 | A booking link's "from" price isn't shown once it is older than the partner lets us keep it (section 6.10) |
 | 2027-01-02 | The age label on a bar or club is the country's drinking age, and never under 18 (section 6.3) |
 | 2027-01-02 | Deleting an account keeps a clip that was reported, or that we removed, for at least 30 days, hidden and without its owner (section 6.7) |

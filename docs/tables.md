@@ -243,6 +243,7 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 | Views on a clip: people who watched 3 seconds, or finished it | Creator pages | Ishaan: C6 |
 | `buildPlan`, moving and removing stops, placing a voted stop, adding places to a planned solo trip, and swap votes | Plans | Ishaan: C8 |
 | "Hours not confirmed" on a stop, worked out from the place's hours | Plans | Ishaan: C8, C11 |
-| Best months for a city, and a photo for each country and launch city | Place pages, Been | Ishaan: C12 |
+| Best months for a city, and a photo for each country | Place pages, Been | Ishaan: C12 |
+| Where a city's or place's photo came from (`photo_source`), and the `place-photos` bucket. The photo and its credit already have columns | Kept as proof, not shown | Ishar: S20 |
 
 Two things the server must leave out for a reader under 18: a nightlife place, which the contract shows as "This place is 18+", and its name in any text beside it, such as why a stop is in the plan.
