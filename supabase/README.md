@@ -33,13 +33,13 @@ On the real project a new table is closed to our own server code too, but a priv
 
 ## The real project
 
-Every migration up to `20261226200000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
+Every migration up to `20270102020000` is in it. After adding one there, check that its recorded version matches the number in the file name. If a tool recorded the time it ran instead, the next push would run the same file again.
 
 ## Switching on clips
 
-None of this is done yet. In this order:
+Step 1 is done, and nothing after it. In this order:
 
-1. **Migrations.** Add `20261230000000_uploads.sql`, `20261231000000_delete_uploads.sql`, `20261231010000_review_clips.sql` and `20261231020000_shown_words.sql`. Before the review one, every phone needs an app with the `account.ts` change from the same pull request, or the count of clips under Your data fails. Look first with `npm run db -- db push --remote --dry-run`: it should name only migrations the real project doesn't have. They only add things, except that the review one also stops the app from reading `clips.reviewed_by`.
+1. **Migrations: done.** They were `20261230000000_uploads.sql`, `20261231000000_delete_uploads.sql`, `20261231010000_review_clips.sql` and `20261231020000_shown_words.sql`. The review one stops the app from reading `clips.reviewed_by`, so a phone with code from before pull request 112 fails on the count of clips under Your data. Pulling `main` fixes it.
 2. **Secrets.** In Supabase, under Edge Functions, Secrets, add `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_SIGNING_KEY` and `MUX_PRIVATE_KEY`. All have to come from the same Mux environment. None of them goes in this repo or in a chat.
 3. **Functions.** `npm run db -- functions deploy video-webhook create-upload play-clip delete-upload review-clip`. Name them, or it deploys every function we have. Never add `--no-verify-jwt`: `config.jsonc` takes the login check off `video-webhook` alone. Afterwards, check in the dashboard that the other four still verify it.
 4. **The webhook.** In Mux, in that same environment, add a webhook to `https://<project>.supabase.co/functions/v1/video-webhook`. Put the signing secret Mux then shows in Supabase as `MUX_WEBHOOK_SECRET`. It is not the one `mux webhooks listen` prints. Until it is there, `video-webhook` answers with an error.
@@ -61,7 +61,7 @@ To stop someone from reviewing, take their ID out of `reviewer_ids`. It works at
 
 ## Switching on account deletion
 
-1. Add `20270102000000_delete_accounts.sql`, after the four migrations under "Switching on clips".
+1. Done: `20270102000000_delete_accounts.sql` is in.
 2. Deploy `delete-account`, and check in the dashboard that its login check is on. Never add `--no-verify-jwt`. It needs no secrets of its own.
 3. Sign in with a test account, delete it, and check that its row is gone from `users` and from Authentication.
 
@@ -69,7 +69,7 @@ To stop someone from reviewing, take their ID out of `reviewer_ids`. It works at
 
 Nothing shows until the last step, and no screen has the button yet (S19).
 
-1. Add `20270102020000_booking_links.sql`.
+1. Done: `20270102020000_booking_links.sql` is in.
 2. Deploy `booking-links`, and check in the dashboard that its login check is on. Never add `--no-verify-jwt`. It needs no secrets of its own.
 3. Have checked matches in `finance.booking_options`. A match shows only once its `status` is `approved`.
 4. In `config`, add `booking_links` with the value `true`. Setting it to `false` hides every link at once.
