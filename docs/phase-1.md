@@ -259,7 +259,7 @@ Everything that crosses between two people is listed here, and nowhere else. **H
 | X19 | The "Hours not confirmed" mark on a stop: a field in the contract, and how it looks | Ishar: F3, S9 | Ishaan: C8 | Soft | C8 returns it, and the screen ignores it until S9 shows it |
 | X20 | What the contract needs that the database doesn't have yet, listed by owner in [the table list](tables.md#what-the-contract-still-needs) | Alex and Ishaan | Ishar: the screens that show it | Soft | Sample data |
 | X21 | Best months and country photos | Ishaan: C12 | Ishar: S4, S10. Ishaan: C8 reads the months | Soft | The page leaves them out when they are empty |
-| X22 | The shape of a booking link in the contract | B14 (Alex) | S19 (Ishar, suggested) | Hard | Ishar designs the button |
+| X22 | The shape of a booking link in the contract | B14 (Alex) | S19 (Ishar, suggested) | Hard | In the contract since January 2, with sample links: `src/lib/data/booking.ts` |
 
 Three things keep this list short. All tables are made once, in F2, so no backend piece waits for another's tables. Screens only know the contract, so no screen waits for a backend piece. And each data file has exactly one owner.
 
