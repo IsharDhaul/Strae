@@ -1,0 +1,129 @@
+/* Only for the home page. Colours and type come from style.css. */
+.home header,
+.home main,
+.home footer,
+.opening {
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: max(20px, 5vw);
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+/* The globe fades into the page where the section cuts it off. */
+.hero::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 120px;
+  background: linear-gradient(transparent, var(--bg));
+  content: '';
+  pointer-events: none;
+}
+.hero header,
+.opening {
+  position: relative;
+}
+.opening {
+  margin: 0 auto;
+  padding-block: 24px 105vw;
+}
+.opening h1 {
+  margin: 0 0 20px;
+  font-size: clamp(2.5rem, 5.6vw, 4.5rem);
+  line-height: 1.06;
+}
+.opening p {
+  max-width: 30rem;
+  color: var(--ink2);
+  font-size: 1.125rem;
+}
+.opening .status {
+  color: var(--ink);
+}
+.globe {
+  position: absolute;
+  bottom: -28vw;
+  left: 50%;
+  width: 130vw;
+  height: auto;
+  transform: translateX(-50%);
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  margin-top: 8px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.home main {
+  padding-block: 56px 24px;
+}
+.home h2 {
+  margin: 0 0 12px;
+  font-size: 1.75rem;
+  font-weight: 400;
+}
+.steps,
+.asks {
+  display: grid;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps {
+  margin: 24px 0 64px;
+}
+.steps li {
+  margin: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.steps h3 {
+  margin: 0 0 8px;
+  font: 450 1.375rem/1.23 Newsreader, serif;
+}
+.steps p,
+.asks p {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--ink2);
+}
+.home footer {
+  justify-content: space-between;
+  padding-block: 20px 40px;
+  color: var(--ink3);
+}
+@media (min-width: 800px) {
+  .opening {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: min(44rem, calc(100vh - 80px));
+    padding-block: 24px 96px;
+  }
+  .opening p {
+    max-width: min(30rem, 42vw);
+  }
+  .globe {
+    top: 50%;
+    bottom: auto;
+    left: max(46%, 410px);
+    width: 900px;
+    max-width: none;
+    transform: translateY(-47%);
+  }
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .asks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

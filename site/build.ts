@@ -2,6 +2,7 @@
 // are filled in from .env, because this repo is public and must not hold them.
 //   npm run preview   sample details and a "Draft" line on every page
 //   npm run build     the real details. Stops if one is missing
+//   npm run home      only the home page, which needs no details. The policy pages are left out
 
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,11 +21,23 @@ const samples: Record<string, string> = {
 const root = import.meta.dirname;
 const dist = join(root, 'dist');
 const isSample = process.argv.includes('--sample');
+const homeOnly = process.argv.includes('--home');
 
 const missing = Object.keys(samples).filter((name) => !process.env[name]);
-if (!isSample && missing.length > 0) {
+if (!isSample && !homeOnly && missing.length > 0) {
   console.error(`Add these to .env first: ${missing.join(', ')}`);
   process.exit(1);
+}
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist);
+cpSync(join(root, 'home'), dist, { recursive: true });
+if (homeOnly) {
+  for (const file of ['style.css', 'newsreader.woff2', 'newsreader-wordmark.woff2']) {
+    cpSync(join(root, 'static', file), join(dist, file));
+  }
+  console.log(`Built ${dist} with the home page only.`);
+  process.exit(0);
 }
 
 function escapeHtml(text: string): string {
@@ -52,8 +65,6 @@ const endpoint = isSample ? samples.SITE_REMOVAL_ENDPOINT : process.env.SITE_REM
 const layout = readFileSync(join(root, 'layout.html'), 'utf8');
 const draft = '<p class="draft">Draft. The details in brackets are samples.</p>';
 
-rmSync(dist, { recursive: true, force: true });
-mkdirSync(dist);
 cpSync(join(root, 'static'), dist, { recursive: true });
 
 for (const file of readdirSync(join(root, 'pages'))) {
