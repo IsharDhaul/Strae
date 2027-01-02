@@ -24,7 +24,7 @@ Every Phase 1 table, in plain words. The exact fields and rules are in [the migr
 | Table | Holds | Read by | Changed by |
 |---|---|---|---|
 | `cities` | The app's own city list, by GeoNames ID, with a region and a photo | Anyone signed in | Server |
-| `places` | Our places: kind, location, neighborhood, a short description, hours and cost where known, and its Mapbox ID once someone has looked it up | Anyone signed in. Nightlife is hidden under 18 | Server |
+| `places` | Our places: kind, location, neighborhood, a short description, hours and cost where known, and its Mapbox ID once someone has looked it up | Anyone signed in. Nightlife is hidden under 18, apart from names in their own group's trip (see "Bars and clubs under 18") | Server |
 | `place_signals` | Similarity numbers and quality per place | Server | Server |
 | `travel_times` | Saved travel times between two places | Server | Server |
 | `clips` | Caption, city, status, video ID, like count, and who reviewed it | Anyone signed in, once live. The uploader always. Never who reviewed it | Server |
@@ -124,16 +124,24 @@ Seven functions, because the app can't do these itself:
 - **`remove_trip_idea`** drops an idea at once. In a group, only the owner or a contributor can.
 - **`leave_trip`** takes you off a trip. An owner can pick who gets it. Otherwise it goes to whoever joined next.
 - **`get_trip_likes`** is who on the trip liked which clips of its city, only for people on the trip.
-- **`get_hidden_trip_likes`** gives someone under 18 one row for each 18+ place in those clips: who liked it, and never which place or clip.
+- **`get_hidden_trip_likes`** gives someone under 18 one row for each 18+ place in those clips: who liked it, and which one only when it is a bar or club they may know by name.
 
 A budget can be 0, for a trip and for someone's own day.
 
 When someone leaves, the links they made stop working. When someone is removed, every open link to the trip stops, so they can't come straight back.
 
+## Bars and clubs under 18
+PRD section 6.3. The rule on `places` still hides every nightlife row, so what someone under 18 may know comes only from two functions.
+
+- **`places.minimum_age`** marks a bar or club, and is its age label. A trigger sets it from the category, the name and the country, so nothing else has to. Nightlife without one is a casino, an adult venue or unclear, and stays hidden.
+- **Open data lists some strip clubs, casinos and other adult venues as bars.** Words in the name catch many. For one that they miss, set `places.is_adult_venue` by hand; importing again never changes it.
+- **`get_trip_bars`** gives someone under 18 the name, pin and age of the bars and clubs on their trip, in its votes, or in clips it liked. Never a photo, description or hours. It gives nothing when nobody on the trip is 18 or over.
+- **The label is the national drinking age,** never under 18. It only tells people: what someone sees depends on whether they are 18.
+
 ## Votes
 
 - **`propose_places`** opens one vote for each place, with the person's own yes and a card in the chat. **`propose_removal`** does the same to drop a stop, and **`propose_suggestion`** puts one of Strae's suggestions to the vote.
-- **`cast_vote`** saves an answer, which can change until the vote closes. More than half of everyone on the trip passes it at once.
+- **`cast_vote`** saves an answer, which can change until the vote closes. A vote to add a bar or club has a third, `yes-without-me`, which counts as a yes. Under 18 it refuses a plain `yes` there. More than half of everyone on the trip passes it at once.
 - **After 48 hours** a timer in the database, checked every minute, settles it by the majority of votes cast. A tie leaves things as they are.
 - When someone leaves the trip, their answer stops counting and open votes are checked again.
 - **`nudge_voters`** sends one reminder to each person who still has votes to answer. Each vote gets one reminder, from any member.
@@ -188,6 +196,15 @@ The two search indexes take about 43 MB with every city and place we have now.
 - **When friends see a past trip:** we only know its month, so it waits until that month has ended and its number of days has gone by (rule 15). With a month but no number of days it waits another 31 days. One added with no month shows at once.
 - **What counts for miles:** a trip from a month after you joined. The month you joined in counts as before.
 
+## Booking links
+
+PRD section 6.10. Everything is in the `finance` schema, which nobody can open, not even our own server. Ranking and the planner run as that server, so this is what keeps them from learning what can be booked (rule 1). A test lists the only functions that reach into it.
+
+- **`finance.booking_options`** is a partner's tour or ticket for a place, with an ordinary link, a tracked one if there is one, and a "from" price. It shows only once it is `approved`, one for each partner at a place.
+- **`finance.booking_clicks`** is who opened a link, from which stop or place. It is in the copy under Your data, and goes with the account.
+- **`get_booking_links`** and **`save_booking_tap`** are for the `booking-links` function alone. Someone under 18 gets nothing, and so does a trip whose plan isn't final.
+- **Three values in `config`:** `booking_links` is `true` or off. `booking_tracked_partners` lists the partners whose links may earn, such as `["viator"]`. `booking_price_hours` is how old a price may be and still show: 1 unless set.
+
 ## Where this differs from PRD section 13
 
 - **No `trip_chats`.** Every trip has exactly one chat, so members, invites and messages belong to the trip.
@@ -197,7 +214,7 @@ The two search indexes take about 43 MB with every city and place we have now.
 - **Someone you block is not told.** The PRD lets both people read a block.
 - **Anyone signed in can send a report.** The PRD says server only. Nobody can read one back.
 - **Left out until they are designed:** `trip_books`, `trip_photos`, `purchases`, `schools`, `earnings` and `payouts`.
-- **Coming with booking links (B14):** `booking_options` and `booking_clicks`, in a `finance` schema that ranking and the planner can't read. Places and stops get no booking fields, and a database test already fails if one is added.
+- **Booking links sit in their own schema,** `finance`. Places and stops get no booking fields, and a database test fails if one is added.
 
 ## Guesses to check
 
@@ -226,6 +243,7 @@ The contract (F3) and the tables now agree on form. These are missing from the d
 | Views on a clip: people who watched 3 seconds, or finished it | Creator pages | Ishaan: C6 |
 | `buildPlan`, moving and removing stops, placing a voted stop, adding places to a planned solo trip, and swap votes | Plans | Ishaan: C8 |
 | "Hours not confirmed" on a stop, worked out from the place's hours | Plans | Ishaan: C8, C11 |
-| Best months for a city, and a photo for each country and launch city | Place pages, Been | Ishaan: C12 |
+| Best months for a city, and a photo for each country | Place pages, Been | Ishaan: C12 |
+| Where a city's or place's photo came from (`photo_source`), and the `place-photos` bucket. The photo and its credit already have columns | Kept as proof, not shown | Ishar: S20 |
 
 Two things the server must leave out for a reader under 18: a nightlife place, which the contract shows as "This place is 18+", and its name in any text beside it, such as why a stop is in the plan.

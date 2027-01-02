@@ -268,7 +268,7 @@ Creators who sign in with their license email get the badge automatically; if th
 - **Trip settings:** name, dates, one budget for the whole group (what each person spends over the whole trip), where it starts from, and whether Strae may suggest places. The owner, or a contributor they chose, can change its dates and budget. Each member chooses their own vote notifications and offline copy. The screen says that votes close after 48 hours, as a fact and not a choice.
 - **Who runs a trip.** The person who started it is its owner, and so runs its chat. The owner can hand the trip to another member at any time, and can make members contributors. A contributor can change the dates and the budget, but can't delete the trip, hand it over, remove people or choose contributors. An owner who leaves can pick the next owner. If they don't, or they delete their account, the trip passes to whoever joined first after them. The sheet for picking names that person, and the app asks once more before the owner leaves, saying who gets the trip (screens 11.14 to 11.17).
 - **Dropping an idea.** In a group, the owner or a contributor can drop a place from the trip's ideas, even one the group voted for, with no new vote. Taking a stop out of a plan is still a vote.
-- **Nightlife in a trip with someone under 18.** Inside their own group's trip, they see a bar's or club's name, time and map pin, with an age label that follows the rules where the place is. Its clips and photos stay hidden, and it never shows for them in Reels, search or suggestions. They can't propose one, and the planner never adds one by itself to a trip with someone under 18. If nobody in the trip is 18 or over, nightlife stays hidden.
+- **Nightlife in a trip with someone under 18.** Inside their own group's trip, they see a bar's or club's name, time and map pin, with an age label that follows the rules where the place is: the country's drinking age, and never under 18. Its clips and photos stay hidden, and it never shows for them in Reels, search or suggestions. They can't propose one, and the planner never adds one by itself to a trip with someone under 18. If nobody in the trip is 18 or over, nightlife stays hidden.
 - **Casinos and adult venues** stay hidden from everyone under 18, in trips too. There they see "This place is 18+" on the stop, idea or vote, with no name, photo, pin or other detail. It is drawn calm, not as an error.
 - **A vote on a bar or club** has three answers: "Yes, I'm in", "Yes, go without me" and "No". Both kinds of yes count the same, and so does everyone's vote. Someone under 18 isn't offered "Yes, I'm in".
 - **Where the rule is 21.** A 21+ bar or club shows its 21+ label to everyone in the trip. The label only tells people: anyone 18 or over sees the place in full and has all three answers, the same as someone who is 21.
@@ -422,7 +422,7 @@ Someone who likes the look of a tour or a ticket can go and book it. Strae links
 - **What a tap does.** It opens the partner's own page for that tour or ticket. The button names the partner. Strae never says a place is booked, because it can't know.
 - **Partners.** Viator first, then GetYourGuide. Links and prices come from their APIs or their own link tools, never from reading their pages (rule 6).
 - **Which tour belongs to which place.** Our code suggests a match, and a person checks it before it shows. A place with no checked match has no button, and no space where one would be.
-- **Price.** A "from" price only when the partner's API gives one, with when it was checked (rule 3). Otherwise there is no price. It never counts towards the trip's budget or the plan's check.
+- **Price.** A "from" price only when the partner's API gives one, with when it was checked (rule 3). A price older than the partner lets us keep it isn't shown. Otherwise there is no price. It never counts towards the trip's budget or the plan's check.
 - **Commission line.** Every tracked link has "Strae may earn a commission" beside its button, where it is seen before the tap. An ordinary link that earns nothing doesn't have it.
 - **Under 18.** No button, price or hint that one is hidden. The server refuses too, so this doesn't rest on the screen (rule 14). In a group trip, adults still see theirs.
 - **Blind to money.** The feed, search and the planner can't read whether a place has a link (rule 1, section 9). The app asks for links only after the plan is final, and the plan looks the same with them off.
@@ -481,6 +481,7 @@ Someone who likes the look of a tour or a ticket can go and book it. Strae links
 - A place page has one photograph, "Plan a trip here" and "Want to go", facts specific to the user (flight time from home, what friends made of it) and the place's clips
 - The flight time is an estimate of hours in the air, worked out on the phone from the straight-line distance to the user's main city. It can't say how many stops there are, because we have no flight schedules. It is left out within 50 miles, and under 200 miles only the distance shows
 - A city page shows its best months, with a one-line reason and a link to the source. An agent researches each launch city once in the background and again each year, and a person approves it. The trip agent reads the same answer and never makes up its own
+- A launch city's and a landmark's photograph comes from Pixabay, is checked automatically and is picked by a person. Its credit shows on the page (section 11, Place photos)
 - A country page has one photograph that best stands for the country. An agent suggests three from photos we have the right to show, such as Wikimedia Commons, and a person picks one. Its credit is kept
 - Tapping any clip there opens a full-screen feed filtered to that place, working exactly like Reels, and back returns to the page
 - A place with a checked partner match shows its booking link to people 18 or older (section 6.10)
@@ -1093,6 +1094,23 @@ npm run send -- <short-id>                # send a finished short to the video h
 npm test                                  # uses fixtures, needs no keys
 ```
 
+### Place photos
+
+**Agreed, not built yet** (S20 in `docs/phase-1.md`, Ishar). A second, much smaller builder in `pipeline/photos/`. It gives each launch city and its landmarks one photograph that shows the scenery, for the place page, Search, trips and everywhere else the app already shows a place's photo. It reuses the shorts builder's search rules, footage check, retries and limits. It has no script, music, render or video host.
+
+| # | Stage | What it does |
+| --- | --- | --- |
+| 1 | Search | Asks Pixabay for real photos of the city or landmark, upright ones first. Leaves out photos marked as AI-made or "no AI training", and ones whose text names another place. Each search is saved for 24 hours |
+| 2 | Check | Gemini looks at the photo with the footage check's questions, reworded for one still. A landmark has to be confirmed by the picture itself. For a city, the picture or its text has to prove the city. It stops once three pass |
+| 3 | Pick | Shows the three side by side on the person's own computer, with their Pixabay links. The person picks one or none |
+| 4 | Save | Puts our own copy in Supabase storage, because Pixabay doesn't allow linking to its files for good. Saves the address, the credit ("name / Pixabay") and the link to its page |
+
+- **No photo shows without a person's pick and its credit.** If nothing passes, the place keeps no photo, and the app already handles that.
+- Only cities and sights. Never a restaurant, hotel, shop, bar or club, because a stock photo must not stand for a specific business.
+- Run by hand, one city at a time. Pixabay doesn't allow systematic mass downloads, so only the photos being checked are downloaded.
+- Pixabay gives photos up to 1280 pixels on the long side until it approves us for larger ones. We apply for that, and don't wait for it.
+- Country photos are separate (C12). Photo posts in Reels are not planned.
+
 ## 12. Tech stack
 
 | Area | Choice |
@@ -1121,6 +1139,7 @@ npm test                                  # uses fixtures, needs no keys
 | Phone codes / email | Twilio Verify with Fraud Guard / Resend or Postmark |
 | Analytics, errors, AI traces | PostHog, Sentry, Langfuse |
 | Strae shorts | Claude, Gemini, Pixabay for footage and music, Inworld TTS-2 Flash, FFmpeg, Remotion (section 11) |
+| Place photos | Pixabay and Gemini (section 11, Place photos) |
 | Music on uploads | Original sound only for now |
 | Checks and builds | GitHub Actions for type check, lint and tests. EAS for app builds |
 
@@ -1246,7 +1265,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | Twilio | Hide the phone button |
 | Mux | Clips can't play; keep trips, chats and the globe working |
 
-**Storage:** `avatars` (public) · `trip-photos` (private, short-lived links) · `licenses` (server only) · `residence-proofs` (server only, deleted after the check). Clips live in Mux, not here.
+**Storage:** `avatars` (public) · `place-photos` (public, written only by our pipeline) · `trip-photos` (private, short-lived links) · `licenses` (server only) · `residence-proofs` (server only, deleted after the check). Clips live in Mux, not here.
 
 **Jobs**
 
@@ -1276,7 +1295,7 @@ Every pull request runs a test that signs in as two strangers and confirms neith
 | `src/lib/` | Code that talks to Supabase and other services, plus one file of shared shapes that aren't tables, such as an itinerary | Shared |
 | `supabase/migrations/` | Table changes and access rules, in SQL | Shared |
 | `supabase/functions/` | Edge functions; plain logic goes in `_shared/` | Shared |
-| `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/` | Ishaan |
+| `pipeline/` | Clip intake, tagging, taste scoring, place import and `shorts/`. `photos/` is Ishar's | Ishaan |
 | `site/` | The website: policy pages and removal forms, as plain static pages | Alex |
 | `docs/` | This file, decisions, current work | Shared |
 
@@ -1455,7 +1474,7 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 19. What happens when the only member of a trip leaves it? Screen 11.18 says leaving deletes the trip and asks first.
 20. Can someone under 18 turn on being found by their phone number? R36 says it starts off. Screens 11.20 and 11.22 let them turn it on.
 21. Closed: Ishar's proposal, agreed by all three of us (decided December 27, 2026). The rule is in section 6.3. A lawyer checks it before launch.
-22. Who builds booking links, and who holds the partner accounts? Not agreed. `docs/phase-1.md` has a suggestion (B14, S19, D11).
+22. Who designs and builds the booking button, and who holds the partner accounts? Alex builds the backend (B14, agreed January 2, 2027). The rest is not agreed (S19 and D11 in `docs/phase-1.md`).
 
 ## 20. Changing this file
 
@@ -1494,6 +1513,9 @@ Anyone, and anyone's Claude, can work in any folder. If you change a folder some
 | Date | Change |
 | --- | --- |
 | 2027-01-02 | **Story cards are eight designs with one Send it screen** (sections 2, 4, 5, 6.6 and 12, R19, R24). New: In four, the title card, the contact sheet, the invite tag, Your globe and the place card. The route card moves to Later, and open question 13 is answered: it will be exported as a background video. Under 18, an invite tag and a place card go to Message or the trip chat only. No rule in section 3 changes. Asked for by Ishar; needs a yes from Alex and Ishaan |
+| 2027-01-02 | **Place photos added to Phase 1:** a small photo pipeline gives launch cities and landmarks a checked Pixabay photo that a person picks (section 11, sections 12 and 14, R7). Asked for by Ishar, with Ishaan's and Alex's yes |
+| 2027-01-02 | A booking link's "from" price isn't shown once it is older than the partner lets us keep it (section 6.10) |
+| 2027-01-02 | The age label on a bar or club is the country's drinking age, and never under 18 (section 6.3) |
 | 2027-01-02 | Deleting an account keeps a clip that was reported, or that we removed, for at least 30 days, hidden and without its owner (section 6.7) |
 | 2027-01-01 | **Booking links move from Later to Phase 1** (new section 6.10, sections 4, 5, 9, 10, 13, 14 and 18, R7, R11, R26). On a plan's stops and on place pages, to Viator and GetYourGuide, for people 18 or older. The checklist, live prices and creators' share stay Later. No rule in section 3 changes. Asked for by Ishaan |
 | 2026-12-31 | At a 21+ bar or club, anyone 18 or over sees the place and votes like someone who is 21. The 21+ label stays on it (section 6.3, R28) |

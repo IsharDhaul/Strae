@@ -6,7 +6,9 @@ import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import { DataError, type FailureReason } from '../shapes';
 import { supabase } from '../supabase';
 
-export async function askFunction<T>(name: 'play-clip' | 'create-upload' | 'delete-upload' | 'delete-account', body: object, timeout: number): Promise<T> {
+type ServerFunction = 'play-clip' | 'create-upload' | 'delete-upload' | 'delete-account' | 'booking-links';
+
+export async function askFunction<T>(name: ServerFunction, body: object, timeout: number): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>(name, { body, timeout });
   if (error || !data) throw new DataError(reasonFor(error));
   return data;

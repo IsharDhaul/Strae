@@ -65,6 +65,16 @@ To stop someone from reviewing, take their ID out of `reviewer_ids`. It works at
 2. Deploy `delete-account`, and check in the dashboard that its login check is on. Never add `--no-verify-jwt`. It needs no secrets of its own.
 3. Sign in with a test account, delete it, and check that its row is gone from `users` and from Authentication.
 
+## Switching on booking links
+
+Nothing shows until the last step, and no screen has the button yet (S19).
+
+1. Add `20270102020000_booking_links.sql`.
+2. Deploy `booking-links`, and check in the dashboard that its login check is on. Never add `--no-verify-jwt`. It needs no secrets of its own.
+3. Have checked matches in `finance.booking_options`. A match shows only once its `status` is `approved`.
+4. In `config`, add `booking_links` with the value `true`. Setting it to `false` hides every link at once.
+5. Tracked links come later, one partner at a time, in `booking_tracked_partners`. Only after everything in the table in PRD section 18 is done.
+
 ## Switching on phone sign-in
 
 `functions/send-code/` texts the code, once our limits allow it. In this order:

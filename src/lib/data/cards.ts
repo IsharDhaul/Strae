@@ -40,7 +40,7 @@ export async function saveCard(
   showsStartingCity: boolean,
 ): Promise<StoryCard> {
   const card = { user_id: await myId(), past_trip_id: pastTripId, style, shows, shows_starting_city: showsStartingCity };
-  // The generated types still have the table as it was before 20270102010000_more_story_cards.sql,
+  // The generated types still have the table as it was before 20270102030000_more_story_cards.sql,
   // and regenerating them needs Docker. Take this out once `npm run db:types` has been run.
   const known = card as typeof card & { past_trip_id: string; style: KnownStyle; shows: KnownNumber[] };
   return toCard(await ask(supabase.from('story_cards').insert(known).select(CARD).single()));
