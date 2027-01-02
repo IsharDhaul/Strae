@@ -45,7 +45,7 @@ export function CardsTab({ source }: { source: ProfileSource }) {
     return (
       <TabMessage
         title="No story cards yet"
-        message="Make one from a trip you’ve finished: a boarding pass, a receipt or a route."
+        message="Make one from a trip you’ve finished, such as a boarding pass or a receipt, or from your globe."
         action={{ label: 'Make a story card', onPress: openCards }}
       />
     );
@@ -56,8 +56,9 @@ export function CardsTab({ source }: { source: ProfileSource }) {
       {cards.map((card) => (
         <Row
           key={card.id}
-          title={card.tripName}
-          subtitle={joined(cardStyleWords[card.style], shortDay(card.madeAt))}
+          // A card that is about no finished trip, such as your globe, goes by its style.
+          title={card.tripName ?? cardStyleWords[card.style]}
+          subtitle={joined(card.tripName === null ? null : cardStyleWords[card.style], shortDay(card.madeAt))}
           leading={
             <View style={styles.tile}>
               <Ticket size={size.icon} color={colors.ink2} />

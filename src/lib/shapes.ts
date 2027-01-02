@@ -428,13 +428,28 @@ export type Miles = {
   mainCityLegs: MainCityLeg[];
 };
 
-export type CardStyle = 'boarding-pass' | 'receipt' | 'route';
-export type CardNumber = 'days' | 'cities' | 'photos';
+/**
+ * `route` is the card that moves. It is kept here and in the table, and nothing makes it yet (PRD
+ * section 6.6). `invite-tag` is for a trip still ahead, and `globe` and `place` belong to no trip.
+ */
+export type CardStyle =
+  | 'boarding-pass'
+  | 'receipt'
+  | 'route'
+  | 'in-four'
+  | 'title-card'
+  | 'contact-sheet'
+  | 'invite-tag'
+  | 'globe'
+  | 'place';
+/** `plan` is the five counts from planning in Strae: clips liked, made the plan, went, votes and passed. */
+export type CardNumber = 'days' | 'cities' | 'photos' | 'miles' | 'score' | 'friends' | 'plan';
 
 export type StoryCard = {
   id: string;
-  pastTripId: string;
-  tripName: string;
+  /** Null for a card that is not about a finished trip: an invite tag, your globe or a place. */
+  pastTripId: string | null;
+  tripName: string | null;
   style: CardStyle;
   shows: CardNumber[];
   /** Off unless the user turns it on. Off, the card and its miles start at the trip's first city. */
