@@ -1,5 +1,6 @@
 // Finds up to three photos of a city or a landmark and puts them on a page on this computer, for a
-// person to pick from (PRD section 11, Place photos). Nothing here reaches the database or the app.
+// person to pick from (PRD section 11, Place photos). Nothing here reaches the database or the app:
+// save.ts does that, with the one a person picked.
 //
 //   npm run photos -- --city "Lisbon"
 //   npm run photos -- --city "Lisbon, Portugal" --landmark "Belém Tower"
@@ -70,6 +71,7 @@ export async function findPhotos(args: string[], setup: Setup): Promise<string> 
   writeFileSync(page, pageOf(choices));
   saveJson(join(folder, 'choices.json'), choices);
   log(`${passed.length} to pick from. Open this in your browser: ${pathToFileURL(page)}`);
+  log(`To save the one you pick: npm run save-photo -- ${place} <1 to ${passed.length}>`);
   return place;
 }
 
