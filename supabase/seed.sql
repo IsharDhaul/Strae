@@ -86,6 +86,8 @@ insert into public.places (id, name, kind, city_id, latitude, longitude, sources
   (pg_temp.id('place', 7), 'Fushimi Inari Taisha', 'worship', 1857910, 34.9671, 135.7727, '{sample}'),
   (pg_temp.id('place', 8), 'Monte Albán', 'sight', 3522507, 17.0436, -96.7677, '{sample}'),
   (pg_temp.id('place', 9), 'Sample Bar', 'nightlife', 2267057, 38.7115, -9.1445, '{sample}');
+-- Without its category it would count as a casino or adult venue.
+update public.places set category = 'bar' where id = pg_temp.id('place', 9);
 
 -- ---------- Clips. The videos do not exist, so they will not play ----------
 

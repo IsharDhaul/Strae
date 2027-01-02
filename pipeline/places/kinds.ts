@@ -1,7 +1,8 @@
 // Which Overture categories are worth a traveler's time, and what we call them.
 // Anything not listed here (dentists, banks, car parks) is never imported.
 // "nightlife" matters most: under-18 accounts must not see it (PRD rule 14), so when a
-// category could be either, it goes there.
+// category could be either, it goes there. A new nightlife category stays hidden under 18 in trips too,
+// until `private.is_bar_or_club` in the database names it as a bar or club.
 
 export const kinds = {
   food: ['restaurant', 'casual_eatery', 'food_court', 'food_truck_stand', 'food_and_drink'],
